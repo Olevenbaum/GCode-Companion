@@ -1,0 +1,63 @@
+name: Incorrect or missing code definition
+description: Report a wrong, outdated or missing G/M code description
+
+title: "[Code] "
+labels: ["code-fix"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form if a code's description is wrong or a code is missing
+        from a dictionary (general, manufacturer, machine, or your own file
+        behaving unexpectedly).
+  - type: input
+    id: code
+    attributes:
+      label: Code
+      description: The G-code or M-code in question
+      placeholder: "e.g. G43.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: Where is the problem?
+      options:
+        - General dictionary (bundled)
+        - Manufacturer / family dictionary
+        - Machine dictionary
+        - My own user/workspace dictionary file
+        - Inline comment in a file
+    validations:
+      required: true
+  - type: input
+    id: profile
+    attributes:
+      label: Affected profile (if any)
+      description: Machine or manufacturer profile selected in the status bar, if relevant
+      placeholder: "e.g. prusa-mini"
+    validations:
+      required: false
+  - type: textarea
+    id: current
+    attributes:
+      label: What it currently says (or "missing")
+      placeholder: "e.g. missing — no completion/hover shown"
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: What it should say
+      description: The correct description, ideally with a source
+      placeholder: "e.g. Tool length compensation shift+ (Fanuc) — see <link>"
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Link to documentation proving the correct meaning
+      placeholder: "https://..."
+    validations:
+      required: false

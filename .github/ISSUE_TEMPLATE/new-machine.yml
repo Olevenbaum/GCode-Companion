@@ -1,0 +1,66 @@
+name: New machine or manufacturer profile
+description: Submit G-code definitions for a machine, manufacturer or firmware family
+title: "[Machine] "
+labels: ["machine-profile"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for contributing machine-specific codes! Please read the
+        [dictionary format](https://github.com/Olevenbaum/GCode-Companion#adding-bundled-profiles-for-extension-developers)
+        in the README first. Machine profiles inherit their manufacturer's codes,
+        which in turn inherit the general codes.
+  - type: input
+    id: name
+    attributes:
+      label: Machine / profile name
+      description: Human-readable name shown in the picker, e.g. "Haas VF-2" or "Prusa MINI"
+      placeholder: "e.g. Haas VF-2"
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: Profile level
+      description: Is this a specific machine, or a whole manufacturer / firmware family?
+      options:
+        - Machine (inherits manufacturer + general)
+        - Manufacturer / firmware family (e.g. Fanuc, Marlin, LinuxCNC)
+    validations:
+      required: true
+  - type: input
+    id: manufacturer
+    attributes:
+      label: Manufacturer / family (for machine profiles)
+      description: Only needed for machine-level profiles — the id of the manufacturer folder it belongs to (existing or proposed below)
+      placeholder: "e.g. haas"
+    validations:
+      required: false
+  - type: textarea
+    id: codes
+    attributes:
+      label: Code definitions (JSON)
+      description: Flat JSON object mapping codes to descriptions. See the README for examples.
+      render: json
+      placeholder: |
+        {
+          "G0": "Rapid positioning",
+          "M118": "Bluetooth serial output"
+        }
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source / documentation
+      description: Link to the machine's or control's documentation these codes come from
+      placeholder: "https://..."
+    validations:
+      required: false
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional notes
+      description: Anything else the maintainer should know (modal behavior, dialect differences, etc.)
+    validations:
+      required: false
