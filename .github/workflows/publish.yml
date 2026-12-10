@@ -14,12 +14,13 @@ jobs:
       id-token: write
 
     steps:
-      # Fetch by branch name: this repo uses SHA-256 object format and
-      # actions/checkout cannot fetch commits by SHA on release events.
+      # This repo uses SHA-256 object format, which actions/checkout and the
+      # runner's git cannot fetch. Download the source tarball instead —
+      # codeload resolves refs server-side so object format is irrelevant.
       - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.repository.default_branch }}
+        run: |
+          curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
+            | tar -xz --strip-components=1
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
