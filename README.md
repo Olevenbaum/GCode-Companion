@@ -87,11 +87,3 @@ Inline definitions apply to the current file and override everything else.
 | `gcode.userDictionaryPath`      | `~/.gcode/dictionary.json`                  | Personal dictionary file                                      |
 | `gcode.workspaceDictionaryPath` | `<workspace>/.vscode/gcode-dictionary.json` | Per-project dictionary file                                   |
 
-## Development
-
-```sh
-npm install
-npm run compile      # tsc -> out/
-npm run watch        # watch mode
-code .               # F5 to launch an Extension Development Host
-```
