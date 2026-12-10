@@ -15,9 +15,6 @@
 	"categories": [
 		"Programming Languages"
 	],
-	"activationEvents": [
-		"onLanguage:gcode"
-	],
 	"main": "./out/extension.js",
 	"contributes": {
 		"languages": [
