@@ -91,6 +91,8 @@ export class DictionaryView {
 
 		const globalPath = escapeHtml(this.service.globalDictionaryPath());
 		const wsPath = escapeHtml(this.service.workspaceDictionaryPath());
+		const globalProfiles = escapeHtml(this.service.globalProfileRoot());
+		const wsProfiles = escapeHtml(this.service.workspaceProfileRoot());
 
 		return `<!DOCTYPE html>
 <html>
@@ -118,8 +120,9 @@ export class DictionaryView {
 </p>
 ${body}
 <p class="meta">
-    User files: <code>${globalPath}</code><br>
-    Workspace file: <code>${wsPath}</code>
+    Flat dictionary files: <code>${globalPath}</code> &middot; <code>${wsPath}</code><br>
+    Custom profiles: <code>${globalProfiles}</code> ({manufacturers,machines,general}/&lt;id&gt;/) &middot;
+    <code>${wsProfiles}</code>
 </p>
 </body>
 </html>`;

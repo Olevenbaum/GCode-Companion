@@ -45,6 +45,16 @@ export function activate(context: vscode.ExtensionContext): void {
 			const file = dictionary.workspaceDictionaryPath();
 			await openDictionaryFile(file, "{}");
 		}),
+		vscode.commands.registerCommand("gcode.openUserProfilesFolder", () =>
+			revealFolder(dictionary.globalProfileRoot()),
+		),
+		vscode.commands.registerCommand("gcode.openWorkspaceProfilesFolder", () => {
+			if (!vscode.workspace.workspaceFolders?.[0]) {
+				vscode.window.showWarningMessage("G-Code Companion: No workspace folder open.");
+				return;
+			}
+			return revealFolder(dictionary.workspaceProfileRoot());
+		}),
 	);
 }
 
@@ -59,4 +69,9 @@ async function openDictionaryFile(file: string, defaultContent: string): Promise
 	}
 	const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
 	await vscode.window.showTextDocument(doc);
+}
+
+function revealFolder(dir: string): void {
+	fs.mkdirSync(dir, { recursive: true });
+	void vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(dir));
 }

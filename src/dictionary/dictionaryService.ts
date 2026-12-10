@@ -8,13 +8,26 @@ import { CodeEntry, EntrySource, MachineProfile, ManufacturerProfile, Profile, P
 const PROFILE_STATE_KEY = "gcode.profile";
 const META_FILES = ["manufacturer.json", "machine.json"];
 
-interface DictionaryBundle {
-	manufacturers: ManufacturerProfile[];
-	machines: MachineProfile[];
-	/** manufacturer/machine id -> raw code map */
-	manufacturerCodes: Map<string, RawDictionary>;
-	machineCodes: Map<string, RawDictionary>;
-	generalCodes: RawDictionary;
+/** Where a profile's codes come from, in increasing precedence. */
+type LayerSource = "bundled" | "user-global" | "user-workspace";
+
+interface ProfileLayer {
+	source: LayerSource;
+	/** display origin, e.g. "Marlin firmware" or "Custom (workspace)" */
+	origin: string;
+	codes: RawDictionary;
+}
+
+interface ProfileEntry {
+	profile: Profile;
+	/** code layers in precedence order: bundled < user-global < user-workspace */
+	layers: ProfileLayer[];
+}
+
+interface DictionaryRegistry {
+	manufacturers: ProfileEntry[];
+	machines: ProfileEntry[];
+	generalLayers: ProfileLayer[];
 }
 
 export class DictionaryService implements vscode.Disposable {
@@ -23,20 +36,20 @@ export class DictionaryService implements vscode.Disposable {
 	private readonly onDidChangeEmitter = new vscode.EventEmitter<void>();
 	readonly onDidChange = this.onDidChangeEmitter.event;
 
-	private bundle: DictionaryBundle;
+	private registry: DictionaryRegistry;
 	private entriesCache: CodeEntry[] | undefined;
 	private inlineEntries: CodeEntry[] = [];
 	private inlineDocUri: string | undefined;
 
 	constructor(context: vscode.ExtensionContext) {
 		this.context = context;
-		this.bundle = this.scanBundledDictionaries();
+		this.registry = this.scanAll();
 
 		// Make sure the watched dictionary directories exist so file watchers work
-		fs.mkdirSync(path.dirname(this.globalDictionaryPath()), { recursive: true });
+		fs.mkdirSync(this.globalProfileRoot(), { recursive: true });
 		const wsRoot = vscode.workspace.workspaceFolders?.[0];
-		if (wsRoot && this.workspaceDictionaryPath().startsWith(wsRoot.uri.fsPath)) {
-			fs.mkdirSync(path.dirname(this.workspaceDictionaryPath()), { recursive: true });
+		if (wsRoot) {
+			fs.mkdirSync(this.workspaceProfileRoot(), { recursive: true });
 		}
 
 		// Reload everything when relevant settings change
@@ -47,12 +60,12 @@ export class DictionaryService implements vscode.Disposable {
 					e.affectsConfiguration("gcode.userDictionaryPath") ||
 					e.affectsConfiguration("gcode.workspaceDictionaryPath")
 				) {
-					this.refresh();
+					this.rescan();
 				}
 			}),
 		);
 
-		// Watch user dictionary files (fires on create/change/delete)
+		// Watch the flat user dictionary files
 		this.disposables.push(
 			vscode.workspace
 				.createFileSystemWatcher(
@@ -61,7 +74,7 @@ export class DictionaryService implements vscode.Disposable {
 						path.basename(this.globalDictionaryPath()),
 					),
 				)
-				.onDidChange(() => this.refreshInlineSafe(), undefined, this.disposables),
+				.onDidChange(() => this.refreshFiles(), undefined, this.disposables),
 		);
 		this.disposables.push(
 			vscode.workspace
@@ -71,8 +84,26 @@ export class DictionaryService implements vscode.Disposable {
 						path.basename(this.workspaceDictionaryPath()),
 					),
 				)
-				.onDidChange(() => this.refreshInlineSafe(), undefined, this.disposables),
+				.onDidChange(() => this.refreshFiles(), undefined, this.disposables),
 		);
+
+		// Watch user profile directories (any *.json added/changed/removed)
+		for (const root of [this.globalProfileRoot(), this.workspaceProfileRoot()]) {
+			if (!fs.existsSync(root)) {
+				continue;
+			}
+			this.disposables.push(
+				vscode.workspace
+					.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.json"))
+					.onDidChange(() => this.rescan(), undefined, this.disposables),
+				vscode.workspace
+					.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.json"))
+					.onDidCreate(() => this.rescan(), undefined, this.disposables),
+				vscode.workspace
+					.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.json"))
+					.onDidDelete(() => this.rescan(), undefined, this.disposables),
+			);
+		}
 
 		// Parse inline (G1: description) comments from g-code documents
 		const updateInline = (doc?: vscode.TextDocument) => {
@@ -127,11 +158,11 @@ export class DictionaryService implements vscode.Disposable {
 	// ------------------------------------------------------------------
 
 	manufacturers(): ManufacturerProfile[] {
-		return this.bundle.manufacturers;
+		return this.registry.manufacturers.map((e) => e.profile as ManufacturerProfile);
 	}
 
 	machines(): MachineProfile[] {
-		return this.bundle.machines;
+		return this.registry.machines.map((e) => e.profile as MachineProfile);
 	}
 
 	/** The profile explicitly chosen for this workspace, or undefined to inherit the global default. */
@@ -156,15 +187,26 @@ export class DictionaryService implements vscode.Disposable {
 			return "General codes only";
 		}
 		if (ref.kind === "manufacturer") {
-			const m = this.bundle.manufacturers.find((p) => p.id === ref.id);
-			return m ? m.label : `Unknown manufacturer (${ref.id})`;
+			const m = this.registry.manufacturers.find((e) => e.profile.id === ref.id);
+			return m ? m.profile.label : `Unknown manufacturer (${ref.id})`;
 		}
-		const m = this.bundle.machines.find((p) => p.id === ref.id);
-		return m ? m.label : `Unknown machine (${ref.id})`;
+		const m = this.registry.machines.find((e) => e.profile.id === ref.id);
+		return m ? m.profile.label : `Unknown machine (${ref.id})`;
 	}
 
 	profileRefString(ref: ProfileRef): string {
 		return ref.kind === "none" ? "none" : `${ref.kind}:${ref.id}`;
+	}
+
+	/** True if the profile has any user-defined (non-bundled) code layers. */
+	profileIsCustom(ref: ProfileRef): boolean {
+		const entry =
+			ref.kind === "manufacturer"
+				? this.findProfile("manufacturer", ref.id!)
+				: ref.kind === "machine"
+					? this.findProfile("machine", ref.id!)
+					: undefined;
+		return !!entry?.layers.some((l) => l.source !== "bundled");
 	}
 
 	setWorkspaceProfile(ref: ProfileRef): void {
@@ -221,17 +263,26 @@ export class DictionaryService implements vscode.Disposable {
 			: path.join(os.homedir(), ".gcode", "dictionary.json");
 	}
 
+	/** Root directory holding the user's own manufacturer/machine/general profiles. */
+	globalProfileRoot(): string {
+		return path.dirname(this.globalDictionaryPath());
+	}
+
+	/** Root directory holding workspace-specific user profiles. */
+	workspaceProfileRoot(): string {
+		const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+		return root ? path.join(root, ".vscode", "gcode") : this.globalProfileRoot();
+	}
+
 	/** Re-read user dictionary files and refresh providers. */
 	refresh(): void {
 		this.entriesCache = undefined;
 		this.onDidChangeEmitter.fire();
 	}
 
-	/** Re-scan bundled dictionaries (they are static, but cheap and useful after dev edits). */
+	/** Re-scan all dictionaries (bundled + user profiles). */
 	rescanBundled(): void {
-		this.bundle = this.scanBundledDictionaries();
-		this.entriesCache = undefined;
-		this.onDidChangeEmitter.fire();
+		this.rescan();
 	}
 
 	// ------------------------------------------------------------------
@@ -243,67 +294,120 @@ export class DictionaryService implements vscode.Disposable {
 		this.onDidChangeEmitter.fire();
 	}
 
-	private refreshInlineSafe(): void {
-		// user files changed: just invalidate; inline entries untouched
+	private refreshFiles(): void {
+		// flat user files changed: invalidate; profile registry untouched
 		this.entriesCache = undefined;
 		this.onDidChangeEmitter.fire();
 	}
 
-	private scanBundledDictionaries(): DictionaryBundle {
-		const base = path.join(this.context.extensionPath, "dictionaries");
-		const manufacturers: ManufacturerProfile[] = [];
-		const machines: MachineProfile[] = [];
-		const manufacturerCodes = new Map<string, RawDictionary>();
-		const machineCodes = new Map<string, RawDictionary>();
+	private rescan(): void {
+		this.registry = this.scanAll();
+		this.entriesCache = undefined;
+		this.onDidChangeEmitter.fire();
+	}
 
-		const mfrDir = path.join(base, "manufacturers");
-		if (fs.existsSync(mfrDir)) {
-			for (const id of fs.readdirSync(mfrDir)) {
-				const dir = path.join(mfrDir, id);
-				const metaFile = path.join(dir, "manufacturer.json");
-				if (!fs.existsSync(metaFile)) {
-					continue;
-				}
-				try {
-					const meta = JSON.parse(fs.readFileSync(metaFile, "utf8"));
-					manufacturers.push({ kind: "manufacturer", id: meta.id ?? id, label: meta.label ?? id });
-					manufacturerCodes.set(meta.id ?? id, loadCodeFiles(dir, META_FILES));
-				} catch (e) {
-					console.warn(`[gcode] Bad manufacturer.json in ${dir}:`, e);
-				}
+	private scanAll(): DictionaryRegistry {
+		const registry: DictionaryRegistry = { manufacturers: [], machines: [], generalLayers: [] };
+
+		const roots: { dir: string; source: LayerSource; originSuffix: string }[] = [
+			{
+				dir: path.join(this.context.extensionPath, "dictionaries"),
+				source: "bundled",
+				originSuffix: "",
+			},
+			{ dir: this.globalProfileRoot(), source: "user-global", originSuffix: " (custom)" },
+			{ dir: this.workspaceProfileRoot(), source: "user-workspace", originSuffix: " (custom, workspace)" },
+		];
+
+		const seen = new Set<string>();
+		for (const root of roots) {
+			const key = path.resolve(root.dir).toLowerCase();
+			if (seen.has(key)) {
+				continue;
 			}
+			seen.add(key);
+			this.scanRoot(root.dir, root.source, root.originSuffix, registry);
+		}
+		return registry;
+	}
+
+	/** Scans one dictionary root (bundled or user) and merges into the registry. */
+	private scanRoot(base: string, source: LayerSource, originSuffix: string, registry: DictionaryRegistry): void {
+		if (!fs.existsSync(base)) {
+			return;
 		}
 
-		const machDir = path.join(base, "machines");
-		if (fs.existsSync(machDir)) {
-			for (const id of fs.readdirSync(machDir)) {
-				const dir = path.join(machDir, id);
-				const metaFile = path.join(dir, "machine.json");
-				if (!fs.existsSync(metaFile)) {
-					continue;
-				}
-				try {
-					const meta = JSON.parse(fs.readFileSync(metaFile, "utf8"));
-					machines.push({
-						kind: "machine",
-						id: meta.id ?? id,
-						label: meta.label ?? id,
-						manufacturer: meta.manufacturer,
-					});
-					machineCodes.set(meta.id ?? id, loadCodeFiles(dir, META_FILES));
-				} catch (e) {
-					console.warn(`[gcode] Bad machine.json in ${dir}:`, e);
-				}
-			}
+		// general/*.json codes
+		const generalDir = path.join(base, "general");
+		const generalCodes = loadCodeFiles(generalDir);
+		if (Object.keys(generalCodes).length > 0) {
+			registry.generalLayers.push({
+				source,
+				origin: source === "bundled" ? "General" : `General${originSuffix}`,
+				codes: generalCodes,
+			});
 		}
 
-		return {
-			manufacturers,
-			machines,
-			manufacturerCodes,
-			machineCodes,
-			generalCodes: loadCodeFiles(path.join(base, "general")),
-		};
+		this.scanProfiles(path.join(base, "manufacturers"), "manufacturer", source, originSuffix, registry);
+		this.scanProfiles(path.join(base, "machines"), "machine", source, originSuffix, registry);
+	}
+
+	private scanProfiles(
+		dir: string,
+		kind: "manufacturer" | "machine",
+		source: LayerSource,
+		originSuffix: string,
+		registry: DictionaryRegistry,
+	): void {
+		if (!fs.existsSync(dir)) {
+			return;
+		}
+		const list = kind === "manufacturer" ? registry.manufacturers : registry.machines;
+		const metaName = kind === "manufacturer" ? "manufacturer.json" : "machine.json";
+
+		for (const folderId of fs.readdirSync(dir)) {
+			const profileDir = path.join(dir, folderId);
+			const metaFile = path.join(profileDir, metaName);
+			if (!fs.existsSync(metaFile)) {
+				continue;
+			}
+			let meta: { id?: string; label?: string; manufacturer?: string };
+			try {
+				meta = JSON.parse(fs.readFileSync(metaFile, "utf8"));
+			} catch (e) {
+				console.warn(`[gcode] Bad ${metaName} in ${profileDir}:`, e);
+				continue;
+			}
+			const id = meta.id ?? folderId;
+			const label = meta.label ?? folderId;
+
+			let entry = list.find((e) => e.profile.id === id);
+			if (!entry) {
+				const profile: Profile =
+					kind === "manufacturer"
+						? { kind: "manufacturer", id, label }
+						: { kind: "machine", id, label, manufacturer: meta.manufacturer };
+				entry = { profile, layers: [] };
+				list.push(entry);
+			} else if (kind === "machine" && meta.manufacturer) {
+				// a user re-definition of the same machine id may refine the manufacturer link
+				(entry.profile as MachineProfile).manufacturer = meta.manufacturer;
+			}
+
+			const codes = loadCodeFiles(profileDir, META_FILES);
+			if (Object.keys(codes).length > 0) {
+				entry.layers.push({
+					source,
+					origin: source === "bundled" ? label : `${label}${originSuffix}`,
+					codes,
+				});
+			}
+		}
+	}
+
+	private findProfile(kind: "manufacturer" | "machine", id: string): ProfileEntry | undefined {
+		const list = kind === "manufacturer" ? this.registry.manufacturers : this.registry.machines;
+		return list.find((e) => e.profile.id === id);
 	}
 
 	private buildEntries(): CodeEntry[] {
@@ -317,29 +421,37 @@ export class DictionaryService implements vscode.Disposable {
 				}
 			}
 		};
+		const pushLayers = (layers: ProfileLayer[], source: EntrySource) => {
+			for (const layer of layers) {
+				pushRaw(layer.codes, source, layer.origin);
+			}
+		};
 
-		// 1. General bundled codes
-		pushRaw(this.bundle.generalCodes, "general", "General");
+		// 1. General codes (bundled, then user-global, then user-workspace)
+		pushLayers(this.registry.generalLayers, "general");
 
 		// 2./3. Manufacturer + machine codes for the active profile
 		const { ref } = this.activeProfile();
 		if (ref.kind === "manufacturer") {
-			const m = this.bundle.manufacturers.find((p) => p.id === ref.id);
-			pushRaw(this.bundle.manufacturerCodes.get(ref.id!) ?? {}, "manufacturer", m?.label ?? ref.id!);
-		} else if (ref.kind === "machine") {
-			const mach = this.bundle.machines.find((p) => p.id === ref.id);
-			if (mach?.manufacturer) {
-				const m = this.bundle.manufacturers.find((p) => p.id === mach.manufacturer);
-				pushRaw(
-					this.bundle.manufacturerCodes.get(mach.manufacturer) ?? {},
-					"manufacturer",
-					m?.label ?? mach.manufacturer,
-				);
+			const entry = this.findProfile("manufacturer", ref.id!);
+			if (entry) {
+				pushLayers(entry.layers, "manufacturer");
 			}
-			pushRaw(this.bundle.machineCodes.get(ref.id!) ?? {}, "machine", mach?.label ?? ref.id!);
+		} else if (ref.kind === "machine") {
+			const mach = this.findProfile("machine", ref.id!);
+			const mfrId = (mach?.profile as MachineProfile | undefined)?.manufacturer;
+			if (mfrId) {
+				const mfr = this.findProfile("manufacturer", mfrId);
+				if (mfr) {
+					pushLayers(mfr.layers, "manufacturer");
+				}
+			}
+			if (mach) {
+				pushLayers(mach.layers, "machine");
+			}
 		}
 
-		// 4./5. User dictionaries
+		// 4./5. Flat user dictionary files
 		pushRaw(loadCodeFile(this.globalDictionaryPath()), "user-global", this.globalDictionaryPath());
 		const wsPath = this.workspaceDictionaryPath();
 		if (wsPath !== this.globalDictionaryPath()) {

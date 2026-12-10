@@ -55,6 +55,37 @@ Commands `G-Code Companion: Open User Dictionary File` and `G-Code Companion: Op
 create and open these files for you. Files are watched — edits apply immediately
 (or run `G-Code Companion: Reload Dictionaries`).
 
+### Your own machine profiles
+
+You can also create **profiles** — they appear in the status-bar picker just like
+the bundled ones, marked as *custom*. Two roots are scanned:
+
+| Root | Scope |
+|---|---|
+| `~/.gcode/` | all your projects (next to `dictionary.json`) |
+| `<workspace>/.vscode/gcode/` | one project |
+
+Each root supports the same structure as the bundled dictionaries:
+
+```
+~/.gcode/
+  dictionary.json                  # flat file: always loaded
+  general/*.json                   # extra general codes (optional)
+  manufacturers/<id>/
+    manufacturer.json              # { "id": "...", "label": "..." }
+    codes.json                     # any *.json except the meta file
+  machines/<id>/
+    machine.json                   # { "id": "...", "label": "...", "manufacturer": "<id>" }
+    codes.json
+```
+
+- A user profile with the same `id` as a bundled one **merges** — your codes override.
+- A user machine can inherit a bundled or user manufacturer via `"manufacturer"`.
+- User profiles follow the same precedence: general → manufacturer → machine →
+  flat dictionary files → inline comments.
+- Commands `G-Code Companion: Open User Profiles Folder` / `Open Workspace Profiles Folder`
+  reveal these directories in your file manager.
+
 ## Adding bundled profiles (for extension developers)
 
 ```

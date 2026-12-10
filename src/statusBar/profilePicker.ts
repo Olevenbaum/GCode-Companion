@@ -32,24 +32,26 @@ export async function showProfilePicker(service: DictionaryService, target: Pick
 	items.push(noneItem);
 	items.push({ label: "Manufacturers", kind: vscode.QuickPickItemKind.Separator } as PickItem);
 	for (const m of service.manufacturers()) {
+		const ref = { kind: "manufacturer" as const, id: m.id };
 		items.push({
 			label: `$(organization) ${m.label}`,
-			description: "Manufacturer profile",
+			description: service.profileIsCustom(ref) ? "Custom manufacturer profile (yours)" : "Manufacturer profile",
 			detail: `Loads general codes plus all codes defined for ${m.label}`,
-			ref: { kind: "manufacturer", id: m.id },
+			ref,
 		});
 	}
 	if (service.machines().length > 0) {
 		items.push({ label: "Machines", kind: vscode.QuickPickItemKind.Separator } as PickItem);
 		const mfrLabel = (id?: string) => service.manufacturers().find((m) => m.id === id)?.label ?? id ?? "";
 		for (const m of service.machines()) {
+			const ref = { kind: "machine" as const, id: m.id };
 			items.push({
 				label: `$(device-desktop) ${m.label}`,
-				description: "Machine profile",
+				description: service.profileIsCustom(ref) ? "Custom machine profile (yours)" : "Machine profile",
 				detail: m.manufacturer
 					? `Loads general + ${mfrLabel(m.manufacturer)} + machine-specific codes`
 					: "Loads general + machine-specific codes",
-				ref: { kind: "machine", id: m.id },
+				ref,
 			});
 		}
 	}

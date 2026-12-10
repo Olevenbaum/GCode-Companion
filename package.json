@@ -88,6 +88,16 @@
 				"category": "G-Code Companion"
 			},
 			{
+				"command": "gcode.openUserProfilesFolder",
+				"title": "Open User Profiles Folder",
+				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.openWorkspaceProfilesFolder",
+				"title": "Open Workspace Profiles Folder",
+				"category": "G-Code Companion"
+			},
+			{
 				"command": "gcode.refreshDictionaries",
 				"title": "Reload Dictionaries",
 				"category": "G-Code Companion"
@@ -109,6 +119,13 @@
 				},
 				{
 					"command": "gcode.openWorkspaceDictionary",
+					"when": "workspaceFolderCount > 0"
+				},
+				{
+					"command": "gcode.openUserProfilesFolder"
+				},
+				{
+					"command": "gcode.openWorkspaceProfilesFolder",
 					"when": "workspaceFolderCount > 0"
 				},
 				{
