@@ -1,0 +1,148 @@
+{
+	"name": "gcode-companion",
+	"displayName": "G-Code Companion",
+	"description": "G-Code language support for CNC milling, turning and 3D printing: syntax highlighting, autocomplete, hover docs and a machine-aware code dictionary",
+	"version": "0.1.0",
+	"publisher": "Olevenbaum",
+	"license": "BSD-3-Clause",
+	"engines": {
+		"vscode": "^1.85.0"
+	},
+	"categories": [
+		"Programming Languages"
+	],
+	"activationEvents": [
+		"onLanguage:gcode"
+	],
+	"main": "./out/extension.js",
+	"contributes": {
+		"languages": [
+			{
+				"id": "gcode",
+				"aliases": [
+					"G-Code",
+					"gcode",
+					"GCode"
+				],
+				"extensions": [
+					".gcode",
+					".nc",
+					".tap",
+					".ngc",
+					".cnc",
+					".g",
+					".gc",
+					".ncc",
+					".eia",
+					".mpf",
+					".min",
+					".gco",
+					".toolpath",
+					".ptp",
+					".hpgl",
+					".g1",
+					".g2",
+					".g3",
+					".g4",
+					".g5",
+					".h1",
+					".i1",
+					".iso"
+				],
+				"configuration": "./assets/language-configuration.json"
+			}
+		],
+		"grammars": [
+			{
+				"language": "gcode",
+				"scopeName": "source.gcode",
+				"path": "./assets/gcode.tmLanguage.json"
+			}
+		],
+		"commands": [
+			{
+				"command": "gcode.selectProfile",
+				"title": "Select Machine Profile",
+				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.selectDefaultProfile",
+				"title": "Select Default Machine Profile (Global)",
+				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.showDictionary",
+				"title": "Show Dictionary",
+				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.openUserDictionary",
+				"title": "Open User Dictionary File",
+				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.openWorkspaceDictionary",
+				"title": "Open Workspace Dictionary File",
+				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.refreshDictionaries",
+				"title": "Reload Dictionaries",
+				"category": "G-Code Companion"
+			}
+		],
+		"menus": {
+			"commandPalette": [
+				{
+					"command": "gcode.selectProfile"
+				},
+				{
+					"command": "gcode.selectDefaultProfile"
+				},
+				{
+					"command": "gcode.showDictionary"
+				},
+				{
+					"command": "gcode.openUserDictionary"
+				},
+				{
+					"command": "gcode.openWorkspaceDictionary",
+					"when": "workspaceFolderCount > 0"
+				},
+				{
+					"command": "gcode.refreshDictionaries"
+				}
+			]
+		},
+		"configuration": {
+			"title": "G-Code Companion",
+			"properties": {
+				"gcode.machineProfile": {
+					"type": "string",
+					"default": "none",
+					"description": "Default machine profile used for autocomplete, hover and the dictionary. Values: 'none', 'manufacturer:<id>', 'machine:<id>' (ids are folder names in the extension's dictionaries/ directory). Can be overridden per workspace from the status bar."
+				},
+				"gcode.userDictionaryPath": {
+					"type": "string",
+					"default": "",
+					"description": "Path to your personal G-code dictionary file (JSON object mapping codes to descriptions). Leave empty to use ~/.gcode/dictionary.json."
+				},
+				"gcode.workspaceDictionaryPath": {
+					"type": "string",
+					"default": "",
+					"description": "Path to a workspace-specific dictionary file (JSON object). Leave empty to use <workspace>/.vscode/gcode-dictionary.json."
+				}
+			}
+		}
+	},
+	"scripts": {
+		"compile": "tsc -p .",
+		"watch": "tsc -watch -p .",
+		"package": "vsce package --no-dependencies"
+	},
+	"devDependencies": {
+		"@types/node": "^20.11.0",
+		"@types/vscode": "^1.85.0",
+		"typescript": "^5.3.3"
+	}
+}

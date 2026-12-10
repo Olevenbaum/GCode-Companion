@@ -1,0 +1,62 @@
+import * as vscode from "vscode";
+import * as fs from "fs";
+import * as path from "path";
+import { DictionaryService } from "./dictionary/dictionaryService";
+import { DictionaryView } from "./webview/dictionaryView";
+import { showProfilePicker } from "./statusBar/profilePicker";
+import { ProfileStatusBarItem } from "./statusBar/profileStatusBar";
+import { GcodeCompletionProvider, TRIGGER_CHARACTERS } from "./completion/gcodeCompletionProvider";
+import { GcodeHoverProvider } from "./hover/gcodeHoverProvider";
+
+export function activate(context: vscode.ExtensionContext): void {
+	const dictionary = new DictionaryService(context);
+	context.subscriptions.push(dictionary);
+
+	const dictionaryView = new DictionaryView(dictionary);
+	const statusBar = new ProfileStatusBarItem(dictionary);
+	context.subscriptions.push(statusBar);
+
+	// Language features
+	context.subscriptions.push(
+		vscode.languages.registerCompletionItemProvider(
+			{ language: "gcode" },
+			new GcodeCompletionProvider(dictionary),
+			...TRIGGER_CHARACTERS,
+		),
+		vscode.languages.registerHoverProvider({ language: "gcode" }, new GcodeHoverProvider(dictionary)),
+	);
+
+	// Commands
+	context.subscriptions.push(
+		vscode.commands.registerCommand("gcode.selectProfile", () => showProfilePicker(dictionary, "workspace")),
+		vscode.commands.registerCommand("gcode.selectDefaultProfile", () => showProfilePicker(dictionary, "global")),
+		vscode.commands.registerCommand("gcode.showDictionary", () => dictionaryView.show()),
+		vscode.commands.registerCommand("gcode.refreshDictionaries", () => dictionary.rescanBundled()),
+		vscode.commands.registerCommand("gcode.openUserDictionary", async () => {
+			const file = dictionary.globalDictionaryPath();
+			await openDictionaryFile(file, "{}");
+		}),
+		vscode.commands.registerCommand("gcode.openWorkspaceDictionary", async () => {
+			const ws = vscode.workspace.workspaceFolders?.[0];
+			if (!ws) {
+				vscode.window.showWarningMessage("G-Code Companion: No workspace folder open.");
+				return;
+			}
+			const file = dictionary.workspaceDictionaryPath();
+			await openDictionaryFile(file, "{}");
+		}),
+	);
+}
+
+export function deactivate(): void {
+	/* nothing to clean up beyond subscriptions */
+}
+
+async function openDictionaryFile(file: string, defaultContent: string): Promise<void> {
+	if (!fs.existsSync(file)) {
+		fs.mkdirSync(path.dirname(file), { recursive: true });
+		fs.writeFileSync(file, defaultContent + "\n", "utf8");
+	}
+	const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+	await vscode.window.showTextDocument(doc);
+}

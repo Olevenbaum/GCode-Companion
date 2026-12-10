@@ -1,0 +1,6 @@
+{
+    "M600": "Prusa: filament change",
+    "M702": "Prusa: load filament into extruder",
+    "M704": "Prusa: unload filament from extruder",
+    "M705": "Prusa: set extruder temperature without waiting"
+}

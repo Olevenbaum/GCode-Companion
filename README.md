@@ -1,0 +1,97 @@
+# G-Code Companion
+
+Language support for G-code (CNC milling, turning and 3D printing): theme-independent syntax
+highlighting, autocomplete, hover documentation and a machine-aware code dictionary.
+
+## Features
+
+- **Syntax highlighting** for `.nc`, `.gcode`, `.tap`, `.ngc` and many other extensions.
+  Uses standard TextMate scopes (`keyword`, `variable.parameter`, `constant.numeric`,
+  `comment`, `string`), so it looks correct in _every_ VS Code theme — no theme
+  adaptation step required.
+- **Autocomplete** for G/M/T codes with the code's description and its source.
+- **Hover documentation** — hover any `G0`–`G999` / `M0`–`M999` code to see what it does.
+- **Hierarchical dictionary** — codes are resolved in this order (later wins):
+    1. `dictionaries/general/` — bundled, works everywhere
+    2. `dictionaries/manufacturers/<id>/` — e.g. Fanuc, Marlin
+    3. `dictionaries/machines/<id>/` — machine-specific; inherits its manufacturer
+    4. Your global dictionary file
+    5. Your workspace dictionary file
+    6. Inline comments in the file, e.g. `(G1: linear move)`
+- **Machine profile picker** in the status bar (bottom-left). Choose _General codes only_,
+  a manufacturer/family, or a specific machine — per workspace, with a global default.
+- **Dictionary browser** — `G-Code Companion: Show Dictionary` opens a webview listing every
+  available code, grouped by source.
+
+## Choosing a machine profile
+
+Click the `Companion: ...` item in the status bar, or run
+`G-Code Companion: Select Machine Profile` (workspace) / `G-Code Companion: Select Default Machine Profile (Global)`.
+
+- The **workspace** choice is remembered per project and overrides the global default.
+- The **global default** is stored in the `gcode.machineProfile` setting.
+- Pick _Use global default_ in the workspace picker to clear the override.
+
+## Your own dictionary files
+
+You never have to touch `settings.json` for definitions. Two JSON files are loaded
+automatically (they are created on demand):
+
+| File                                        | Scope                                                        |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| `~/.gcode/dictionary.json`                  | all your projects (override with `gcode.userDictionaryPath`) |
+| `<workspace>/.vscode/gcode-dictionary.json` | one project (override with `gcode.workspaceDictionaryPath`)  |
+
+Format — a flat JSON object, values may be strings or objects with `description`:
+
+```json
+{
+	"G0": "My machine's rapid move",
+	"M118": { "description": "Bluetooth serial output" }
+}
+```
+
+Commands `G-Code Companion: Open User Dictionary File` and `G-Code Companion: Open Workspace Dictionary File`
+create and open these files for you. Files are watched — edits apply immediately
+(or run `G-Code Companion: Reload Dictionaries`).
+
+## Adding bundled profiles (for extension developers)
+
+```
+dictionaries/
+  general/*.json                  # always loaded
+  manufacturers/<id>/
+    manufacturer.json             # { "id": "...", "label": "..." }
+    codes.json                    # any *.json except the meta file
+  machines/<id>/
+    machine.json                  # { "id": "...", "label": "...", "manufacturer": "<id>" }
+    codes.json
+```
+
+## Inline definitions
+
+Like the original scottmwyant/vscode-gcode extension, you can document codes inline:
+
+```gcode
+( G1 = linear interpolation at feed rate )
+G1 X10 Y20 F500
+```
+
+Inline definitions apply to the current file and override everything else.
+
+## Settings
+
+| Setting                         | Default                                     | Description                                                   |
+| ------------------------------- | ------------------------------------------- | ------------------------------------------------------------- |
+| `gcode.machineProfile`          | `"none"`                                    | Global default: `none`, `manufacturer:<id>` or `machine:<id>` |
+| `gcode.userDictionaryPath`      | `~/.gcode/dictionary.json`                  | Personal dictionary file                                      |
+| `gcode.workspaceDictionaryPath` | `<workspace>/.vscode/gcode-dictionary.json` | Per-project dictionary file                                   |
+
+## Development
+
+```sh
+npm install
+npm run compile      # tsc -> out/
+npm run watch        # watch mode
+code .               # F5 to launch an Extension Development Host
+```

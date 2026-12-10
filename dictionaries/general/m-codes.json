@@ -1,0 +1,17 @@
+{
+    "M0": "Program stop (requires operator input to continue)",
+    "M1": "Optional stop",
+    "M2": "Program end (return to start of program)",
+    "M3": "Spindle start, clockwise",
+    "M4": "Spindle start, counter-clockwise",
+    "M5": "Spindle stop",
+    "M6": "Tool change",
+    "M7": "Coolant on - mist / spray",
+    "M8": "Coolant on - flood",
+    "M9": "Coolant off",
+    "M19": "Spindle orient / stop at fixed angle",
+    "M30": "Program end and rewind to start",
+    "M48": "Enable feed and/or spindle speed override",
+    "M49": "Disable feed and/or spindle speed override",
+    "M50": "Disable feed override"
+}

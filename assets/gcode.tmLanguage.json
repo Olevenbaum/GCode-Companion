@@ -1,0 +1,100 @@
+{
+    "name": "G-Code",
+    "scopeName": "source.gcode",
+    "patterns": [
+        {
+            "include": "#comment-block"
+        },
+        {
+            "include": "#comment-line"
+        },
+        {
+            "include": "#string"
+        },
+        {
+            "include": "#program-start"
+        },
+        {
+            "include": "#line-number"
+        },
+        {
+            "include": "#g-code"
+        },
+        {
+            "include": "#m-code"
+        },
+        {
+            "include": "#t-code"
+        },
+        {
+            "include": "#axis-parameter"
+        },
+        {
+            "include": "#parameter"
+        },
+        {
+            "include": "#checksum"
+        },
+        {
+            "include": "#number"
+        }
+    ],
+    "repository": {
+        "comment-block": {
+            "name": "comment.block.gcode",
+            "begin": "\\(",
+            "end": "\\)",
+            "patterns": []
+        },
+        "comment-line": {
+            "match": ";.*$",
+            "name": "comment.line.gcode"
+        },
+        "string": {
+            "match": "\"([^\"\\\\]|\\\\.)*\"",
+            "name": "string.quoted.double.gcode"
+        },
+        "program-start": {
+            "match": "^%",
+            "name": "keyword.control.program.gcode"
+        },
+        "line-number": {
+            "match": "\\bN\\d+",
+            "name": "entity.name.tag.gcode.line-number"
+        },
+        "g-code": {
+            "match": "\\bG\\d+(\\.\\d+)?",
+            "name": "keyword.control.gcode.g"
+        },
+        "m-code": {
+            "match": "\\bM\\d+(\\.\\d+)?",
+            "name": "keyword.control.gcode.m"
+        },
+        "t-code": {
+            "match": "\\bT\\d+",
+            "name": "entity.name.tag.gcode.tool"
+        },
+        "axis-parameter": {
+            "patterns": [
+                { "match": "\\bX(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-x.gcode" },
+                { "match": "\\bY(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-y.gcode" },
+                { "match": "\\bZ(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-z.gcode" },
+                { "match": "\\bI(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-i.gcode" },
+                { "match": "\\bJ(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-j.gcode" },
+                { "match": "\\bK(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-k.gcode" }
+            ]
+        },
+        "parameter": {
+            "match": "\\b[A-Z](?=\\s*[-+]?(\\d|\\.\\d))",
+            "name": "variable.parameter.gcode"
+        },
+        "checksum": {
+            "match": "\\*[0-9]+",
+            "name": "comment.line.gcode.checksum"
+        },
+        "number": {
+            "match": "[-+]?\\d*\\.?\\d+",
+            "name": "constant.numeric.gcode"
+        }
+    }
+}
