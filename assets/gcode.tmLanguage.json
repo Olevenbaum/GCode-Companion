@@ -30,6 +30,9 @@
             "include": "#t-code"
         },
         {
+            "include": "#variable"
+        },
+        {
             "include": "#axis-parameter"
         },
         {
@@ -80,6 +83,10 @@
         "t-code": {
             "match": "\\bT\\d+",
             "name": "entity.name.tag.gcode.tool"
+        },
+        "variable": {
+            "match": "#[0-9]+(\\.[0-9]+)?",
+            "name": "variable.other.gcode"
         },
         "axis-parameter": {
             "patterns": [
