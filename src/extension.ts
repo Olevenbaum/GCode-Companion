@@ -10,6 +10,7 @@ import { GcodeHoverProvider } from "./hover/gcodeHoverProvider";
 import { createMachineProfile, createManufacturerProfile } from "./profileFactory";
 import { pickCustomProfileAndSubmit } from "./github/prSubmit";
 import { GcodeDiagnostics } from "./diagnostics/gcodeDiagnostics";
+import { GcodeFormattingProvider } from "./format/gcodeFormatter";
 
 export function activate(context: vscode.ExtensionContext): void {
 	const dictionary = new DictionaryService(context);
@@ -28,6 +29,10 @@ export function activate(context: vscode.ExtensionContext): void {
 			...TRIGGER_CHARACTERS,
 		),
 		vscode.languages.registerHoverProvider({ language: "gcode" }, new GcodeHoverProvider(dictionary)),
+		vscode.languages.registerDocumentFormattingEditProvider(
+			{ language: "gcode" },
+			new GcodeFormattingProvider(),
+		),
 	);
 
 	// Commands
@@ -53,6 +58,9 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("gcode.newManufacturerProfile", () => createManufacturerProfile(dictionary)),
 		vscode.commands.registerCommand("gcode.newMachineProfile", () => createMachineProfile(dictionary)),
 		vscode.commands.registerCommand("gcode.submitProfilePR", () => pickCustomProfileAndSubmit(dictionary)),
+		vscode.commands.registerCommand("gcode.formatDocument", () =>
+			vscode.commands.executeCommand("editor.action.formatDocument"),
+		),
 		vscode.commands.registerCommand("gcode.openUserProfilesFolder", () =>
 			revealFolder(dictionary.globalProfileRoot()),
 		),
