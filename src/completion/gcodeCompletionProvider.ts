@@ -9,8 +9,11 @@ export const TRIGGER_CHARACTERS = ["G", "M", "T", "g", "m", "t", "0", "1", "2", 
  * anchored at the end of the typed prefix. The whitespace requirement keeps
  * plain code completion working while the code word is still being typed.
  */
-const PARAM_CONTEXT = /(?<![A-Za-z0-9.])([GMTgmt]\d+(?:\.\d+)?)[ \t]+((?:[A-FH-LN-SU-Z][ \t]*[-+]?[0-9.]*[ \t]*)*)$/;
-const PARAM_TOKEN = /([A-FH-LN-SU-Z])[ \t]*[-+]?[0-9.]*/g;
+const PARAM_VALUE = "(?:#\\d[\\d.]*|[0-9.]*)";
+const PARAM_CONTEXT = new RegExp(
+	`(?<![A-Za-z0-9.])([GMTgmt]\\d+(?:\\.\\d+)?)[ \\t]+((?:[A-FH-LN-SU-Z][ \\t]*[-+]?${PARAM_VALUE}[ \\t]*)*)$`,
+);
+const PARAM_TOKEN = new RegExp(`([A-FH-LN-SU-Z])[ \\t]*[-+]?${PARAM_VALUE}`, "g");
 
 export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 	constructor(private readonly dictionary: DictionaryService) {}

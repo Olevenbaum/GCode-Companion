@@ -90,19 +90,19 @@
         },
         "axis-parameter": {
             "patterns": [
-                { "match": "\\bX(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-x.gcode" },
-                { "match": "\\bY(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-y.gcode" },
-                { "match": "\\bZ(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-z.gcode" },
-                { "match": "\\bI(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-i.gcode" },
-                { "match": "\\bJ(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-j.gcode" },
-                { "match": "\\bK(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-k.gcode" },
-                { "match": "\\bA(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-a.gcode" },
-                { "match": "\\bB(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-b.gcode" },
-                { "match": "\\bC(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-c.gcode" }
+                { "match": "\\bX(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-x.gcode" },
+                { "match": "\\bY(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-y.gcode" },
+                { "match": "\\bZ(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-z.gcode" },
+                { "match": "\\bI(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-i.gcode" },
+                { "match": "\\bJ(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-j.gcode" },
+                { "match": "\\bK(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-k.gcode" },
+                { "match": "\\bA(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-a.gcode" },
+                { "match": "\\bB(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-b.gcode" },
+                { "match": "\\bC(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-c.gcode" }
             ]
         },
         "parameter": {
-            "match": "\\b[A-Z](?=\\s*[-+]?(\\d|\\.\\d))",
+            "match": "\\b[A-Z](?=\\s*[-+]?(#\\d|\\d|\\.\\d))",
             "name": "variable.parameter.gcode"
         },
         "checksum": {
