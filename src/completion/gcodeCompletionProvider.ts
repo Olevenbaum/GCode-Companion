@@ -37,7 +37,8 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		if (!wordRange) {
 			return undefined;
 		}
-		const prefix = document.getText(wordRange).toUpperCase().replace(/\.$/, "");
+		// Normalize so G01/G001/G1 all match the same entries (leading zeros ignored)
+		const prefix = normalizeCode(document.getText(wordRange).toUpperCase().replace(/\.$/, ""));
 		if (!/^[GMT]/.test(prefix)) {
 			return undefined;
 		}
