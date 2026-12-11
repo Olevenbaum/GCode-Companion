@@ -3,6 +3,40 @@
     "G66": "Modal macro call (Fanuc)",
     "G67": "Modal macro call cancel (Fanuc)",
     "G68": "Coordinate rotation / mixed coordinate systems",
+    "G68.2": {
+        "description": "Coordinate system rotation (Fanuc)",
+        "parameters": {
+            "P": "Rotation mode selector (control-specific)",
+            "X": "X coordinate of the rotation center",
+            "Y": "Y coordinate of the rotation center",
+            "Z": "Z coordinate of the rotation center",
+            "I": "Rotation angle about the X axis (deg)",
+            "J": "Rotation angle about the Y axis (deg)",
+            "K": "Rotation angle about the Z axis (deg)"
+        },
+        "variants": [
+            {
+                "label": "Rotate about Z axis",
+                "parameters": "XYZIJK",
+                "snippet": "X${1:0} Y${2:0} Z${3:0} I${4:0} J${5:0} K${6:90}"
+            },
+            {
+                "label": "Rotate about X axis",
+                "parameters": "XYZIJK",
+                "snippet": "X${1:0} Y${2:0} Z${3:0} I${4:90} J${5:0} K${6:0}"
+            },
+            {
+                "label": "Rotate about Y axis",
+                "parameters": "XYZIJK",
+                "snippet": "X${1:0} Y${2:0} Z${3:0} I${4:0} J${5:90} K${6:0}"
+            },
+            {
+                "label": "Tilted plane (XZ)",
+                "parameters": "XYZIJK",
+                "snippet": "X${1:0} Y${2:0} Z${3:0} I${4:45} J${5:0} K${6:0}"
+            }
+        ]
+    },
     "G69": "Cancel coordinate rotation",
     "G90.1": "Absolute arc center mode",
     "G91.1": "Incremental arc center mode",

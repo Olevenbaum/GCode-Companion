@@ -80,7 +80,12 @@ export class DictionaryView {
 			for (const [origin, items] of origins) {
 				body += `<h3>${escapeHtml(origin)} <span class="count">${items.length}</span></h3><table>`;
 				for (const e of items.sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))) {
-					body += `<tr><td class="code">${escapeHtml(e.code)}</td><td>${escapeHtml(e.description)}</td></tr>`;
+					const params = e.parameters
+						? `<div class="params">${Object.entries(e.parameters)
+								.map(([l, d]) => `<b>${escapeHtml(l)}</b>&nbsp;${escapeHtml(d)}`)
+								.join(" &nbsp;&middot;&nbsp; ")}</div>`
+						: "";
+					body += `<tr><td class="code">${escapeHtml(e.code)}</td><td>${escapeHtml(e.description)}${params}</td></tr>`;
 				}
 				body += "</table>";
 			}
@@ -108,6 +113,7 @@ export class DictionaryView {
     table { border-collapse: collapse; width: 100%; }
     td { padding: 2px 12px 2px 0; vertical-align: top; }
     td.code { font-family: var(--vscode-editor-font-family); font-weight: 600; white-space: nowrap; color: var(--vscode-symbolIcon-keywordForeground, var(--vscode-foreground)); }
+    .params { color: var(--vscode-descriptionForeground); font-size: 12px; margin-top: 2px; }
     .meta { color: var(--vscode-descriptionForeground); font-size: 12px; margin-bottom: 8px; }
     code { font-family: var(--vscode-editor-font-family); }
 </style>

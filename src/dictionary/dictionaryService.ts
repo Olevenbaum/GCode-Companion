@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { loadCodeFile, loadCodeFiles, describeValue, RawDictionary } from "./loader";
+import { loadCodeFile, loadCodeFiles, parseCodeSpec, RawDictionary } from "./loader";
 import { CodeEntry, EntrySource, MachineProfile, ManufacturerProfile, Profile, ProfileRef } from "./types";
 
 const PROFILE_STATE_KEY = "gcode.profile";
@@ -572,9 +572,16 @@ export class DictionaryService implements vscode.Disposable {
 		const pushRaw = (raw: RawDictionary, source: EntrySource, origin: string) => {
 			for (const [key, value] of Object.entries(raw)) {
 				const code = normalizeCode(key);
-				const description = describeValue(value);
-				if (code && description) {
-					entries.push({ code, description, source, origin });
+				const spec = parseCodeSpec(value);
+				if (code && spec.description) {
+					entries.push({
+						code,
+						description: spec.description,
+						source,
+						origin,
+						parameters: spec.parameters,
+						variants: spec.variants,
+					});
 				}
 			}
 		};

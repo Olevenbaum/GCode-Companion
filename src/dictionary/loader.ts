@@ -1,8 +1,40 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { CodeVariant } from './types';
 
-/** Raw code -> description map as found in dictionary JSON files. */
-export type RawDictionary = Record<string, string | { description?: string }>;
+/** Object form of a dictionary entry. */
+export interface CodeSpec {
+    description?: string;
+    /** parameter letter -> documentation */
+    parameters?: Record<string, string>;
+    variants?: (string | CodeVariant)[];
+}
+
+/** Raw code -> spec map as found in dictionary JSON files. */
+export type RawDictionary = Record<string, string | CodeSpec>;
+
+/** Normalized view of a dictionary value. */
+export interface ParsedCode {
+    description: string;
+    parameters?: Record<string, string>;
+    variants?: CodeVariant[];
+}
+
+/** Parses a raw dictionary value into description + parameter docs + variants. */
+export function parseCodeSpec(value: string | CodeSpec | undefined): ParsedCode {
+    if (typeof value === 'string' || value === undefined) {
+        return { description: value ?? '' };
+    }
+    const variants = Array.isArray(value.variants)
+        ? value.variants.map((v): CodeVariant =>
+              typeof v === 'string' ? { label: v } : { label: v.label, parameters: v.parameters, snippet: v.snippet })
+        : undefined;
+    return {
+        description: value.description ?? '',
+        parameters: value.parameters,
+        variants: variants?.length ? variants : undefined,
+    };
+}
 
 /**
  * Reads every *.json file in `dir` except files named `excludeNames`,
@@ -45,8 +77,5 @@ export function loadCodeFile(file: string): RawDictionary {
 
 /** Normalizes a raw dictionary value to a plain description string. */
 export function describeValue(value: string | { description?: string }): string {
-    if (typeof value === 'string') {
-        return value;
-    }
-    return value?.description ?? '';
+    return parseCodeSpec(value).description;
 }

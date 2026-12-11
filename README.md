@@ -8,9 +8,16 @@ highlighting, autocomplete, hover documentation and a machine-aware code diction
 - **Syntax highlighting** for `.nc`, `.gcode`, `.tap`, `.ngc` and many other extensions.
   Uses standard TextMate scopes (`keyword`, `variable.parameter`, `constant.numeric`,
   `comment`, `string`), so it looks correct in _every_ VS Code theme — no theme
-  adaptation step required.
+  adaptation step required. A bundled **G-Code Companion** color theme
+  (`Preferences: Color Theme`) additionally colors axis parameters by convention:
+  **X/I red, Y/J green, Z/K blue**, rotary axes **A magenta, B yellow, C cyan**,
+  with G-codes and M-codes in distinct colors and `<TITLE>`-style tags highlighted.
 - **Autocomplete** for G/M/T codes with the code's description and its source.
-- **Hover documentation** — hover any `G0`–`G999` / `M0`–`M999` code to see what it does.
+  After a code that documents its parameters (e.g. `G68.2 `), parameter letters
+  are completed individually, and documented usage variants are offered as
+  snippets.
+- **Hover documentation** — hover any `G0`–`G999` / `M0`–`M999` code to see what it does,
+  including per-parameter documentation and usage variants.
 - **Hierarchical dictionary** — codes are resolved in this order (later wins):
     1. `dictionaries/general/` — bundled, works everywhere
     2. `dictionaries/manufacturers/<id>/` — e.g. Fanuc, Marlin
@@ -50,7 +57,7 @@ automatically (they are created on demand):
 | `~/.gcode/dictionary.json`                  | all your projects (override with `gcode.userDictionaryPath`) |
 | `<workspace>/.vscode/gcode-dictionary.json` | one project (override with `gcode.workspaceDictionaryPath`)  |
 
-Format — a flat JSON object, values may be strings or objects with `description`:
+Format — a flat JSON object, values may be strings or objects:
 
 ```json
 {
@@ -58,6 +65,38 @@ Format — a flat JSON object, values may be strings or objects with `descriptio
 	"M118": { "description": "Bluetooth serial output" }
 }
 ```
+
+Entries can also document their **parameters** and **usage variants** — this powers
+parameter autocomplete, hover docs and snippet completions:
+
+```json
+{
+	"G68.2": {
+		"description": "Coordinate system rotation",
+		"parameters": {
+			"X": "X coordinate of the rotation center",
+			"I": "Rotation angle about the X axis (deg)",
+			"J": "Rotation angle about the Y axis (deg)",
+			"K": "Rotation angle about the Z axis (deg)"
+		},
+		"variants": [
+			{
+				"label": "Rotate about Z axis",
+				"parameters": "XYZIJK",
+				"snippet": "X${1:0} Y${2:0} Z${3:0} I${4:0} J${5:0} K${6:90}"
+			}
+		]
+	}
+}
+```
+
+- `parameters`: map of parameter letter → documentation, shown on hover and used
+  for parameter completions after the code.
+- `variants`: alternative ways to use the code. `parameters` lists the accepted
+  letters; `snippet` is a VS Code snippet (`${1:default}` = tab stop) inserted
+  after the code word — omit it to get a generated `X0 Y0 …` skeleton.
+  Variants can also be plain strings (label only). See the bundled
+  `dictionaries/manufacturers/fanuc/codes.json` for a full example.
 
 Commands `G-Code Companion: Open User Dictionary File` and `G-Code Companion: Open Workspace Dictionary File`
 create and open these files for you. Files are watched — edits apply immediately

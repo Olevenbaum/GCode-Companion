@@ -1,0 +1,90 @@
+{
+    "name": "G-Code Companion",
+    "type": "dark",
+    "colors": {
+        "editor.background": "#1e1e1e",
+        "editor.foreground": "#d4d4d4",
+        "editorLineNumber.foreground": "#858585",
+        "editor.lineHighlightBackground": "#ffffff0a",
+        "editor.selectionBackground": "#264f78",
+        "editorCursor.foreground": "#aeafad"
+    },
+    "tokenColors": [
+        {
+            "scope": ["comment", "punctuation.definition.comment"],
+            "settings": { "foreground": "#6a9955" }
+        },
+        {
+            "scope": ["string", "punctuation.definition.string"],
+            "settings": { "foreground": "#ce9178" }
+        },
+        {
+            "scope": ["constant.numeric"],
+            "settings": { "foreground": "#b5cea8" }
+        },
+        {
+            "scope": ["keyword.control.gcode.g", "keyword.control.program.gcode"],
+            "settings": { "foreground": "#569cd6" }
+        },
+        {
+            "scope": ["entity.name.function.gcode.m"],
+            "settings": { "foreground": "#c586c0" }
+        },
+        {
+            "scope": ["entity.name.tag.gcode.tool"],
+            "settings": { "foreground": "#4ec9b0" }
+        },
+        {
+            "scope": ["entity.name.tag.gcode.line-number"],
+            "settings": { "foreground": "#808080" }
+        },
+        {
+            "scope": ["entity.name.tag.gcode.title"],
+            "settings": { "foreground": "#d7ba7d", "fontStyle": "bold" }
+        },
+        {
+            "scope": ["variable.parameter.axis-x.gcode", "variable.parameter.axis-i.gcode"],
+            "settings": { "foreground": "#ff0000" }
+        },
+        {
+            "scope": ["variable.parameter.axis-y.gcode", "variable.parameter.axis-j.gcode"],
+            "settings": { "foreground": "#00ff00" }
+        },
+        {
+            "scope": ["variable.parameter.axis-z.gcode", "variable.parameter.axis-k.gcode"],
+            "settings": { "foreground": "#0000ff" }
+        },
+        {
+            "scope": ["variable.parameter.axis-a.gcode"],
+            "settings": { "foreground": "#ff00ff" }
+        },
+        {
+            "scope": ["variable.parameter.axis-b.gcode"],
+            "settings": { "foreground": "#ffff00" }
+        },
+        {
+            "scope": ["variable.parameter.axis-c.gcode"],
+            "settings": { "foreground": "#00ffff" }
+        },
+        {
+            "scope": ["variable.parameter.gcode"],
+            "settings": { "foreground": "#9cdcfe" }
+        },
+        {
+            "scope": ["keyword", "storage.type", "storage.modifier"],
+            "settings": { "foreground": "#569cd6" }
+        },
+        {
+            "scope": ["entity.name.function", "support.function"],
+            "settings": { "foreground": "#dcdcaa" }
+        },
+        {
+            "scope": ["variable", "variable.other"],
+            "settings": { "foreground": "#9cdcfe" }
+        },
+        {
+            "scope": ["invalid"],
+            "settings": { "foreground": "#f44747" }
+        }
+    ]
+}

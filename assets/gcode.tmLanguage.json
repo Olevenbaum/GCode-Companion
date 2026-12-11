@@ -12,6 +12,9 @@
             "include": "#string"
         },
         {
+            "include": "#title-tag"
+        },
+        {
             "include": "#program-start"
         },
         {
@@ -54,6 +57,10 @@
             "match": "\"([^\"\\\\]|\\\\.)*\"",
             "name": "string.quoted.double.gcode"
         },
+        "title-tag": {
+            "match": "<[^<>\\n]*>",
+            "name": "entity.name.tag.gcode.title"
+        },
         "program-start": {
             "match": "^%",
             "name": "keyword.control.program.gcode"
@@ -68,7 +75,7 @@
         },
         "m-code": {
             "match": "\\bM\\d+(\\.\\d+)?",
-            "name": "keyword.control.gcode.m"
+            "name": "entity.name.function.gcode.m"
         },
         "t-code": {
             "match": "\\bT\\d+",
@@ -81,7 +88,10 @@
                 { "match": "\\bZ(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-z.gcode" },
                 { "match": "\\bI(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-i.gcode" },
                 { "match": "\\bJ(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-j.gcode" },
-                { "match": "\\bK(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-k.gcode" }
+                { "match": "\\bK(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-k.gcode" },
+                { "match": "\\bA(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-a.gcode" },
+                { "match": "\\bB(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-b.gcode" },
+                { "match": "\\bC(?=\\s*[-+]?(\\d|\\.\\d))", "name": "variable.parameter.axis-c.gcode" }
             ]
         },
         "parameter": {

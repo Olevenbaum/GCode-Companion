@@ -61,6 +61,13 @@
 				"path": "./assets/gcode.tmLanguage.json"
 			}
 		],
+		"themes": [
+			{
+				"label": "G-Code Companion",
+				"uiTheme": "vs-dark",
+				"path": "./assets/gcode-theme.json"
+			}
+		],
 		"commands": [
 			{
 				"command": "gcode.selectProfile",
