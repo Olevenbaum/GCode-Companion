@@ -9,6 +9,7 @@ import { GcodeCompletionProvider, TRIGGER_CHARACTERS } from "./completion/gcodeC
 import { GcodeHoverProvider } from "./hover/gcodeHoverProvider";
 import { createMachineProfile, createManufacturerProfile } from "./profileFactory";
 import { pickCustomProfileAndSubmit } from "./github/prSubmit";
+import { GcodeDiagnostics } from "./diagnostics/gcodeDiagnostics";
 
 export function activate(context: vscode.ExtensionContext): void {
 	const dictionary = new DictionaryService(context);
@@ -16,7 +17,8 @@ export function activate(context: vscode.ExtensionContext): void {
 
 	const dictionaryView = new DictionaryView(dictionary);
 	const statusBar = new ProfileStatusBarItem(dictionary);
-	context.subscriptions.push(statusBar);
+	const diagnostics = new GcodeDiagnostics();
+	context.subscriptions.push(statusBar, diagnostics);
 
 	// Language features
 	context.subscriptions.push(

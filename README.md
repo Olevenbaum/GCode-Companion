@@ -29,6 +29,9 @@ highlighting, autocomplete, hover documentation and a machine-aware code diction
   a manufacturer/family, or a specific machine — per workspace, with a global default.
 - **Dictionary browser** — `G-Code Companion: Show Dictionary` opens a webview listing every
   available code, grouped by source.
+- **Variable diagnostics** — `#`-variables used before they are assigned in the same
+  file get a warning squiggle (comments and strings are ignored). Toggle with
+  `gcode.warnUndeclaredVariables`.
 
 ## Choosing a machine profile
 

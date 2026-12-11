@@ -189,6 +189,11 @@
 					"type": "string",
 					"default": "",
 					"description": "Path to a workspace-specific dictionary file (JSON object). Leave empty to use <workspace>/.vscode/gcode-dictionary.json."
+				},
+				"gcode.warnUndeclaredVariables": {
+					"type": "boolean",
+					"default": true,
+					"description": "Warn when a #-variable is used before it is assigned in the same file."
 				}
 			}
 		}
