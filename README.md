@@ -32,6 +32,8 @@ highlighting, autocomplete, hover documentation and a machine-aware code diction
 - **Variable diagnostics** — `#`-variables used before they are assigned in the same
   file get a warning squiggle (comments and strings are ignored). Toggle with
   `gcode.warnUndeclaredVariables`.
+- **Variable hover docs** — hover a `#`-variable to see its assignment and a
+  description taken from a `;`/`()` comment on the assignment line or the line above.
 - **Formatter** — `G-Code Companion: Format Document` (or `editor.action.formatDocument`,
   which also enables *Format on Save*). Normalizes parameter spacing, uppercases codes,
   trims trailing whitespace and aligns trailing `;` comments into a column per block.
