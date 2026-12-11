@@ -97,6 +97,11 @@ Each root supports the same structure as the bundled dictionaries:
   `New Machine Profile` ask for a name (and manufacturer for machines) and create
   the folder with `manufacturer.json`/`machine.json` + `codes.json` templates.
   The id is derived from the name (lowercased, dashes).
+- **Share a profile upstream**: `G-Code Companion: Submit Custom Profile as Pull
+  Request` lets you pick one of your custom profiles and opens a pull request on
+  GitHub — the extension forks the repository (if needed), pushes the profile
+  folder to a new branch and opens the PR for you. Requires signing in to VS Code
+  with your GitHub account when prompted.
 
 ## Adding bundled profiles (for extension developers)
 

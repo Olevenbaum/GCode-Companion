@@ -8,6 +8,7 @@ import { ProfileStatusBarItem } from "./statusBar/profileStatusBar";
 import { GcodeCompletionProvider, TRIGGER_CHARACTERS } from "./completion/gcodeCompletionProvider";
 import { GcodeHoverProvider } from "./hover/gcodeHoverProvider";
 import { createMachineProfile, createManufacturerProfile } from "./profileFactory";
+import { pickCustomProfileAndSubmit } from "./github/prSubmit";
 
 export function activate(context: vscode.ExtensionContext): void {
 	const dictionary = new DictionaryService(context);
@@ -49,6 +50,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("gcode.selectFileProfile", () => showProfilePicker(dictionary, "file")),
 		vscode.commands.registerCommand("gcode.newManufacturerProfile", () => createManufacturerProfile(dictionary)),
 		vscode.commands.registerCommand("gcode.newMachineProfile", () => createMachineProfile(dictionary)),
+		vscode.commands.registerCommand("gcode.submitProfilePR", () => pickCustomProfileAndSubmit(dictionary)),
 		vscode.commands.registerCommand("gcode.openUserProfilesFolder", () =>
 			revealFolder(dictionary.globalProfileRoot()),
 		),

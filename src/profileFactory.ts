@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
 import { DictionaryService } from "./dictionary/dictionaryService";
+import { ProfileToSubmit, submitProfileAsPR } from "./github/prSubmit";
 
 const CODES_TEMPLATE = `{
 	"G0": "Rapid positioning",
@@ -68,17 +69,17 @@ async function scaffold(
 	name: string,
 	manufacturerId: string | undefined,
 	scope: ScopeChoice,
-): Promise<void> {
+): Promise<ProfileToSubmit | undefined> {
 	const id = slugify(name);
 	if (!id) {
 		vscode.window.showWarningMessage(`G-Code Companion: "${name}" does not produce a valid id.`);
-		return;
+		return undefined;
 	}
 	const kindDir = kind === "manufacturer" ? "manufacturers" : "machines";
 	const dir = path.join(scope.root(), kindDir, id);
 	if (fs.existsSync(dir)) {
 		vscode.window.showWarningMessage(`G-Code Companion: profile "${id}" already exists at ${dir}`);
-		return;
+		return undefined;
 	}
 	fs.mkdirSync(dir, { recursive: true });
 
@@ -90,10 +91,20 @@ async function scaffold(
 	fs.writeFileSync(path.join(dir, metaName), JSON.stringify(meta, null, "\t") + "\n", "utf8");
 	fs.writeFileSync(path.join(dir, "codes.json"), CODES_TEMPLATE, "utf8");
 
-	vscode.window.showInformationMessage(
-		`G-Code Companion: created ${kind} profile "${name}" (${id}). Edit codes.json to add definitions.`,
+	const submit: ProfileToSubmit = { kind, id, label: name, dir };
+	const choice = await vscode.window.showInformationMessage(
+		`G-Code Companion: created ${kind} profile "${name}" (${id}).`,
+		"Edit codes.json",
+		"Submit as pull request",
 	);
 	void vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(dir));
+	if (choice === "Submit as pull request") {
+		await submitProfileAsPR(submit);
+	} else if (choice === "Edit codes.json") {
+		const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(dir, "codes.json")));
+		await vscode.window.showTextDocument(doc);
+	}
+	return submit;
 }
 
 export async function createManufacturerProfile(service: DictionaryService): Promise<void> {

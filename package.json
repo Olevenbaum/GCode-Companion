@@ -88,6 +88,11 @@
 				"category": "G-Code Companion"
 			},
 			{
+				"command": "gcode.submitProfilePR",
+				"title": "Submit Custom Profile as Pull Request",
+				"category": "G-Code Companion"
+			},
+			{
 				"command": "gcode.showDictionary",
 				"title": "Show Dictionary",
 				"category": "G-Code Companion"
@@ -134,6 +139,9 @@
 				},
 				{
 					"command": "gcode.newMachineProfile"
+				},
+				{
+					"command": "gcode.submitProfilePR"
 				},
 				{
 					"command": "gcode.showDictionary"

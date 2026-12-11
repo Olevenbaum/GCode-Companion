@@ -1,0 +1,251 @@
+import * as vscode from "vscode";
+import * as fs from "fs";
+import * as path from "path";
+import { DictionaryService } from "../dictionary/dictionaryService";
+import { ProfileRef } from "../dictionary/types";
+
+const OWNER = "Olevenbaum";
+const REPO = "GCode-Companion";
+const API = "https://api.github.com";
+const KIND_DIRS = { manufacturer: "manufacturers", machine: "machines" } as const;
+
+export interface ProfileToSubmit {
+	kind: "manufacturer" | "machine";
+	id: string;
+	label: string;
+	/** local directory containing the profile files */
+	dir: string;
+}
+
+interface GhRepo {
+	full_name: string;
+	default_branch: string;
+	permissions?: { push?: boolean };
+}
+
+interface GhUser {
+	login: string;
+}
+
+async function api<T>(token: string, method: string, apiPath: string, body?: unknown): Promise<T> {
+	const res = await fetch(`${API}${apiPath}`, {
+		method,
+		headers: {
+			Authorization: `Bearer ${token}`,
+			Accept: "application/vnd.github+json",
+			"X-GitHub-Api-Version": "2022-11-28",
+			"User-Agent": "gcode-companion",
+		},
+		body: body === undefined ? undefined : JSON.stringify(body),
+	});
+	if (res.status === 404) {
+		return undefined as T;
+	}
+	if (!res.ok) {
+		const text = await res.text();
+		throw new Error(`GitHub API ${method} ${apiPath} failed (${res.status}): ${text.slice(0, 300)}`);
+	}
+	return (await res.json()) as T;
+}
+
+function listFiles(dir: string, base: string = dir): string[] {
+	const out: string[] = [];
+	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+		const full = path.join(dir, entry.name);
+		if (entry.isDirectory()) {
+			out.push(...listFiles(full, base));
+		} else if (entry.isFile()) {
+			out.push(path.relative(base, full).split(path.sep).join("/"));
+		}
+	}
+	return out;
+}
+
+/** Waits until the user's fork of the repo exists and is pushable. */
+async function ensureFork(token: string, login: string): Promise<GhRepo> {
+	const existing = await api<GhRepo>(token, "GET", `/repos/${login}/${REPO}`);
+	if (existing) {
+		return existing;
+	}
+	await api(token, "POST", `/repos/${OWNER}/${REPO}/forks`);
+	// Fork creation is asynchronous; poll until it is ready.
+	for (let i = 0; i < 20; i++) {
+		await new Promise((r) => setTimeout(r, 3000));
+		const fork = await api<GhRepo>(token, "GET", `/repos/${login}/${REPO}`);
+		if (fork) {
+			return fork;
+		}
+	}
+	throw new Error(`Timed out waiting for your fork of ${OWNER}/${REPO} to be created.`);
+}
+
+async function createBranch(token: string, repo: string, baseBranch: string, branch: string): Promise<void> {
+	const ref = await api<{ object: { sha: string } }>(token, "GET", `/repos/${repo}/git/ref/heads/${baseBranch}`);
+	try {
+		await api(token, "POST", `/repos/${repo}/git/refs`, {
+			ref: `refs/heads/${branch}`,
+			sha: ref.object.sha,
+		});
+	} catch {
+		// branch already exists (e.g. resubmission) - reuse it
+	}
+}
+
+/**
+ * Uploads the profile directory to a branch on the user's fork (or the
+ * upstream repo when the user has push access) and opens a pull request.
+ */
+export async function submitProfileAsPR(profile: ProfileToSubmit): Promise<void> {
+	try {
+		await vscode.window.withProgress(
+			{
+				location: vscode.ProgressLocation.Notification,
+				title: `G-Code Companion: submitting "${profile.label}" as pull request…`,
+				cancellable: false,
+			},
+			async (progress) => {
+				progress.report({ message: "Requesting GitHub access…" });
+				const session = await vscode.authentication.getSession("github", ["repo"], {
+					createIfNone: true,
+				});
+				if (!session) {
+					throw new Error("GitHub sign-in was cancelled.");
+				}
+				const token = session.accessToken;
+
+				progress.report({ message: "Loading repository info…" });
+				const me = await api<GhUser>(token, "GET", "/user");
+				const upstream = await api<GhRepo>(token, "GET", `/repos/${OWNER}/${REPO}`);
+				if (!upstream) {
+					throw new Error(`Repository ${OWNER}/${REPO} not found or not accessible.`);
+				}
+				const baseBranch = upstream.default_branch;
+
+				let targetRepo: string;
+				let head: string;
+				let forkLogin: string | undefined;
+				if (upstream.permissions?.push) {
+					targetRepo = `${OWNER}/${REPO}`;
+					head = ""; // filled in after branch creation
+				} else {
+					progress.report({ message: `Checking fork for ${me.login}…` });
+					const fork = await ensureFork(token, me.login);
+					targetRepo = fork.full_name;
+					forkLogin = me.login;
+				}
+
+				const branch = `add-profile-${profile.id}-${Date.now().toString(36)}`;
+				progress.report({ message: "Creating branch…" });
+				await createBranch(token, targetRepo, baseBranch, branch);
+				head = forkLogin ? `${forkLogin}:${branch}` : branch;
+
+				const files = listFiles(profile.dir);
+				const kindDir = KIND_DIRS[profile.kind];
+				const folderName = path.basename(profile.dir);
+				const message = `Add ${profile.kind} profile "${profile.label}"`;
+				for (let i = 0; i < files.length; i++) {
+					const rel = files[i];
+					progress.report({
+						message: `Uploading ${rel} (${i + 1}/${files.length})…`,
+					});
+					const repoPath = `dictionaries/${kindDir}/${folderName}/${rel}`;
+					await api(token, "PUT", `/repos/${targetRepo}/contents/${repoPath}`, {
+						message,
+						content: fs.readFileSync(path.join(profile.dir, rel)).toString("base64"),
+						branch,
+					});
+				}
+
+				progress.report({ message: "Opening pull request…" });
+				const fileList = files.map((f) => `- \`dictionaries/${kindDir}/${folderName}/${f}\``).join("\n");
+				const pr = await api<{ html_url: string }>(token, "POST", `/repos/${OWNER}/${REPO}/pulls`, {
+					title: `Add ${profile.kind} profile: ${profile.label}`,
+					head,
+					base: baseBranch,
+					body: [
+						`Adds a new **${profile.kind}** profile, created with G-Code Companion.`,
+						"",
+						`- **Profile**: ${profile.label} (\`${profile.id}\`)`,
+						`- **Source folder**: \`${profile.dir}\``,
+						"",
+						"### Files",
+						fileList,
+						"",
+						"Please review the code definitions for correctness before merging.",
+					].join("\n"),
+				});
+
+				void vscode.window
+					.showInformationMessage(
+						`G-Code Companion: pull request opened: ${pr.html_url}`,
+						"Open pull request",
+					)
+					.then((choice) => {
+						if (choice === "Open pull request") {
+							void vscode.env.openExternal(vscode.Uri.parse(pr.html_url));
+						}
+					});
+			},
+		);
+	} catch (e) {
+		vscode.window.showErrorMessage(
+			`G-Code Companion: could not create pull request: ${e instanceof Error ? e.message : String(e)}`,
+		);
+	}
+}
+
+/** Command entry point: pick a custom profile and submit it as a PR. */
+export async function pickCustomProfileAndSubmit(service: DictionaryService): Promise<void> {
+	interface Item extends vscode.QuickPickItem {
+		ref?: ProfileRef;
+	}
+	const items: Item[] = [];
+	for (const m of service.manufacturers()) {
+		const ref: ProfileRef = { kind: "manufacturer", id: m.id };
+		if (service.customProfileDir(ref)) {
+			items.push({
+				label: `$(organization) ${m.label}`,
+				description: `manufacturer — ${m.id}`,
+				ref,
+			});
+		}
+	}
+	for (const m of service.machines()) {
+		const ref: ProfileRef = { kind: "machine", id: m.id };
+		if (service.customProfileDir(ref)) {
+			items.push({
+				label: `$(symbol-misc) ${m.label}`,
+				description: `machine — ${m.id}`,
+				ref,
+			});
+		}
+	}
+	if (items.length === 0) {
+		vscode.window.showInformationMessage(
+			"G-Code Companion: no custom profiles found. Create one first with 'New Machine Profile' or 'New Manufacturer Profile'.",
+		);
+		return;
+	}
+	const pick = vscode.window.createQuickPick<Item>();
+	pick.items = items;
+	pick.placeholder = "Which custom profile should be submitted as a pull request?";
+	const chosen = await new Promise<Item | undefined>((resolve) => {
+		pick.onDidAccept(() => resolve(pick.selectedItems[0]));
+		pick.onDidHide(() => resolve(undefined));
+		pick.show();
+	});
+	pick.dispose();
+	if (!chosen?.ref) {
+		return;
+	}
+	const dir = service.customProfileDir(chosen.ref);
+	if (!dir) {
+		return;
+	}
+	await submitProfileAsPR({
+		kind: chosen.ref.kind as "manufacturer" | "machine",
+		id: chosen.ref.id!,
+		label: service.profileLabel(chosen.ref),
+		dir,
+	});
+}

@@ -15,6 +15,8 @@ interface ProfileLayer {
 	source: LayerSource;
 	/** display origin, e.g. "Marlin firmware" or "Custom (workspace)" */
 	origin: string;
+	/** profile directory containing the codes file (only for profile layers) */
+	dir?: string;
 	codes: RawDictionary;
 }
 
@@ -242,13 +244,21 @@ export class DictionaryService implements vscode.Disposable {
 
 	/** True if the profile has any user-defined (non-bundled) code layers. */
 	profileIsCustom(ref: ProfileRef): boolean {
+		return this.customProfileDir(ref) !== undefined;
+	}
+
+	/**
+	 * Directory of the first user-defined layer of a profile, if any.
+	 * Returns the folder the user created (e.g. ~/.gcode/machines/my-cnc).
+	 */
+	customProfileDir(ref: ProfileRef): string | undefined {
 		const entry =
 			ref.kind === "manufacturer"
 				? this.findProfile("manufacturer", ref.id!)
 				: ref.kind === "machine"
 					? this.findProfile("machine", ref.id!)
 					: undefined;
-		return !!entry?.layers.some((l) => l.source !== "bundled");
+		return entry?.layers.find((l) => l.source !== "bundled")?.dir;
 	}
 
 	setWorkspaceProfile(ref: ProfileRef): void {
@@ -545,6 +555,7 @@ export class DictionaryService implements vscode.Disposable {
 				entry.layers.push({
 					source,
 					origin: source === "bundled" ? label : `${label}${originSuffix}`,
+					dir: profileDir,
 					codes,
 				});
 			}
