@@ -1,0 +1,157 @@
+import * as vscode from "vscode";
+import * as fs from "fs";
+import * as path from "path";
+import { DictionaryService } from "./dictionary/dictionaryService";
+
+const CODES_TEMPLATE = `{
+	"G0": "Rapid positioning",
+	"M3": "Spindle start, clockwise"
+}
+`;
+
+type ProfileKind = "manufacturer" | "machine";
+
+interface ScopeChoice {
+	label: string;
+	description: string;
+	root: () => string;
+}
+
+/** Turns a display name into a folder id: "My CNC 3000" -> "my-cnc-3000". */
+function slugify(name: string): string {
+	return name
+		.toLowerCase()
+		.trim()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-+|-+$/g, "");
+}
+
+async function pickScope(service: DictionaryService): Promise<ScopeChoice | undefined> {
+	const choices: ScopeChoice[] = [
+		{
+			label: "$(globe) Global",
+			description: service.globalProfileRoot(),
+			root: () => service.globalProfileRoot(),
+		},
+	];
+	if (vscode.workspace.workspaceFolders?.length) {
+		choices.push({
+			label: "$(repo) This workspace",
+			description: service.workspaceProfileRoot(),
+			root: () => service.workspaceProfileRoot(),
+		});
+	}
+	const pick = vscode.window.createQuickPick<ScopeChoice>();
+	pick.items = choices;
+	pick.placeholder = "Where should the profile live?";
+	const chosen = await new Promise<ScopeChoice | undefined>((resolve) => {
+		pick.onDidAccept(() => resolve(pick.selectedItems[0]));
+		pick.onDidHide(() => resolve(undefined));
+		pick.show();
+	});
+	pick.dispose();
+	return chosen;
+}
+
+async function askName(title: string, prompt: string): Promise<string | undefined> {
+	return vscode.window.showInputBox({
+		title,
+		prompt,
+		ignoreFocusOut: true,
+		validateInput: (v) => (v.trim().length === 0 ? "Name must not be empty" : undefined),
+	});
+}
+
+async function scaffold(
+	service: DictionaryService,
+	kind: ProfileKind,
+	name: string,
+	manufacturerId: string | undefined,
+	scope: ScopeChoice,
+): Promise<void> {
+	const id = slugify(name);
+	if (!id) {
+		vscode.window.showWarningMessage(`G-Code Companion: "${name}" does not produce a valid id.`);
+		return;
+	}
+	const kindDir = kind === "manufacturer" ? "manufacturers" : "machines";
+	const dir = path.join(scope.root(), kindDir, id);
+	if (fs.existsSync(dir)) {
+		vscode.window.showWarningMessage(`G-Code Companion: profile "${id}" already exists at ${dir}`);
+		return;
+	}
+	fs.mkdirSync(dir, { recursive: true });
+
+	const meta: Record<string, string> = { id, label: name };
+	if (kind === "machine" && manufacturerId) {
+		meta.manufacturer = manufacturerId;
+	}
+	const metaName = kind === "manufacturer" ? "manufacturer.json" : "machine.json";
+	fs.writeFileSync(path.join(dir, metaName), JSON.stringify(meta, null, "\t") + "\n", "utf8");
+	fs.writeFileSync(path.join(dir, "codes.json"), CODES_TEMPLATE, "utf8");
+
+	vscode.window.showInformationMessage(
+		`G-Code Companion: created ${kind} profile "${name}" (${id}). Edit codes.json to add definitions.`,
+	);
+	void vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(dir));
+}
+
+export async function createManufacturerProfile(service: DictionaryService): Promise<void> {
+	const name = await askName(
+		"G-Code Companion: New manufacturer profile",
+		"Name of the manufacturer / firmware family (e.g. \"Acme Controls\", \"LinuxCNC\")",
+	);
+	if (!name) {
+		return;
+	}
+	const scope = await pickScope(service);
+	if (!scope) {
+		return;
+	}
+	await scaffold(service, "manufacturer", name, undefined, scope);
+}
+
+export async function createMachineProfile(service: DictionaryService): Promise<void> {
+	// distinguish cancel from "no manufacturer": re-check via a sentinel
+	const manufacturers = service.manufacturers();
+	interface Item extends vscode.QuickPickItem {
+		id?: string;
+		sentinel?: boolean;
+	}
+	const items: Item[] = manufacturers.map((m) => ({
+		label: `$(organization) ${m.label}`,
+		description: service.profileIsCustom({ kind: "manufacturer", id: m.id }) ? "custom" : "bundled",
+		id: m.id,
+	}));
+	items.push({
+		label: "$(circle-slash) No manufacturer",
+		description: "standalone machine profile",
+		sentinel: true,
+	});
+	const pick = vscode.window.createQuickPick<Item>();
+	pick.items = items;
+	pick.placeholder = "Which manufacturer / family does this machine belong to?";
+	const chosen = await new Promise<Item | undefined>((resolve) => {
+		pick.onDidAccept(() => resolve(pick.selectedItems[0]));
+		pick.onDidHide(() => resolve(undefined));
+		pick.show();
+	});
+	pick.dispose();
+	if (!chosen) {
+		return; // cancelled
+	}
+	const manufacturerId = chosen.sentinel ? undefined : chosen.id;
+
+	const name = await askName(
+		"G-Code Companion: New machine profile",
+		"Name of the machine (e.g. \"Acme Mill 2000\", \"Prusa MINI\")",
+	);
+	if (!name) {
+		return;
+	}
+	const scope = await pickScope(service);
+	if (!scope) {
+		return;
+	}
+	await scaffold(service, "machine", name, manufacturerId, scope);
+}

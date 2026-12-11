@@ -32,6 +32,14 @@ Click the `Companion: ...` item in the status bar, or run
 - The **global default** is stored in the `gcode.machineProfile` setting.
 - Pick _Use global default_ in the workspace picker to clear the override.
 
+### Per-file profiles
+
+For files that need a different machine than the rest of the workspace, run
+`G-Code Companion: Select File Profile` with the file open. The choice is stored
+in `<workspace>/.vscode/gcode.json` keyed by the file's path — it follows the file
+when you rename or move it, and is removed if the file is deleted. The status bar
+shows `(this file)` when a file override is active.
+
 ## Your own dictionary files
 
 You never have to touch `settings.json` for definitions. Two JSON files are loaded
@@ -85,6 +93,10 @@ Each root supports the same structure as the bundled dictionaries:
   flat dictionary files → inline comments.
 - Commands `G-Code Companion: Open User Profiles Folder` / `Open Workspace Profiles Folder`
   reveal these directories in your file manager.
+- Or let the extension scaffold them: `G-Code Companion: New Manufacturer Profile` /
+  `New Machine Profile` ask for a name (and manufacturer for machines) and create
+  the folder with `manufacturer.json`/`machine.json` + `codes.json` templates.
+  The id is derived from the name (lowercased, dashes).
 
 ## Adding bundled profiles (for extension developers)
 

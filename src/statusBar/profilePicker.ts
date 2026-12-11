@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { ProfileRef } from "../dictionary/types";
 
-type PickerTarget = "workspace" | "global";
+type PickerTarget = "workspace" | "global" | "file";
 
 interface PickItem extends vscode.QuickPickItem {
 	ref?: ProfileRef;
@@ -19,7 +19,25 @@ export async function showProfilePicker(service: DictionaryService, target: Pick
 		ref: { kind: "none" },
 	};
 
-	if (target === "workspace" && service.workspaceProfile() !== undefined) {
+	const doc = vscode.window.activeTextEditor?.document;
+	const gcodeDoc = doc?.languageId === "gcode" ? doc : undefined;
+
+	if (target === "file") {
+		if (!gcodeDoc || !vscode.workspace.workspaceFolders?.length) {
+			vscode.window.showWarningMessage(
+				"G-Code Companion: Open a G-code file inside a workspace to set a per-file profile.",
+			);
+			return;
+		}
+		const fileRef = service.fileProfileFor(gcodeDoc);
+		const wsLabel = service.profileLabel(service.workspaceProfile() ?? service.globalProfile());
+		items.push({
+			label: "$(arrow-up) Use workspace default",
+			description: fileRef ? `Clear override, inherit "${wsLabel}"` : `Currently inherits "${wsLabel}"`,
+			action: "inherit",
+		});
+		items.push({ label: "", kind: vscode.QuickPickItemKind.Separator } as PickItem);
+	} else if (target === "workspace" && service.workspaceProfile() !== undefined) {
 		const globalLabel = service.profileLabel(service.globalProfile());
 		items.push({
 			label: "$(arrow-up) Use global default",
@@ -57,20 +75,34 @@ export async function showProfilePicker(service: DictionaryService, target: Pick
 	}
 	items.push({ label: "", kind: vscode.QuickPickItemKind.Separator } as PickItem);
 	items.push({
-		label: target === "workspace" ? "$(info) About profiles" : "$(info) Set as global default",
+		label:
+			target === "file"
+				? "$(info) About per-file profiles"
+				: target === "workspace"
+					? "$(info) About profiles"
+					: "$(info) Set as global default",
 		description:
-			target === "workspace"
-				? "Workspace choice overrides the global default"
-				: "Applies to all workspaces without an override",
+			target === "file"
+				? "Stored in .vscode/gcode.json, follows the file on rename"
+				: target === "workspace"
+					? "Workspace choice overrides the global default"
+					: "Applies to all workspaces without an override",
 	});
 
 	const pick = vscode.window.createQuickPick<PickItem>();
 	pick.items = items;
 	pick.placeholder =
-		target === "workspace"
-			? "Choose the machine profile for this workspace"
-			: "Choose the default machine profile for all workspaces";
-	pick.title = target === "workspace" ? "G-Code Companion: workspace profile" : "G-Code Companion: global default profile";
+		target === "file"
+			? "Choose the machine profile for this file only"
+			: target === "workspace"
+				? "Choose the machine profile for this workspace"
+				: "Choose the default machine profile for all workspaces";
+	pick.title =
+		target === "file"
+			? "G-Code Companion: file profile"
+			: target === "workspace"
+				? "G-Code Companion: workspace profile"
+				: "G-Code Companion: global default profile";
 
 	const chosen = await new Promise<PickItem | undefined>((resolve) => {
 		pick.onDidAccept(() => resolve(pick.selectedItems[0]));
@@ -83,19 +115,27 @@ export async function showProfilePicker(service: DictionaryService, target: Pick
 		return;
 	}
 	if (chosen.action === "inherit") {
-		service.clearWorkspaceProfile();
+		if (target === "file") {
+			service.setFileProfile(gcodeDoc!, null);
+		} else if (target === "workspace") {
+			service.clearWorkspaceProfile();
+		}
 		return;
 	}
 	if (!chosen.ref) {
 		vscode.window.showInformationMessage(
 			"G-Code Companion profiles are hierarchical: a machine profile loads the general codes, " +
 				"the codes of its manufacturer/family, and its own machine-specific codes. " +
-				"The workspace choice overrides the global default (gcode.machineProfile).",
+				(target === "file"
+					? "A file profile overrides the workspace and global defaults for that file only."
+					: "The workspace choice overrides the global default (gcode.machineProfile)."),
 		);
 		return;
 	}
 	if (target === "workspace") {
 		service.setWorkspaceProfile(chosen.ref);
+	} else if (target === "file") {
+		service.setFileProfile(gcodeDoc!, chosen.ref);
 	} else {
 		await service.setGlobalProfile(chosen.ref);
 	}

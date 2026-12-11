@@ -73,6 +73,21 @@
 				"category": "G-Code Companion"
 			},
 			{
+				"command": "gcode.selectFileProfile",
+				"title": "Select File Profile",
+				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.newManufacturerProfile",
+				"title": "New Manufacturer Profile",
+				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.newMachineProfile",
+				"title": "New Machine Profile",
+				"category": "G-Code Companion"
+			},
+			{
 				"command": "gcode.showDictionary",
 				"title": "Show Dictionary",
 				"category": "G-Code Companion"
@@ -110,6 +125,15 @@
 				},
 				{
 					"command": "gcode.selectDefaultProfile"
+				},
+				{
+					"command": "gcode.selectFileProfile"
+				},
+				{
+					"command": "gcode.newManufacturerProfile"
+				},
+				{
+					"command": "gcode.newMachineProfile"
 				},
 				{
 					"command": "gcode.showDictionary"

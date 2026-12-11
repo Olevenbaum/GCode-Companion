@@ -40,6 +40,8 @@ export class DictionaryService implements vscode.Disposable {
 	private entriesCache: CodeEntry[] | undefined;
 	private inlineEntries: CodeEntry[] = [];
 	private inlineDocUri: string | undefined;
+	/** per-file profile overrides, keyed by workspace-relative path */
+	private fileProfiles: Record<string, string> | undefined;
 
 	constructor(context: vscode.ExtensionContext) {
 		this.context = context;
@@ -102,6 +104,29 @@ export class DictionaryService implements vscode.Disposable {
 				vscode.workspace
 					.createFileSystemWatcher(new vscode.RelativePattern(root, "**/*.json"))
 					.onDidDelete(() => this.rescan(), undefined, this.disposables),
+			);
+		}
+
+		// Keep per-file profile mappings in .vscode/gcode.json in sync with renames/deletes
+		this.disposables.push(
+			vscode.workspace.onDidRenameFiles((e) => this.onFilesRenamed(e)),
+			vscode.workspace.onDidDeleteFiles((e) => this.onFilesDeleted(e)),
+		);
+		const fileMapPath = this.fileProfilePath();
+		if (fileMapPath && fs.existsSync(path.dirname(fileMapPath))) {
+			this.disposables.push(
+				vscode.workspace
+					.createFileSystemWatcher(
+						new vscode.RelativePattern(path.dirname(fileMapPath), path.basename(fileMapPath)),
+					)
+					.onDidChange(
+						() => {
+							this.fileProfiles = undefined;
+							this.invalidate();
+						},
+						undefined,
+						this.disposables,
+					),
 			);
 		}
 
@@ -175,11 +200,28 @@ export class DictionaryService implements vscode.Disposable {
 		return parseProfileRef(vscode.workspace.getConfiguration("gcode").get<string>("machineProfile", "none"));
 	}
 
-	/** Effective profile: workspace override if set, otherwise the global default. */
-	activeProfile(): { ref: ProfileRef; label: string; overridden: boolean } {
+	/**
+	 * Effective profile for a document: per-file override > workspace override > global default.
+	 * Pass the active g-code document; omit for the global/workspace resolution only.
+	 */
+	activeProfile(doc?: vscode.TextDocument): {
+		ref: ProfileRef;
+		label: string;
+		overridden: boolean;
+		scope: "file" | "workspace" | "global";
+	} {
+		const fileRef = doc ? this.fileProfileFor(doc) : undefined;
+		if (fileRef) {
+			return { ref: fileRef, label: this.profileLabel(fileRef), overridden: true, scope: "file" };
+		}
 		const ws = this.workspaceProfile();
 		const ref = ws ?? this.globalProfile();
-		return { ref, label: this.profileLabel(ref), overridden: ws !== undefined };
+		return {
+			ref,
+			label: this.profileLabel(ref),
+			overridden: ws !== undefined,
+			scope: ws !== undefined ? "workspace" : "global",
+		};
 	}
 
 	profileLabel(ref: ProfileRef): string {
@@ -272,6 +314,110 @@ export class DictionaryService implements vscode.Disposable {
 	workspaceProfileRoot(): string {
 		const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
 		return root ? path.join(root, ".vscode", "gcode") : this.globalProfileRoot();
+	}
+
+	// ------------------------------------------------------------------
+	// Per-file profile overrides (.vscode/gcode.json)
+	// ------------------------------------------------------------------
+
+	/** Path of the per-workspace file storing file -> profile mappings. */
+	fileProfilePath(): string {
+		const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+		return root ? path.join(root, ".vscode", "gcode.json") : "";
+	}
+
+	private loadFileProfiles(): Record<string, string> {
+		if (this.fileProfiles) {
+			return this.fileProfiles;
+		}
+		const map: Record<string, string> = {};
+		const p = this.fileProfilePath();
+		if (p && fs.existsSync(p)) {
+			try {
+				const parsed = JSON.parse(fs.readFileSync(p, "utf8"));
+				const src = parsed?.profiles ?? parsed?.files ?? parsed;
+				if (src && typeof src === "object" && !Array.isArray(src)) {
+					Object.assign(map, src);
+				}
+			} catch (e) {
+				console.warn(`[gcode] Failed to parse ${p}:`, e);
+			}
+		}
+		this.fileProfiles = map;
+		return map;
+	}
+
+	private saveFileProfiles(): void {
+		const p = this.fileProfilePath();
+		if (!p) {
+			return;
+		}
+		fs.mkdirSync(path.dirname(p), { recursive: true });
+		fs.writeFileSync(
+			p,
+			JSON.stringify({ version: 1, profiles: this.loadFileProfiles() }, null, "\t") + "\n",
+			"utf8",
+		);
+	}
+
+	/** The profile override stored for this document, if any. */
+	fileProfileFor(doc: vscode.TextDocument): ProfileRef | undefined {
+		if (!vscode.workspace.workspaceFolders?.length || doc.uri.scheme !== "file") {
+			return undefined;
+		}
+		const rel = vscode.workspace.asRelativePath(doc.uri, false);
+		const value = this.loadFileProfiles()[rel];
+		return value ? parseProfileRef(value) : undefined;
+	}
+
+	/** Sets (or clears, with null) the profile override for a document. */
+	setFileProfile(doc: vscode.TextDocument, ref: ProfileRef | null): void {
+		if (!vscode.workspace.workspaceFolders?.length || doc.uri.scheme !== "file") {
+			return;
+		}
+		const rel = vscode.workspace.asRelativePath(doc.uri, false);
+		const map = this.loadFileProfiles();
+		if (ref) {
+			map[rel] = this.profileRefString(ref);
+		} else {
+			delete map[rel];
+		}
+		this.saveFileProfiles();
+		this.invalidate();
+	}
+
+	private onFilesRenamed(e: vscode.FileRenameEvent): void {
+		const map = this.loadFileProfiles();
+		let changed = false;
+		for (const rename of e.files) {
+			const oldRel = vscode.workspace.asRelativePath(rename.oldUri, false);
+			const newRel = vscode.workspace.asRelativePath(rename.newUri, false);
+			if (oldRel in map) {
+				map[newRel] = map[oldRel];
+				delete map[oldRel];
+				changed = true;
+			}
+		}
+		if (changed) {
+			this.saveFileProfiles();
+			this.invalidate();
+		}
+	}
+
+	private onFilesDeleted(e: vscode.FileDeleteEvent): void {
+		const map = this.loadFileProfiles();
+		let changed = false;
+		for (const uri of e.files) {
+			const rel = vscode.workspace.asRelativePath(uri, false);
+			if (rel in map) {
+				delete map[rel];
+				changed = true;
+			}
+		}
+		if (changed) {
+			this.saveFileProfiles();
+			this.invalidate();
+		}
 	}
 
 	/** Re-read user dictionary files and refresh providers. */
@@ -431,7 +577,7 @@ export class DictionaryService implements vscode.Disposable {
 		pushLayers(this.registry.generalLayers, "general");
 
 		// 2./3. Manufacturer + machine codes for the active profile
-		const { ref } = this.activeProfile();
+		const { ref } = this.activeProfile(this.activeGcodeDocument());
 		if (ref.kind === "manufacturer") {
 			const entry = this.findProfile("manufacturer", ref.id!);
 			if (entry) {
@@ -462,6 +608,11 @@ export class DictionaryService implements vscode.Disposable {
 		entries.push(...this.inlineEntries);
 
 		return entries;
+	}
+
+	private activeGcodeDocument(): vscode.TextDocument | undefined {
+		const doc = vscode.window.activeTextEditor?.document;
+		return doc?.languageId === "gcode" ? doc : undefined;
 	}
 
 	/** Parses `(G1: description)` / `(M3=description)` style inline comments. */
