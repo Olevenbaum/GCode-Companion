@@ -2,7 +2,7 @@
 	"name": "gcode-companion",
 	"displayName": "G-Code Companion",
 	"description": "G-Code language support for CNC milling, turning and 3D printing: syntax highlighting, autocomplete, hover docs and a machine-aware code dictionary",
-	"version": "1.4.1",
+	"version": "1.4.2",
 	"publisher": "Olevenbaum",
 	"license": "BSD-3-Clause",
 	"repository": {
@@ -205,7 +205,10 @@
 				},
 				"gcode.format.parameterSpacing": {
 					"type": "string",
-					"enum": ["compact", "spaced"],
+					"enum": [
+						"compact",
+						"spaced"
+					],
 					"enumDescriptions": [
 						"X10Y20 (no space between parameters)",
 						"X10 Y20 (single space between parameters)"
