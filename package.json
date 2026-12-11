@@ -2,7 +2,7 @@
 	"name": "gcode-companion",
 	"displayName": "G-Code Companion",
 	"description": "G-Code language support for CNC milling, turning and 3D printing: syntax highlighting, autocomplete, hover docs and a machine-aware code dictionary",
-	"version": "1.5.0",
+	"version": "1.5.1",
 	"publisher": "Olevenbaum",
 	"license": "BSD-3-Clause",
 	"repository": {
@@ -256,7 +256,7 @@
 	"scripts": {
 		"compile": "tsc -p .",
 		"watch": "tsc -watch -p .",
-		"package": "vsce package --no-dependencies"
+		"package": "vsce package"
 	},
 	"devDependencies": {
 		"@types/node": "^20.11.0",
