@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 
 export interface FormatOptions {
-	/** "compact" -> X10, "spaced" -> X 10 */
+	/** "spaced" -> X10 Y20, "compact" -> X10Y20 (letter+value always fused) */
 	parameterSpacing: "compact" | "spaced";
 	/** space between the G/M/T code word and the first parameter */
 	spaceAfterCode: boolean;
@@ -62,48 +62,37 @@ function formatCodePart(raw: string, opts: FormatOptions): string {
 		return "";
 	}
 	let i = 0;
-	const out: string[] = [];
-	const push = (s: string) => out.push(s);
+	const head: string[] = [];
+	const upper = (s: string) => (opts.uppercase ? s.toUpperCase() : s);
 
 	// Optional leading N line number
 	if (i < tokens.length && /^[Nn]\d+$/.test(tokens[i])) {
-		push(opts.uppercase ? tokens[i].toUpperCase() : tokens[i]);
+		head.push(upper(tokens[i]));
 		i++;
 	}
 
 	// Optional G/M/T code word
 	if (i < tokens.length && CODE_TOKEN.test(tokens[i]) && !/^[Nn]/.test(tokens[i])) {
-		push(opts.uppercase ? tokens[i].toUpperCase() : tokens[i]);
+		head.push(upper(tokens[i]));
 		i++;
-		// space between code and parameters
-		if (opts.spaceAfterCode && i < tokens.length) {
-			push(" ");
-		}
 	}
 
-	// Remaining tokens: parameters, values, checksums, extra codes
+	// Remaining tokens: parameters, values, checksums, extra codes.
+	// hardSpace units (extra code words, checksums) always keep a preceding space.
+	const params: { text: string; hardSpace?: boolean }[] = [];
 	while (i < tokens.length) {
-		let tok = tokens[i];
+		const tok = tokens[i];
 		if (CODE_TOKEN.test(tok)) {
-			// another code word on the same line (e.g. "G1 X1 G0")
-			push(" ");
-			push(opts.uppercase ? tok.toUpperCase() : tok);
+			params.push({ text: upper(tok), hardSpace: true });
 			i++;
-			if (opts.spaceAfterCode && i < tokens.length) {
-				push(" ");
-			}
 			continue;
 		}
-		if (PARAM_LETTER.test(tok) && tok.length >= 1 && /[A-Za-z]/.test(tok[0])) {
-			const letter = opts.uppercase ? tok[0].toUpperCase() : tok[0];
+		if (PARAM_LETTER.test(tok) && /[A-Za-z]/.test(tok[0])) {
+			const letter = upper(tok[0]);
 			const rest = tok.slice(1);
 			if (rest !== "") {
 				// fused form: X10, X-5.5, X#500
-				push(letter);
-				if (opts.parameterSpacing === "spaced") {
-					push(" ");
-				}
-				push(rest);
+				params.push({ text: letter + rest });
 				i++;
 			} else {
 				// bare letter: look ahead for a value token
@@ -112,27 +101,40 @@ function formatCodePart(raw: string, opts: FormatOptions): string {
 					next !== undefined &&
 					!CODE_TOKEN.test(next) &&
 					(VALUE_START.test(next) || next.startsWith("["));
-				push(letter);
-				if (hasValue) {
-					if (opts.parameterSpacing === "spaced") {
-						push(" ");
-					}
-					push(next);
-					i += 2;
-				} else {
-					i++;
-				}
+				params.push({ text: hasValue ? letter + next : letter });
+				i += hasValue ? 2 : 1;
 			}
-			push(" ");
 			continue;
 		}
 		// anything else (numbers, #vars, =, brackets, checksum...)
-		push(tok);
-		push(" ");
+		params.push({ text: tok, hardSpace: tok.startsWith("*") });
 		i++;
 	}
 
-	return out.join("").replace(/\s+$/, "");
+	// Assemble: head tokens space-separated; params joined by parameterSpacing;
+	// spaceAfterCode controls the gap between the code word and first parameter;
+	// code words and checksums always keep a preceding space.
+	const sep = opts.parameterSpacing === "spaced" ? " " : "";
+	const headStr = head.join(" ");
+	let result = headStr;
+	let firstParam = true;
+	for (const { text: unit, hardSpace } of params) {
+		if (result === "") {
+			result = unit;
+			firstParam = false;
+			continue;
+		}
+		const gap = hardSpace
+			? " "
+			: firstParam && head.length > 0
+				? opts.spaceAfterCode
+					? " "
+					: ""
+				: sep;
+		result += gap + unit;
+		firstParam = false;
+	}
+	return result;
 }
 
 /** Depth of (...) block comments at the start of each line. */

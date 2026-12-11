@@ -207,11 +207,11 @@
 					"type": "string",
 					"enum": ["compact", "spaced"],
 					"enumDescriptions": [
-						"X10 (letter and value fused)",
-						"X 10 (space between letter and value)"
+						"X10Y20 (no space between parameters)",
+						"X10 Y20 (single space between parameters)"
 					],
-					"default": "compact",
-					"description": "Whitespace between a parameter letter and its value when formatting."
+					"default": "spaced",
+					"description": "Whitespace between parameters when formatting. Parameter letters and values are always written fused (X10)."
 				},
 				"gcode.format.spaceAfterCode": {
 					"type": "boolean",
