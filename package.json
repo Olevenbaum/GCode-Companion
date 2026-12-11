@@ -2,7 +2,7 @@
 	"name": "gcode-companion",
 	"displayName": "G-Code Companion",
 	"description": "G-Code language support for CNC milling, turning and 3D printing: syntax highlighting, autocomplete, hover docs and a machine-aware code dictionary",
-	"version": "1.4.0",
+	"version": "1.4.1",
 	"publisher": "Olevenbaum",
 	"license": "BSD-3-Clause",
 	"repository": {
