@@ -38,15 +38,19 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			return undefined;
 		}
 		// Normalize so G01/G001/G1 all match the same entries (leading zeros ignored)
-		const prefix = normalizeCode(document.getText(wordRange).toUpperCase().replace(/\.$/, ""));
+		const raw = document.getText(wordRange).toUpperCase().replace(/\.$/, "");
+		const prefix = normalizeCode(raw);
 		if (!/^[GMT]/.test(prefix)) {
 			return undefined;
 		}
+		// Preserve the user's zero-padding: "G01" suggests "G01", "G001" -> "G001"
+		const digits = /^[GMT](\d*)/.exec(raw)?.[1] ?? "";
+		const padWidth = digits.length;
 
 		const items: vscode.CompletionItem[] = [];
 		for (const entry of this.dictionary.entries()) {
 			if (entry.code.startsWith(prefix)) {
-				items.push(this.toCompletionItem(entry));
+				items.push(this.toCompletionItem(entry, padWidth));
 			}
 		}
 		return items;
@@ -157,14 +161,24 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			.join(" ");
 	}
 
-	private toCompletionItem(entry: CodeEntry): vscode.CompletionItem {
-		const item = new vscode.CompletionItem(entry.code, vscode.CompletionItemKind.Keyword);
+	/** Pads the integer part of a code to the user's digit count: G1 -> G01 at width 2. */
+	private padCode(code: string, width: number): string {
+		const m = /^([GMT])(\d+)(\.\d+)?$/.exec(code);
+		if (!m || width <= m[2].length) {
+			return code;
+		}
+		return `${m[1]}${m[2].padStart(width, "0")}${m[3] ?? ""}`;
+	}
+
+	private toCompletionItem(entry: CodeEntry, padWidth: number): vscode.CompletionItem {
+		const display = this.padCode(entry.code, padWidth);
+		const item = new vscode.CompletionItem(display, vscode.CompletionItemKind.Keyword);
 		item.detail = entry.description;
 		item.documentation = new vscode.MarkdownString(
 			`**${entry.code}** — ${entry.description}\n\n*Source: ${entry.origin}*`,
 		);
 		item.sortText = `${entry.code[0] === "G" ? "1" : entry.code[0] === "M" ? "2" : "3"}-${entry.code}`;
-		item.filterText = entry.code;
+		item.filterText = display;
 		return item;
 	}
 }
