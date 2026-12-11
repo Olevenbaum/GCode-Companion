@@ -1,16 +1,92 @@
 {
-    "G0": "Rapid positioning (non-cutting move at maximum speed)",
-    "G1": "Linear interpolation (cutting move at feed rate)",
-    "G2": "Circular interpolation, clockwise (arc)",
-    "G3": "Circular interpolation, counter-clockwise (arc)",
-    "G4": "Dwell (pause for P seconds or P milliseconds depending on control)",
+    "G0": {
+        "description": "Rapid positioning (non-cutting move at maximum speed)",
+        "parameters": {
+            "X": "Target X position",
+            "Y": "Target Y position",
+            "Z": "Target Z position",
+            "A": "Target A axis position (if equipped)",
+            "B": "Target B axis position (if equipped)",
+            "C": "Target C axis position (if equipped)"
+        }
+    },
+    "G1": {
+        "description": "Linear interpolation (cutting move at feed rate)",
+        "parameters": {
+            "X": "Target X position",
+            "Y": "Target Y position",
+            "Z": "Target Z position",
+            "E": "Extruder distance (3D printing)",
+            "F": "Feed rate",
+            "A": "Target A axis position (if equipped)",
+            "B": "Target B axis position (if equipped)",
+            "C": "Target C axis position (if equipped)"
+        }
+    },
+    "G2": {
+        "description": "Circular interpolation, clockwise (arc)",
+        "parameters": {
+            "X": "Arc end point X",
+            "Y": "Arc end point Y",
+            "Z": "Arc end point Z (helix)",
+            "I": "Arc center offset X (from start point)",
+            "J": "Arc center offset Y (from start point)",
+            "K": "Arc center offset Z (from start point)",
+            "F": "Feed rate",
+            "R": "Arc radius (alternative to IJK, 180° arcs only)"
+        },
+        "variants": [
+            {
+                "label": "Arc via center offset (IJ)",
+                "parameters": "XYIJF",
+                "snippet": "X${1:10} Y${2:0} I${3:5} J${4:5} F${5:200}"
+            },
+            {
+                "label": "Arc via radius (R)",
+                "parameters": "XYRF",
+                "snippet": "X${1:10} Y${2:0} R${3:5} F${4:200}"
+            }
+        ]
+    },
+    "G3": {
+        "description": "Circular interpolation, counter-clockwise (arc)",
+        "parameters": {
+            "X": "Arc end point X",
+            "Y": "Arc end point Y",
+            "Z": "Arc end point Z (helix)",
+            "I": "Arc center offset X (from start point)",
+            "J": "Arc center offset Y (from start point)",
+            "K": "Arc center offset Z (from start point)",
+            "F": "Feed rate",
+            "R": "Arc radius (alternative to IJK, 180° arcs only)"
+        }
+    },
+    "G4": {
+        "description": "Dwell (pause for P seconds or P milliseconds depending on control)",
+        "parameters": {
+            "P": "Dwell time",
+            "X": "Dwell time (LinuxCNC alternative)",
+            "U": "Dwell time (LinuxCNC alternative)",
+            "L": "Optional number of repetitions (LinuxCNC)"
+        }
+    },
     "G10": "Data setting (tool offsets / work offsets)",
     "G17": "Select XY machining plane",
     "G18": "Select XZ machining plane",
     "G19": "Select YZ machining plane",
     "G20": "Inch input mode",
     "G21": "Metric input mode",
-    "G28": "Return to machine reference position (home)",
+    "G28": {
+        "description": "Return to machine reference position (home)",
+        "parameters": {
+            "X": "Home X axis (omit to stay)",
+            "Y": "Home Y axis (omit to stay)",
+            "Z": "Home Z axis (omit to stay)",
+            "A": "Home A axis (if equipped)",
+            "B": "Home B axis (if equipped)",
+            "C": "Home C axis (if equipped)"
+        }
+    },
     "G30": "Return to secondary reference position",
     "G33": "Threading, constant lead",
     "G40": "Tool radius compensation cancel",
@@ -37,9 +113,59 @@
     "G74": "Canned cycle: left-hand (reverse) tapping",
     "G76": "Canned cycle: fine boring / single-point threading",
     "G80": "Cancel canned drilling cycle",
-    "G81": "Canned cycle: simple drilling",
-    "G82": "Canned cycle: drilling with dwell",
-    "G83": "Canned cycle: peck drilling (deep holes)",
+    "G81": {
+        "description": "Canned cycle: simple drilling",
+        "parameters": {
+            "X": "Hole X position",
+            "Y": "Hole Y position",
+            "Z": "Hole bottom Z position",
+            "R": "Retract plane Z",
+            "P": "Dwell time at bottom (optional)",
+            "F": "Feed rate"
+        },
+        "variants": [
+            {
+                "label": "Single hole",
+                "parameters": "XYZRF",
+                "snippet": "X${1:0} Y${2:0} Z${3:-5} R${4:2} F${5:100}"
+            },
+            {
+                "label": "Hole with dwell",
+                "parameters": "XYZRPF",
+                "snippet": "X${1:0} Y${2:0} Z${3:-5} R${4:2} P${5:0.5} F${6:100}"
+            }
+        ]
+    },
+    "G82": {
+        "description": "Canned cycle: drilling with dwell",
+        "parameters": {
+            "X": "Hole X position",
+            "Y": "Hole Y position",
+            "Z": "Hole bottom Z position",
+            "R": "Retract plane Z",
+            "P": "Dwell time at bottom",
+            "F": "Feed rate"
+        }
+    },
+    "G83": {
+        "description": "Canned cycle: peck drilling (deep holes)",
+        "parameters": {
+            "X": "Hole X position",
+            "Y": "Hole Y position",
+            "Z": "Hole bottom Z position",
+            "R": "Retract plane Z",
+            "Q": "Peck depth increment",
+            "P": "Dwell time at bottom (optional)",
+            "F": "Feed rate"
+        },
+        "variants": [
+            {
+                "label": "Peck drill",
+                "parameters": "XYZRQF",
+                "snippet": "X${1:0} Y${2:0} Z${3:-20} R${4:2} Q${5:2} F${6:80}"
+            }
+        ]
+    },
     "G84": "Canned cycle: tapping (right-hand)",
     "G85": "Canned cycle: boring",
     "G86": "Canned cycle: boring with spindle stop",

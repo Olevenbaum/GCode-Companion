@@ -1,48 +1,64 @@
-# G-Code Companion
+# ⛭ G-Code Companion
 
-Language support for G-code (CNC milling, turning and 3D printing): theme-independent syntax
-highlighting, autocomplete, hover documentation and a machine-aware code dictionary.
+[![Version](https://img.shields.io/visual-studio-marketplace/v/Olevenbaum.gcode-companion?label=VS%20Code%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=Olevenbaum.gcode-companion)
+[![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
 
-## Features
+Language support for **G-code** (CNC milling, turning and 3D printing): theme-independent
+syntax highlighting, smart autocomplete with parameter snippets, hover documentation,
+machine-aware dictionaries, a formatter — and diagnostics that actually understand
+your `#variables`.
 
-- **Syntax highlighting** for `.nc`, `.gcode`, `.tap`, `.ngc` and many other extensions.
-  Uses standard TextMate scopes (`keyword`, `variable.parameter`, `constant.numeric`,
-  `comment`, `string`), so it looks correct in _every_ VS Code theme — no theme
-  adaptation step required. A bundled **G-Code Companion** color theme
-  (`Preferences: Color Theme`) additionally colors axis parameters by convention:
-  **X/I red, Y/J green, Z/K blue**, rotary axes **A magenta, B yellow, C cyan**,
-  with G-codes and M-codes in distinct colors and `<TITLE>`-style tags highlighted.
-- **Autocomplete** for G/M/T codes with the code's description and its source.
-  After a code that documents its parameters (e.g. `G68.2 `), parameter letters
-  are completed individually, and documented usage variants are offered as
-  snippets.
-- **Hover documentation** — hover any `G0`–`G999` / `M0`–`M999` code to see what it does,
-  including per-parameter documentation and usage variants.
-- **Hierarchical dictionary** — codes are resolved in this order (later wins):
+## ✨ Features
+
+- 🎨 **Syntax highlighting** for `.nc`, `.gcode`, `.tap`, `.ngc` and many other
+  extensions. Standard TextMate scopes mean it looks right in _every_ theme — plus a
+  bundled **G-Code Companion** color theme (`Ctrl+K Ctrl+T`) that colors axis
+  parameters by convention: **X/I red, Y/J green, Z/K blue**, rotary axes
+  **A magenta, B yellow, C cyan**, distinct G- vs M-code colors, `<TITLE>` tags and
+  `#variables`.
+- 💡 **Autocomplete** for G/M/T codes _and_ their parameters. After a documented code
+  like `G81 `, parameter letters complete individually (`X`, `Y`, `Z`, `R`, `F`…) with
+  docs, and usage variants insert ready-made snippets.
+- 📖 **Hover documentation** — hover any code for its description, per-parameter docs
+  and variants. Descriptions and parameter docs render **Markdown**, so you can use
+  `**bold**`, `` `code` `` and lists in dictionary entries.
+- 📚 **Hierarchical dictionary** — codes resolve in this order (later wins):
     1. `dictionaries/general/` — bundled, works everywhere
     2. `dictionaries/manufacturers/<id>/` — e.g. Fanuc, Marlin
     3. `dictionaries/machines/<id>/` — machine-specific; inherits its manufacturer
     4. Your global dictionary file
     5. Your workspace dictionary file
     6. Inline comments in the file, e.g. `(G1: linear move)`
-- **Machine profile picker** in the status bar (bottom-left). Choose _General codes only_,
-  a manufacturer/family, or a specific machine — per workspace, with a global default.
-- **Dictionary browser** — `G-Code Companion: Show Dictionary` opens a webview listing every
-  available code, grouped by source.
-- **Variable diagnostics** — `#`-variables used before they are assigned in the same
-  file get a warning squiggle (comments and strings are ignored). Toggle with
-  `gcode.warnUndeclaredVariables`.
-- **Variable hover docs** — hover a `#`-variable to see its assignment and a
-  description taken from a `;`/`()` comment on the assignment line or the line above.
-- **Formatter** — `G-Code Companion: Format Document` (or `editor.action.formatDocument`,
-  which also enables *Format on Save*). Normalizes parameter spacing, uppercases codes,
-  trims trailing whitespace and aligns trailing `;` comments into a column per block.
-  Configure via `gcode.format.*` settings — override them per workspace in
-  `.vscode/settings.json` like any other VS Code setting.
+- 🖱️ **Machine profile picker** in the status bar (`Companion: …`). General codes only,
+  a manufacturer/family, or a specific machine — per workspace, per file, or globally.
+- 🗂️ **Dictionary browser** — `G-Code Companion: Show Dictionary` lists every code,
+  grouped by source, with parameter docs.
+- ⚠️ **Variable diagnostics** — `#`-variables used before they are assigned in the
+  same file get a warning squiggle (comments and strings are ignored).
+- 🔍 **Variable hover docs** — hover a `#`-variable to see its assignment and the
+  description from a comment on or above the initialization line.
+- 🧹 **Formatter** — `G-Code Companion: Format Document` (or _Format on Save_):
+  normalizes spacing, uppercases codes, trims trailing whitespace and aligns `;`
+  comments into a column.
+- 🤫 **Quiet-editor command** — one click disables VS Code's color picker and
+  word-based suggestions for G-code files (see below).
+
+## 🤫 Taming VS Code's built-in features
+
+Two VS Code features get in the way of G-code editing:
+
+| Nuisance | Why it happens | Fix |
+|---|---|---|
+| 🎨 Color picker on `#500` | VS Code's color detector reads `#500` as a 3-digit hex color | `G-Code Companion: Disable Color Picker & Word Suggestions (G-code)` — or set `"[gcode]": { "editor.colorDecorators": false }` |
+| 🔤 `X100`, `X185`… suggested everywhere | VS Code's word-based suggestions echo words already in the file | same command — or `"editor.suggest.showWords": false` under `"[gcode]"` |
+
+The command writes both settings into your `settings.json` under the `"[gcode]"`
+language block (comments and formatting preserved) and offers a window reload.
+To revert, delete the two keys or set them back to `true`.
 
 ## Choosing a machine profile
 
-Click the `Companion: ...` item in the status bar, or run
+Click the `Companion: …` item in the status bar, or run
 `G-Code Companion: Select Machine Profile` (workspace) / `G-Code Companion: Select Default Machine Profile (Global)`.
 
 - The **workspace** choice is remembered per project and overrides the global default.
@@ -81,19 +97,25 @@ parameter autocomplete, hover docs and snippet completions:
 
 ```json
 {
-	"G68.2": {
-		"description": "Coordinate system rotation",
+	"G81": {
+		"description": "Canned cycle: simple drilling",
 		"parameters": {
-			"X": "X coordinate of the rotation center",
-			"I": "Rotation angle about the X axis (deg)",
-			"J": "Rotation angle about the Y axis (deg)",
-			"K": "Rotation angle about the Z axis (deg)"
+			"X": "Hole X position",
+			"Y": "Hole Y position",
+			"Z": "Hole bottom Z position",
+			"R": "Retract plane Z",
+			"F": "Feed rate"
 		},
 		"variants": [
 			{
-				"label": "Rotate about Z axis",
-				"parameters": "XYZIJK",
-				"snippet": "X${1:0} Y${2:0} Z${3:0} I${4:0} J${5:0} K${6:90}"
+				"label": "Single hole",
+				"parameters": "XYZRF",
+				"snippet": "X${1:0} Y${2:0} Z${3:-5} R${4:2} F${5:100}"
+			},
+			{
+				"label": "Hole with dwell",
+				"parameters": "XYZRPF",
+				"snippet": "X${1:0} Y${2:0} Z${3:-5} R${4:2} P${5:0.5} F${6:100}"
 			}
 		]
 	}
@@ -101,12 +123,12 @@ parameter autocomplete, hover docs and snippet completions:
 ```
 
 - `parameters`: map of parameter letter → documentation, shown on hover and used
-  for parameter completions after the code.
+  for parameter completions after the code. **Markdown is supported.**
 - `variants`: alternative ways to use the code. `parameters` lists the accepted
   letters; `snippet` is a VS Code snippet (`${1:default}` = tab stop) inserted
   after the code word — omit it to get a generated `X0 Y0 …` skeleton.
   Variants can also be plain strings (label only). See the bundled
-  `dictionaries/manufacturers/fanuc/codes.json` for a full example.
+  `dictionaries/general/g-codes.json` for full examples.
 
 Commands `G-Code Companion: Open User Dictionary File` and `G-Code Companion: Open Workspace Dictionary File`
 create and open these files for you. Files are watched — edits apply immediately
@@ -167,20 +189,27 @@ dictionaries/
 
 ## Inline definitions
 
-Like the original scottmwyant/vscode-gcode extension, you can document codes inline:
+You can document codes inline — they apply to the current file and override
+everything else:
 
 ```gcode
 ( G1 = linear interpolation at feed rate )
 G1 X10 Y20 F500
 ```
 
-Inline definitions apply to the current file and override everything else.
+## ⚙️ Settings
 
-## Settings
+| Setting                              | Default                                     | Description                                                   |
+| ------------------------------------ | ------------------------------------------- | ------------------------------------------------------------- |
+| `gcode.machineProfile`               | `"none"`                                    | Global default: `none`, `manufacturer:<id>` or `machine:<id>` |
+| `gcode.userDictionaryPath`           | `~/.gcode/dictionary.json`                  | Personal dictionary file                                      |
+| `gcode.workspaceDictionaryPath`      | `<workspace>/.vscode/gcode-dictionary.json` | Per-project dictionary file                                   |
+| `gcode.warnUndeclaredVariables`      | `true`                                      | Warn on `#`-variables used before assignment                  |
+| `gcode.format.parameterSpacing`      | `"spaced"`                                  | `"spaced"` → `X10 Y20`, `"compact"` → `X10Y20`               |
+| `gcode.format.spaceAfterCode`        | `true`                                      | Space between code word and first parameter                   |
+| `gcode.format.uppercase`             | `true`                                      | Uppercase codes and parameter letters                         |
+| `gcode.format.alignComments`         | `true`                                      | Align `;` comments into a column per block                    |
+| `gcode.format.commentColumn`         | `0`                                         | Fixed comment column (`0` = auto)                             |
+| `gcode.format.trimTrailingWhitespace`| `true`                                      | Remove trailing whitespace                                    |
 
-| Setting                         | Default                                     | Description                                                   |
-| ------------------------------- | ------------------------------------------- | ------------------------------------------------------------- |
-| `gcode.machineProfile`          | `"none"`                                    | Global default: `none`, `manufacturer:<id>` or `machine:<id>` |
-| `gcode.userDictionaryPath`      | `~/.gcode/dictionary.json`                  | Personal dictionary file                                      |
-| `gcode.workspaceDictionaryPath` | `<workspace>/.vscode/gcode-dictionary.json` | Per-project dictionary file                                   |
-
+All `gcode.*` settings can be overridden per workspace in `.vscode/settings.json`.

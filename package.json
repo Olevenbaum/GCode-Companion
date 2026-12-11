@@ -105,6 +105,11 @@
 				"category": "G-Code Companion"
 			},
 			{
+				"command": "gcode.quietEditor",
+				"title": "Disable Color Picker & Word Suggestions (G-code)",
+				"category": "G-Code Companion"
+			},
+			{
 				"command": "gcode.showDictionary",
 				"title": "Show Dictionary",
 				"category": "G-Code Companion"
@@ -157,6 +162,9 @@
 				},
 				{
 					"command": "gcode.formatDocument"
+				},
+				{
+					"command": "gcode.quietEditor"
 				},
 				{
 					"command": "gcode.showDictionary"
@@ -254,5 +262,8 @@
 		"@types/node": "^20.11.0",
 		"@types/vscode": "^1.85.0",
 		"typescript": "^5.3.3"
+	},
+	"dependencies": {
+		"jsonc-parser": "^3.3.1"
 	}
 }
