@@ -1,0 +1,88 @@
+import * as assert from "assert";
+import { formatGcode, FormatOptions } from "../../format/gcodeFormatter";
+
+const base: FormatOptions = {
+	parameterSpacing: "spaced",
+	spaceAfterCode: true,
+	uppercase: true,
+	alignComments: false,
+	commentColumn: 0,
+	trimTrailingWhitespace: true,
+};
+const compact: FormatOptions = { ...base, parameterSpacing: "compact" };
+const noCodeSpace: FormatOptions = { ...base, spaceAfterCode: false };
+
+describe("formatGcode", () => {
+	it("spaces already-spaced parameters", () => {
+		assert.strictEqual(formatGcode("g1   x10   y 20.5   f500", base).trim(), "G1 X10 Y20.5 F500");
+	});
+
+	it("compacts spaced parameters", () => {
+		assert.strictEqual(formatGcode("G1 X10 Y20.5 F500", compact).trim(), "G1 X10Y20.5F500");
+	});
+
+	it("splits fused parameters in spaced mode", () => {
+		assert.strictEqual(formatGcode("G1 X10Y20F500", base).trim(), "G1 X10 Y20 F500");
+	});
+
+	it("handles fully fused code+parameters", () => {
+		assert.strictEqual(formatGcode("G1X10Y20F500", base).trim(), "G1 X10 Y20 F500");
+		assert.strictEqual(formatGcode("G1X10Y20F500", compact).trim(), "G1 X10Y20F500");
+		assert.strictEqual(
+			formatGcode("G1X10Y20F500", { ...compact, spaceAfterCode: false }).trim(),
+			"G1X10Y20F500",
+		);
+	});
+
+	it("keeps N line numbers and code words separated", () => {
+		assert.strictEqual(formatGcode("N10 G1 X10 Y20", compact).trim(), "N10 G1 X10Y20");
+		assert.strictEqual(formatGcode("G90 G0 X0 Y0", compact).trim(), "G90 G0X0Y0");
+	});
+
+	it("respects spaceAfterCode", () => {
+		assert.strictEqual(formatGcode("G1 X10 Y20", noCodeSpace).trim(), "G1X10 Y20");
+	});
+
+	it("hugs ; comments to the last parameter", () => {
+		assert.strictEqual(formatGcode("G1 X10 Y20 ; move", base).trim(), "G1 X10 Y20; move");
+		assert.strictEqual(formatGcode("G1 X10 Y20;move", base).trim(), "G1 X10 Y20;move");
+	});
+
+	it("always spaces variable assignments", () => {
+		assert.strictEqual(formatGcode("#500=1", compact).trim(), "#500 = 1");
+		assert.strictEqual(formatGcode("#500=#1+#2", base).trim(), "#500 = #1+#2");
+		assert.strictEqual(formatGcode("#1 = #2 = 3", compact).trim(), "#1 = #2 = 3");
+	});
+
+	it("does not space non-variable '=' in compact mode", () => {
+		assert.strictEqual(formatGcode("X10 = 5", compact).trim(), "X10=5");
+	});
+
+	it("keeps a space before checksums in compact mode", () => {
+		assert.strictEqual(formatGcode("G1 X#500 F#100 *33", compact).trim(), "G1 X#500F#100 *33");
+	});
+
+	it("handles #variables as parameter values", () => {
+		assert.strictEqual(formatGcode("G1 X#500", compact).trim(), "G1 X#500");
+	});
+
+	it("preserves (...) comment tails verbatim", () => {
+		assert.strictEqual(formatGcode("G0 X5 (rapid move) ; both", base).trim(), "G0 X5 (rapid move); both");
+	});
+
+	it("aligns ; comments into a column per block", () => {
+		const out = formatGcode("G1 X10 ; a\nG1 X100 Y20 ; b", { ...base, alignComments: true });
+		const lines = out.trim().split("\n");
+		assert.ok(lines[0].indexOf(";") === lines[1].indexOf(";"), `comments not aligned: ${out}`);
+	});
+
+	it("does not touch lines inside block comments", () => {
+		const input = "(comment\ng1   x10\n)\nG1 X10";
+		const out = formatGcode(input, base);
+		assert.ok(out.includes("g1   x10"), "block comment content was modified");
+	});
+
+	it("trims trailing whitespace", () => {
+		assert.strictEqual(formatGcode("G1 X10   \nG0 X0", base), "G1 X10\nG0 X0\n");
+	});
+});

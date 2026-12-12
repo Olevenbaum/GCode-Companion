@@ -186,8 +186,10 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		let m: RegExpExecArray | null;
 		while ((m = N_TOKEN.exec(masked)) !== null) {
 			const end = m.index + m[0].length;
-			if (/[A-Za-z]/.test(masked[end] ?? "")) {
-				continue; // part of a word, not a sequence number
+			// A letter directly after 'N' means this is a word (e.g. "NA"),
+			// not a sequence number. "N G1" still warns: the space breaks it.
+			if (/[A-Za-z]/.test(masked[m.index + 1] ?? "")) {
+				continue;
 			}
 			const num = /[-+]?\d*\.?\d*$/.exec(m[0])?.[0] ?? "";
 			if (!/^\d+$/.test(num)) {
