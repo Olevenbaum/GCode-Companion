@@ -1,7 +1,7 @@
 # ⛭ G-Code Companion
 
 [![Version](https://img.shields.io/github/v/release/Olevenbaum/GCode-Companion?label=Version)](https://marketplace.visualstudio.com/items?itemName=Olevenbaum.gcode-companion)
-[![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
+[![License](https://img.shields.io/badge/License-BSD--3--Clause-blue)](LICENSE)
 
 Language support for **G-code** (CNC milling, turning and 3D printing): theme-independent
 syntax highlighting, smart autocomplete with parameter snippets, hover documentation,
