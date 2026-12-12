@@ -29,6 +29,17 @@ function escapeHtml(s: string): string {
 		.replace(/'/g, "&#39;");
 }
 
+// Minimal inline-markdown renderer for dictionary text: `code`, **bold**,
+// *italic*. Input is HTML-escaped first, so dictionary content cannot inject
+// markup — only the literal patterns below are converted.
+function mdInline(s: string): string {
+	return escapeHtml(s)
+		.replace(/`([^`]+)`/g, "<code>$1</code>")
+		.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+		.replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
+		.replace(/\n/g, "<br>");
+}
+
 export class DictionaryView {
 	private panel: vscode.WebviewPanel | undefined;
 
@@ -82,10 +93,10 @@ export class DictionaryView {
 				for (const e of items.sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))) {
 					const params = e.parameters
 						? `<div class="params">${Object.entries(e.parameters)
-								.map(([l, d]) => `<b>${escapeHtml(l)}</b>&nbsp;${escapeHtml(d)}`)
+								.map(([l, d]) => `<b>${escapeHtml(l)}</b>&nbsp;${mdInline(d)}`)
 								.join(" &nbsp;&middot;&nbsp; ")}</div>`
 						: "";
-					body += `<tr><td class="code">${escapeHtml(e.code)}</td><td>${escapeHtml(e.description)}${params}</td></tr>`;
+					body += `<tr><td class="code">${escapeHtml(e.code)}</td><td>${mdInline(e.description)}${params}</td></tr>`;
 				}
 				body += "</table>";
 			}
