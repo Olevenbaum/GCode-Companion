@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { loadCodeFile, loadCodeFiles, parseCodeSpec, RawDictionary } from "./loader";
-import { CodeEntry, EntrySource, MachineProfile, ManufacturerProfile, Profile, ProfileRef } from "./types";
+import { CodeEntry, EntrySource, MachineProfile, ManufacturerProfile, Profile, ProfileFormat, ProfileRef } from "./types";
 
 const PROFILE_STATE_KEY = "gcode.profile";
 const META_FILES = ["manufacturer.json", "machine.json"];
@@ -236,6 +236,26 @@ export class DictionaryService implements vscode.Disposable {
 		}
 		const m = this.registry.machines.find((e) => e.profile.id === ref.id);
 		return m ? m.profile.label : `Unknown machine (${ref.id})`;
+	}
+
+	/**
+	 * Format/behavior settings for the active profile. Machine profiles layer
+	 * their "format" block over their manufacturer's (machine wins).
+	 */
+	profileFormat(doc?: vscode.TextDocument): ProfileFormat {
+		const { ref } = this.activeProfile(doc ?? this.activeGcodeDocument());
+		if (ref.kind === "manufacturer") {
+			return this.findProfile("manufacturer", ref.id!)?.profile.format ?? {};
+		}
+		if (ref.kind === "machine") {
+			const mach = this.findProfile("machine", ref.id!);
+			const mfrId = (mach?.profile as MachineProfile | undefined)?.manufacturer;
+			const mfrFormat = mfrId
+				? this.findProfile("manufacturer", mfrId)?.profile.format
+				: undefined;
+			return { ...mfrFormat, ...mach?.profile.format };
+		}
+		return {};
 	}
 
 	profileRefString(ref: ProfileRef): string {
@@ -527,7 +547,7 @@ export class DictionaryService implements vscode.Disposable {
 			if (!fs.existsSync(metaFile)) {
 				continue;
 			}
-			let meta: { id?: string; label?: string; manufacturer?: string };
+			let meta: { id?: string; label?: string; manufacturer?: string; format?: ProfileFormat };
 			try {
 				meta = JSON.parse(fs.readFileSync(metaFile, "utf8"));
 			} catch (e) {
@@ -548,6 +568,11 @@ export class DictionaryService implements vscode.Disposable {
 			} else if (kind === "machine" && meta.manufacturer) {
 				// a user re-definition of the same machine id may refine the manufacturer link
 				(entry.profile as MachineProfile).manufacturer = meta.manufacturer;
+			}
+
+			// "format" settings merge across layers; later (user) layers win
+			if (meta.format && typeof meta.format === "object") {
+				entry.profile.format = { ...entry.profile.format, ...meta.format };
 			}
 
 			const codes = loadCodeFiles(profileDir, META_FILES);

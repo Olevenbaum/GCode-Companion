@@ -14,6 +14,7 @@ import { GcodeDiagnostics } from "./diagnostics/gcodeDiagnostics";
 import { GcodeFormattingProvider } from "./format/gcodeFormatter";
 import { disableEditorNoise } from "./commands/quietEditor";
 import { addLineNumbers, removeLineNumbers } from "./commands/lineNumbers";
+import { applyProgramMarkers } from "./commands/programMarkers";
 
 export function activate(context: vscode.ExtensionContext): void {
 	const dictionary = new DictionaryService(context);
@@ -68,6 +69,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("gcode.quietEditor", () => disableEditorNoise()),
 		vscode.commands.registerCommand("gcode.addLineNumbers", () => addLineNumbers()),
 		vscode.commands.registerCommand("gcode.removeLineNumbers", () => removeLineNumbers()),
+		vscode.commands.registerCommand("gcode.applyProgramMarkers", () => applyProgramMarkers(dictionary)),
 		vscode.commands.registerCommand("gcode.openUserProfilesFolder", () =>
 			revealFolder(dictionary.globalProfileRoot()),
 		),

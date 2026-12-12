@@ -6,10 +6,24 @@ export interface ProfileRef {
     id?: string;
 }
 
+/**
+ * Per-profile formatting/behavior settings, declared in the profile's
+ * manufacturer.json / machine.json under the "format" key. Machine profiles
+ * layer their format over their manufacturer's (machine wins on conflicts).
+ */
+export interface ProfileFormat {
+    /** line inserted at the very top of a program, e.g. "%" for Fanuc */
+    programStart?: string;
+    /** line inserted at the very bottom of a program, e.g. "%" for Fanuc */
+    programEnd?: string;
+}
+
 export interface ManufacturerProfile {
     kind: 'manufacturer';
     id: string;
     label: string;
+    /** merged format settings from all layers of this profile */
+    format?: ProfileFormat;
 }
 
 export interface MachineProfile {
@@ -18,6 +32,8 @@ export interface MachineProfile {
     label: string;
     /** id of the manufacturer this machine belongs to, if any */
     manufacturer?: string;
+    /** merged format settings from all layers of this profile */
+    format?: ProfileFormat;
 }
 
 export type Profile = ManufacturerProfile | MachineProfile;

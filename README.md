@@ -182,6 +182,27 @@ Each root supports the same structure as the bundled dictionaries:
   folder to a new branch and opens the PR for you. Requires signing in to VS Code
   with your GitHub account when prompted.
 
+### Profile format settings
+
+`manufacturer.json` / `machine.json` accept an optional `"format"` block for
+control-specific file conventions. Machine profiles layer their `format` over
+their manufacturer's — the machine wins on conflicts, and user profiles merge
+over bundled ones like codes do.
+
+```json
+{
+    "id": "fanuc",
+    "label": "Fanuc control",
+    "format": {
+        "programStart": "%",
+        "programEnd": "%"
+    }
+}
+```
+
+`G-Code Companion: Apply Program Markers` uses these values to wrap the file in
+the configured start/end lines (idempotent — existing markers aren't duplicated).
+
 ## Adding bundled profiles (for extension developers)
 
 ```

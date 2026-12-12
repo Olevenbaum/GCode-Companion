@@ -1,4 +1,8 @@
 {
     "id": "fanuc",
-    "label": "Fanuc control"
+    "label": "Fanuc control",
+    "format": {
+        "programStart": "%",
+        "programEnd": "%"
+    }
 }

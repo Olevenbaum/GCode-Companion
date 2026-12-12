@@ -142,6 +142,11 @@
 				"category": "G-Code Companion"
 			},
 			{
+				"command": "gcode.applyProgramMarkers",
+				"title": "Apply Program Markers",
+				"category": "G-Code Companion"
+			},
+			{
 				"command": "gcode.showDictionary",
 				"title": "Show Dictionary",
 				"category": "G-Code Companion"
