@@ -33,6 +33,15 @@
             "include": "#variable"
         },
         {
+            "include": "#program-number"
+        },
+        {
+            "include": "#macro-keyword"
+        },
+        {
+            "include": "#macro-function"
+        },
+        {
             "include": "#axis-parameter"
         },
         {
@@ -87,6 +96,18 @@
         "variable": {
             "match": "#[0-9]+(\\.[0-9]+)?",
             "name": "variable.other.gcode"
+        },
+        "program-number": {
+            "match": "^O\\d+",
+            "name": "entity.name.function.gcode.program"
+        },
+        "macro-keyword": {
+            "match": "\\b(?:ENDIF|ENDWHILE|GOTO|IF|THEN|ELSE|WHILE|WH|DO|END|SUB|ENDSUB|CALL|ENDCALL|EQ|NE|LT|GT|LE|GE|AND|OR|XOR)\\b",
+            "name": "keyword.control.macro.gcode"
+        },
+        "macro-function": {
+            "match": "\\b(?:ATAN2|ASIN|ACOS|ATAN|SIN|COS|TAN|FIX|FUP|ROUND|SQRT|ABS|MOD|LN|EXP)\\b",
+            "name": "support.function.math.gcode"
         },
         "axis-parameter": {
             "patterns": [

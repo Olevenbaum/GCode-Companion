@@ -13,9 +13,10 @@ your `#variables`.
 - 🎨 **Syntax highlighting** for `.nc`, `.gcode`, `.tap`, `.ngc` and many other
   extensions. Standard TextMate scopes mean it looks right in _every_ theme — plus a
   bundled **G-Code Companion** color theme (`Ctrl+K Ctrl+T`) that colors axis
-  parameters by convention: **X/I red, Y/J green, Z/K blue**, rotary axes
-  **A magenta, B yellow, C cyan**, distinct G- vs M-code colors, `<TITLE>` tags and
-  `#variables`.
+  parameters by convention: **X/I/U red, Y/J/V green, Z/K/W blue**, rotary axes
+  **A magenta, B yellow, C cyan**, distinct G- vs M-code colors, `<TITLE>` tags,
+  `O` program numbers, Fanuc macro keywords (`IF/WHILE/GOTO`, `EQ/NE/LT/GT…`) and
+  math functions, plus `#variables`.
 - 💡 **Autocomplete** for G/M/T codes _and_ their parameters. After a documented code
   like `G81 `, parameter letters complete individually (`X`, `Y`, `Z`, `R`, `F`…) with
   docs, and usage variants insert ready-made snippets.
@@ -33,8 +34,12 @@ your `#variables`.
   a manufacturer/family, or a specific machine — per workspace, per file, or globally.
 - 🗂️ **Dictionary browser** — `G-Code Companion: Show Dictionary` lists every code,
   grouped by source, with parameter docs.
-- ⚠️ **Variable diagnostics** — `#`-variables used before they are assigned in the
-  same file get a warning squiggle (comments and strings are ignored).
+- ⚠️ **Diagnostics** — warning squiggles for `#`-variables used before assignment,
+  malformed syntax (bad `N` sequence numbers, `G`/`M`/`T` codes missing their
+  number, stray `#`), and per-line `*nn` checksum mismatches.
+- 🔢 **Line numbering** — `G-Code Companion: Add Line Numbers` inserts `N` sequence
+  numbers (every line or tool-changes only, custom start/increment);
+  `Remove Line Numbers` strips them again.
 - 🔍 **Variable hover docs** — hover a `#`-variable to see its assignment and the
   description from a comment on or above the initialization line.
 - 🔣 **Variable autocomplete** — typing `#` (or `#5` to narrow it down) suggests all
@@ -208,6 +213,10 @@ G1 X10 Y20 F500
 | `gcode.userDictionaryPath`           | `~/.gcode/dictionary.json`                  | Personal dictionary file                                      |
 | `gcode.workspaceDictionaryPath`      | `<workspace>/.vscode/gcode-dictionary.json` | Per-project dictionary file                                   |
 | `gcode.warnUndeclaredVariables`      | `true`                                      | Warn on `#`-variables used before assignment                  |
+| `gcode.warnSyntaxErrors`             | `true`                                      | Warn on bad `N` numbers, missing code numbers, stray `#`      |
+| `gcode.validateChecksums`            | `true`                                      | Validate per-line `*nn` XOR checksums                          |
+| `gcode.lineNumbering.start`          | `10`                                        | Default first `N` number for Add Line Numbers                 |
+| `gcode.lineNumbering.increment`      | `10`                                        | Default `N` increment for Add Line Numbers                    |
 | `gcode.format.parameterSpacing`      | `"spaced"`                                  | `"spaced"` → `X10 Y20`, `"compact"` → `X10Y20`               |
 | `gcode.format.spaceAfterCode`        | `true`                                      | Space between code word and first parameter                   |
 | `gcode.format.uppercase`             | `true`                                      | Uppercase codes and parameter letters                         |

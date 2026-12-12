@@ -31,6 +31,18 @@
             "settings": { "foreground": "#c586c0" }
         },
         {
+            "scope": ["entity.name.function.gcode.program"],
+            "settings": { "foreground": "#d7ba7d" }
+        },
+        {
+            "scope": ["keyword.control.macro.gcode"],
+            "settings": { "foreground": "#569cd6", "fontStyle": "bold" }
+        },
+        {
+            "scope": ["support.function.math.gcode"],
+            "settings": { "foreground": "#dcdcaa" }
+        },
+        {
             "scope": ["entity.name.tag.gcode.tool"],
             "settings": { "foreground": "#4ec9b0" }
         },

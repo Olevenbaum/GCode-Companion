@@ -132,6 +132,16 @@
 				"category": "G-Code Companion"
 			},
 			{
+				"command": "gcode.addLineNumbers",
+				"title": "Add Line Numbers",
+				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.removeLineNumbers",
+				"title": "Remove Line Numbers",
+				"category": "G-Code Companion"
+			},
+			{
 				"command": "gcode.showDictionary",
 				"title": "Show Dictionary",
 				"category": "G-Code Companion"
@@ -232,6 +242,26 @@
 					"type": "boolean",
 					"default": true,
 					"description": "Warn when a #-variable is used before it is assigned in the same file."
+				},
+				"gcode.warnSyntaxErrors": {
+					"type": "boolean",
+					"default": true,
+					"description": "Warn on malformed syntax: sequence numbers that are not positive integers, G/M/T codes missing their number, and '#' not followed by digits."
+				},
+				"gcode.validateChecksums": {
+					"type": "boolean",
+					"default": true,
+					"description": "Validate per-line '*nn' checksums (XOR of the line, Fanuc/RS274 style). Disable if your control uses a different checksum convention."
+				},
+				"gcode.lineNumbering.start": {
+					"type": "number",
+					"default": 10,
+					"description": "Default first sequence number for 'Add Line Numbers'."
+				},
+				"gcode.lineNumbering.increment": {
+					"type": "number",
+					"default": 10,
+					"description": "Default increment between sequence numbers for 'Add Line Numbers'."
 				},
 				"gcode.format.parameterSpacing": {
 					"type": "string",

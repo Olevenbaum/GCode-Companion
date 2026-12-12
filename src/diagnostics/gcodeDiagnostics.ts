@@ -84,7 +84,11 @@ export class GcodeDiagnostics implements vscode.Disposable {
 			}),
 			vscode.workspace.onDidCloseTextDocument((doc) => this.collection.delete(doc.uri)),
 			vscode.workspace.onDidChangeConfiguration((e) => {
-				if (e.affectsConfiguration("gcode.warnUndeclaredVariables")) {
+				if (
+					e.affectsConfiguration("gcode.warnUndeclaredVariables") ||
+					e.affectsConfiguration("gcode.warnSyntaxErrors") ||
+					e.affectsConfiguration("gcode.validateChecksums")
+				) {
 					for (const doc of vscode.workspace.textDocuments) {
 						if (doc.languageId === "gcode") {
 							this.update(doc);
@@ -104,17 +108,45 @@ export class GcodeDiagnostics implements vscode.Disposable {
 	}
 
 	private update(doc: vscode.TextDocument): void {
-		const enabled = vscode.workspace
-			.getConfiguration("gcode", doc.uri)
-			.get<boolean>("warnUndeclaredVariables", true);
-		if (!enabled) {
+		const config = vscode.workspace.getConfiguration("gcode", doc.uri);
+		const warnVars = config.get<boolean>("warnUndeclaredVariables", true);
+		const warnSyntax = config.get<boolean>("warnSyntaxErrors", true);
+		const validateSums = config.get<boolean>("validateChecksums", true);
+		if (!warnVars && !warnSyntax && !validateSums) {
 			this.collection.delete(doc.uri);
 			return;
 		}
 
 		const masked = maskCommentsAndStrings(doc.getText());
 		const diagnostics: vscode.Diagnostic[] = [];
+		const warn = (start: number, end: number, message: string) => {
+			diagnostics.push(
+				new vscode.Diagnostic(
+					new vscode.Range(doc.positionAt(start), doc.positionAt(end)),
+					message,
+					vscode.DiagnosticSeverity.Warning,
+				),
+			);
+		};
 
+		if (warnVars) {
+			this.checkVariables(masked, warn);
+		}
+		if (warnSyntax) {
+			this.checkSyntax(masked, warn);
+		}
+		if (validateSums) {
+			this.checkChecksums(doc, masked, warn);
+		}
+
+		this.collection.set(doc.uri, diagnostics);
+	}
+
+	/** Warns on #-variables used before their first assignment in the file. */
+	private checkVariables(
+		masked: string,
+		warn: (start: number, end: number, message: string) => void,
+	): void {
 		// First pass: positions of all declarations (#N = ...)
 		const declaredAt = new Map<string, number>();
 		VARIABLE.lastIndex = 0;
@@ -135,20 +167,97 @@ export class GcodeDiagnostics implements vscode.Disposable {
 			}
 			const declared = declaredAt.get(m[1]);
 			if (declared === undefined || declared > m.index) {
-				const range = new vscode.Range(
-					doc.positionAt(m.index),
-					doc.positionAt(m.index + m[0].length),
-				);
-				diagnostics.push(
-					new vscode.Diagnostic(
-						range,
-						`Variable #${m[1]} is used before it is assigned in this file`,
-						vscode.DiagnosticSeverity.Warning,
-					),
-				);
+				warn(m.index, m.index + m[0].length, `Variable #${m[1]} is used before it is assigned in this file`);
+			}
+		}
+	}
+
+	/**
+	 * Warns on malformed syntax: N numbers that aren't positive integers,
+	 * G/M/T code words without a number, and '#' not followed by digits.
+	 */
+	private checkSyntax(
+		masked: string,
+		warn: (start: number, end: number, message: string) => void,
+	): void {
+		// N sequence numbers: "N10" ok; "N", "N-5", "N10.5", "N0" warn.
+		// Skip matches that are actually words (next char is a letter).
+		const N_TOKEN = /\bN[ \t]*[-+]?\d*\.?\d*/g;
+		let m: RegExpExecArray | null;
+		while ((m = N_TOKEN.exec(masked)) !== null) {
+			const end = m.index + m[0].length;
+			if (/[A-Za-z]/.test(masked[end] ?? "")) {
+				continue; // part of a word, not a sequence number
+			}
+			const num = /[-+]?\d*\.?\d*$/.exec(m[0])?.[0] ?? "";
+			if (!/^\d+$/.test(num)) {
+				warn(m.index, end, "Sequence number must be a positive integer (e.g. N10)");
+			} else if (parseInt(num, 10) === 0) {
+				warn(m.index, end, "Sequence number must be positive — N0 is not valid");
 			}
 		}
 
-		this.collection.set(doc.uri, diagnostics);
+		// G/M/T code words must be followed by a number. Skip alphabetic
+		// words (GOTO, TOOL, MOD, TAN...) — a letter directly after means word.
+		const CODE_LETTER = /\b[GMT]/g;
+		while ((m = CODE_LETTER.exec(masked)) !== null) {
+			const next = masked[m.index + 1];
+			if (next !== undefined && /[A-Za-z]/.test(next)) {
+				continue; // fused word like GOTO or TOOL
+			}
+			const rest = masked.slice(m.index + 1);
+			const k = /^[ \t]*/.exec(rest)![0].length;
+			const afterSpace = rest[k];
+			if (afterSpace !== undefined && /[A-Za-z]/.test(afterSpace)) {
+				// "G X5": code letter, space, then a letter -> missing number
+				warn(m.index, m.index + 1, `'${m[0]}' code is missing its number (e.g. ${m[0]}1, ${m[0]}81)`);
+			} else if (afterSpace === undefined || !/[\d.#]/.test(afterSpace)) {
+				warn(m.index, m.index + 1, `'${m[0]}' code is missing its number (e.g. ${m[0]}1, ${m[0]}81)`);
+			}
+		}
+
+		// '#' must be followed by a variable number
+		const HASH = /#(?!\d)/g;
+		while ((m = HASH.exec(masked)) !== null) {
+			warn(m.index, m.index + 1, "'#' must be followed by a variable number (e.g. #500)");
+		}
+	}
+
+	/**
+	 * Validates per-line '*nn' checksums: XOR of all characters before the
+	 * '*' on the same line, compared as a decimal number (Fanuc/RS274 style).
+	 */
+	private checkChecksums(
+		doc: vscode.TextDocument,
+		masked: string,
+		warn: (start: number, end: number, message: string) => void,
+	): void {
+		const raw = doc.getText();
+		const rawLines = raw.split("\n");
+		const maskedLines = masked.split("\n");
+		let pos = 0;
+		for (let i = 0; i < maskedLines.length; i++) {
+			const star = maskedLines[i].indexOf("*");
+			if (star >= 0) {
+				const lineStart = pos;
+				const before = rawLines[i].slice(0, star);
+				const sumMatch = /^\*(\d+)/.exec(rawLines[i].slice(star));
+				if (sumMatch) {
+					let x = 0;
+					for (let c = 0; c < before.length; c++) {
+						x ^= before.charCodeAt(c);
+					}
+					const expected = parseInt(sumMatch[1], 10);
+					if (x !== expected) {
+						warn(
+							lineStart + star,
+							lineStart + star + sumMatch[0].length,
+							`Checksum *${sumMatch[1]} does not match — expected *${x} (XOR of line)`,
+						);
+					}
+				}
+			}
+			pos += maskedLines[i].length + 1;
+		}
 	}
 }
