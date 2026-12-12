@@ -259,7 +259,8 @@ export function formatGcode(text: string, opts: FormatOptions): string {
 		return { code, comment: split.comment, alignable: opts.alignComments && split.hasComment && code !== "", untouched: false };
 	});
 
-	// Align trailing comments per block of consecutive alignable lines
+	// Align comment text per block of consecutive alignable lines. The ';'
+	// always hugs the code; padding goes between ';' and the comment text.
 	const result: string[] = [];
 	let block: number[] = [];
 	const flush = () => {
@@ -267,12 +268,17 @@ export function formatGcode(text: string, opts: FormatOptions): string {
 			return;
 		}
 		const widths = block.map((idx) => formatted[idx].code.length);
-		const auto = Math.max(...widths) + 1;
-		const column = opts.commentColumn > 0 ? opts.commentColumn : auto;
+		const auto = Math.max(...widths) + 2; // ';' + at least one space
+		const textColumn = opts.commentColumn > 0 ? opts.commentColumn : auto;
 		for (const idx of block) {
 			const f = formatted[idx];
-			const pad = Math.max(column - f.code.length, 1);
-			result[idx] = f.code + " ".repeat(pad) + f.comment;
+			const semi = f.comment.startsWith(";") ? f.comment.slice(1).trimStart() : f.comment.trimStart();
+			if (semi === "") {
+				result[idx] = f.code + ";";
+				continue;
+			}
+			const pad = Math.max(textColumn - (f.code.length + 1), 1);
+			result[idx] = f.code + ";" + " ".repeat(pad) + semi;
 		}
 		block = [];
 	};

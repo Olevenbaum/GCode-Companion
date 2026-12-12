@@ -46,8 +46,8 @@ your `#variables`.
   variables assigned earlier in the file, including inside parameter lists like `X#`.
 - 🧹 **Formatter** — `G-Code Companion: Format Document` (or _Format on Save_):
   normalizes spacing in both directions (fused `X10Y20` ↔ spaced `X10 Y20`),
-  uppercases codes, trims trailing whitespace, hugs `;` comments to the last
-  parameter and aligns them into a column.
+  uppercases codes, trims trailing whitespace, hugs `;` to the last parameter
+  and aligns the comment text into a column.
 - 🤫 **Quiet-editor command** — one click disables VS Code's color picker and
   word-based suggestions for G-code files (see below).
 
@@ -241,8 +241,8 @@ G1 X10 Y20 F500
 | `gcode.format.parameterSpacing`      | `"spaced"`                                  | `"spaced"` → `X10 Y20`, `"compact"` → `X10Y20`               |
 | `gcode.format.spaceAfterCode`        | `true`                                      | Space between code word and first parameter                   |
 | `gcode.format.uppercase`             | `true`                                      | Uppercase codes and parameter letters                         |
-| `gcode.format.alignComments`         | `true`                                      | Align `;` comments into a column per block                    |
-| `gcode.format.commentColumn`         | `0`                                         | Fixed comment column (`0` = auto)                             |
+| `gcode.format.alignComments`         | `true`                                      | Align comment text into a column (`;` hugs the code)          |
+| `gcode.format.commentColumn`         | `0`                                         | Fixed comment-text column (`0` = auto)                        |
 | `gcode.format.trimTrailingWhitespace`| `true`                                      | Remove trailing whitespace                                    |
 
 All `gcode.*` settings can be overridden per workspace in `.vscode/settings.json`.

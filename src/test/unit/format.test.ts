@@ -70,10 +70,19 @@ describe("formatGcode", () => {
 		assert.strictEqual(formatGcode("G0 X5 (rapid move) ; both", base).trim(), "G0 X5 (rapid move); both");
 	});
 
-	it("aligns ; comments into a column per block", () => {
+	it("hugs ';' and aligns comment text into a column per block", () => {
 		const out = formatGcode("G1 X10 ; a\nG1 X100 Y20 ; b", { ...base, alignComments: true });
 		const lines = out.trim().split("\n");
-		assert.ok(lines[0].indexOf(";") === lines[1].indexOf(";"), `comments not aligned: ${out}`);
+		// ';' hugs the code on both lines
+		assert.ok(lines[0].includes(";"), out);
+		assert.strictEqual(lines[0].indexOf(";"), "G1 X10".length, out);
+		assert.strictEqual(lines[1].indexOf(";"), "G1 X100 Y20".length, out);
+		// comment text starts at the same column
+		const textPos = (l: string) => {
+			const i = l.indexOf(";");
+			return i + 1 + l.slice(i + 1).search(/\S/);
+		};
+		assert.strictEqual(textPos(lines[0]), textPos(lines[1]), out);
 	});
 
 	it("does not touch lines inside block comments", () => {
