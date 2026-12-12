@@ -43,15 +43,15 @@
             "settings": { "foreground": "#d7ba7d", "fontStyle": "bold" }
         },
         {
-            "scope": ["variable.parameter.axis-x.gcode", "variable.parameter.axis-i.gcode"],
+            "scope": ["variable.parameter.axis-x.gcode", "variable.parameter.axis-i.gcode", "variable.parameter.axis-u.gcode"],
             "settings": { "foreground": "#ff0000" }
         },
         {
-            "scope": ["variable.parameter.axis-y.gcode", "variable.parameter.axis-j.gcode"],
+            "scope": ["variable.parameter.axis-y.gcode", "variable.parameter.axis-j.gcode", "variable.parameter.axis-v.gcode"],
             "settings": { "foreground": "#00ff00" }
         },
         {
-            "scope": ["variable.parameter.axis-z.gcode", "variable.parameter.axis-k.gcode"],
+            "scope": ["variable.parameter.axis-z.gcode", "variable.parameter.axis-k.gcode", "variable.parameter.axis-w.gcode"],
             "settings": { "foreground": "#0000ff" }
         },
         {

@@ -96,6 +96,9 @@
                 { "match": "\\bI(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-i.gcode" },
                 { "match": "\\bJ(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-j.gcode" },
                 { "match": "\\bK(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-k.gcode" },
+                { "match": "\\bU(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-u.gcode" },
+                { "match": "\\bV(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-v.gcode" },
+                { "match": "\\bW(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-w.gcode" },
                 { "match": "\\bA(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-a.gcode" },
                 { "match": "\\bB(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-b.gcode" },
                 { "match": "\\bC(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-c.gcode" }
