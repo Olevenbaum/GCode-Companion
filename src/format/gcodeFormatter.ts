@@ -14,10 +14,6 @@ export interface FormatOptions {
 	trimTrailingWhitespace: boolean;
 }
 
-const CODE_TOKEN = /^(?:[Nn]\d+|[GMTgmt]\d+(?:\.\d+)?|T\d+)$/;
-const PARAM_LETTER = /^[A-Za-z]/;
-const VALUE_START = /^[0-9.+#-]/;
-
 interface SplitLine {
 	code: string;
 	comment: string; // includes the leading ';'
@@ -55,70 +51,111 @@ function splitComment(line: string): SplitLine {
 	return { code: line, comment: "", hasComment: false, isCommentOnly: false };
 }
 
+const HEAD_N = /^[Nn]\d+/;
+const HEAD_CODE = /^[GMTgmt]\d+(?:\.\d+)?/;
+/** Param letter followed by a value: X10, X-5.5, X#500, X[expr], X .5 */
+const PARAM_WITH_VALUE =
+	/^([A-Za-z])[ \t]*([-+]?(?:#\d*(?:\.\d+)?|\[[^\]]*\]|(?:\d+\.?\d*|\.\d+)))/;
+const CHECKSUM = /^\*\d*/;
+const QUOTED = /^"[^"]*"/;
+const OTHER_WORD = /^\S+/;
+const CODE_WORD_VALUE = /^[-+]?\d+(?:\.\d+)?$/;
+
+interface Unit {
+	text: string;
+	/** code words and checksums always keep a preceding space */
+	hardSpace?: boolean;
+}
+
 /** Rebuilds the code part with normalized spacing. */
 function formatCodePart(raw: string, opts: FormatOptions): string {
-	const tokens = raw.trim().split(/\s+/).filter(Boolean);
-	if (tokens.length === 0) {
+	const upper = (s: string) => (opts.uppercase ? s.toUpperCase() : s);
+	let rest = raw.trim();
+	if (rest === "") {
 		return "";
 	}
-	let i = 0;
+
+	// Optional leading N line number, then one G/M/T code word. Matching at
+	// the character level also handles fused input like "G1X10Y20".
 	const head: string[] = [];
-	const upper = (s: string) => (opts.uppercase ? s.toUpperCase() : s);
-
-	// Optional leading N line number
-	if (i < tokens.length && /^[Nn]\d+$/.test(tokens[i])) {
-		head.push(upper(tokens[i]));
-		i++;
+	let m = HEAD_N.exec(rest);
+	if (m) {
+		head.push(upper(m[0]));
+		rest = rest.slice(m[0].length).trimStart();
+		m = HEAD_CODE.exec(rest);
+		if (m) {
+			head.push(upper(m[0]));
+			rest = rest.slice(m[0].length);
+		}
+	} else {
+		m = HEAD_CODE.exec(rest);
+		if (m) {
+			head.push(upper(m[0]));
+			rest = rest.slice(m[0].length);
+		}
 	}
 
-	// Optional G/M/T code word
-	if (i < tokens.length && CODE_TOKEN.test(tokens[i]) && !/^[Nn]/.test(tokens[i])) {
-		head.push(upper(tokens[i]));
-		i++;
-	}
-
-	// Remaining tokens: parameters, values, checksums, extra codes.
-	// hardSpace units (extra code words, checksums) always keep a preceding space.
-	const params: { text: string; hardSpace?: boolean }[] = [];
-	while (i < tokens.length) {
-		const tok = tokens[i];
-		if (CODE_TOKEN.test(tok)) {
-			params.push({ text: upper(tok), hardSpace: true });
-			i++;
+	// Scan the remainder into units: params (letter+value, always fused),
+	// checksums, quoted strings, and everything else (numbers, #vars, =, ...).
+	const units: Unit[] = [];
+	while (rest.length > 0) {
+		rest = rest.trimStart();
+		if (rest === "") {
+			break;
+		}
+		const c = rest[0];
+		if (c === "*") {
+			const mm = CHECKSUM.exec(rest)!;
+			units.push({ text: mm[0], hardSpace: true });
+			rest = rest.slice(mm[0].length);
 			continue;
 		}
-		if (PARAM_LETTER.test(tok) && /[A-Za-z]/.test(tok[0])) {
-			const letter = upper(tok[0]);
-			const rest = tok.slice(1);
-			if (rest !== "") {
-				// fused form: X10, X-5.5, X#500
-				params.push({ text: letter + rest });
-				i++;
+		if (/[A-Za-z]/.test(c)) {
+			const pm = PARAM_WITH_VALUE.exec(rest);
+			if (pm) {
+				const letter = upper(pm[1]);
+				const isCodeWord =
+					/[GMTN]/.test(letter) && CODE_WORD_VALUE.test(pm[2]);
+				units.push({
+					text: letter + pm[2],
+					hardSpace: isCodeWord || undefined,
+				});
+				rest = rest.slice(pm[0].length);
+				continue;
+			}
+			// Alphabetic word (macro keyword like IF/WHILE) or bare letter:
+			// if another letter follows, keep the whole word together.
+			const after = rest.slice(1).trimStart();
+			if (after !== "" && /[A-Za-z]/.test(after[0])) {
+				const wm = OTHER_WORD.exec(rest)!;
+				units.push({ text: wm[0] });
+				rest = rest.slice(wm[0].length);
 			} else {
-				// bare letter: look ahead for a value token
-				const next = tokens[i + 1];
-				const hasValue =
-					next !== undefined &&
-					!CODE_TOKEN.test(next) &&
-					(VALUE_START.test(next) || next.startsWith("["));
-				params.push({ text: hasValue ? letter + next : letter });
-				i += hasValue ? 2 : 1;
+				units.push({ text: upper(c) });
+				rest = rest.slice(1);
 			}
 			continue;
 		}
-		// anything else (numbers, #vars, =, brackets, checksum...)
-		params.push({ text: tok, hardSpace: tok.startsWith("*") });
-		i++;
+		if (c === '"') {
+			const qm = QUOTED.exec(rest);
+			if (qm) {
+				units.push({ text: qm[0] });
+				rest = rest.slice(qm[0].length);
+				continue;
+			}
+		}
+		const om = OTHER_WORD.exec(rest)!;
+		units.push({ text: om[0] });
+		rest = rest.slice(om[0].length);
 	}
 
 	// Assemble: head tokens space-separated; params joined by parameterSpacing;
-	// spaceAfterCode controls the gap between the code word and first parameter;
-	// code words and checksums always keep a preceding space.
+	// spaceAfterCode controls the gap between the code word and first parameter.
 	const sep = opts.parameterSpacing === "spaced" ? " " : "";
 	const headStr = head.join(" ");
 	let result = headStr;
 	let firstParam = true;
-	for (const { text: unit, hardSpace } of params) {
+	for (const { text: unit, hardSpace } of units) {
 		if (result === "") {
 			result = unit;
 			firstParam = false;
@@ -232,7 +269,8 @@ export function formatGcode(text: string, opts: FormatOptions): string {
 			result[i] = ""; // placeholder, filled by flush
 		} else {
 			flush();
-			result[i] = [f.code, f.comment].filter(Boolean).join(f.code && f.comment ? " " : "");
+			// ';' hugs the last parameter: "X10; comment" not "X10 ; comment"
+			result[i] = [f.code, f.comment].filter(Boolean).join("");
 		}
 	}
 	flush();

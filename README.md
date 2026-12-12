@@ -40,8 +40,9 @@ your `#variables`.
 - 🔣 **Variable autocomplete** — typing `#` (or `#5` to narrow it down) suggests all
   variables assigned earlier in the file, including inside parameter lists like `X#`.
 - 🧹 **Formatter** — `G-Code Companion: Format Document` (or _Format on Save_):
-  normalizes spacing, uppercases codes, trims trailing whitespace and aligns `;`
-  comments into a column.
+  normalizes spacing in both directions (fused `X10Y20` ↔ spaced `X10 Y20`),
+  uppercases codes, trims trailing whitespace, hugs `;` comments to the last
+  parameter and aligns them into a column.
 - 🤫 **Quiet-editor command** — one click disables VS Code's color picker and
   word-based suggestions for G-code files (see below).
 
