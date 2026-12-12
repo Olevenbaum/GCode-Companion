@@ -98,5 +98,5 @@ async function openDictionaryFile(file: string, defaultContent: string): Promise
 
 function revealFolder(dir: string): void {
 	fs.mkdirSync(dir, { recursive: true });
-	void vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(dir));
+	void vscode.env.openExternal(vscode.Uri.file(dir));
 }

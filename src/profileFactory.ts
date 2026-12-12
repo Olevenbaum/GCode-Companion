@@ -97,7 +97,7 @@ async function scaffold(
 		"Edit codes.json",
 		"Submit as pull request",
 	);
-	void vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(dir));
+	void vscode.env.openExternal(vscode.Uri.file(dir));
 	if (choice === "Submit as pull request") {
 		await submitProfileAsPR(submit);
 	} else if (choice === "Edit codes.json") {
