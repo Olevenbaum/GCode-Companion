@@ -90,15 +90,24 @@ jobs:
       - name: Publish extension
         run: npx @vscode/vsce publish --oidc
 
-  # Open VSX (VSCodium, Cursor, Windsurf, Gitpod). Disabled until the
-  # namespace is verified: set repository variable OVSX_PUBLISH=true and
-  # secret OVSX_PAT (token from open-vsx.org → Settings → Access Tokens).
+  # Open VSX (VSCodium, Cursor, Windsurf, Gitpod). Gated on unit+integration
+  # tests and opt-in via repository variable OVSX_PUBLISH=true.
+  #
+  # Auth: while secret OVSX_PAT exists it is used (required for the FIRST
+  # publish — Open VSX trusted publishing needs >=1 active version already).
+  # Once the namespace is verified, the workflow is registered under
+  # open-vsx.org → Settings → Trusted Publishers, and the PAT secret is
+  # deleted, publishing falls back to OIDC trusted publishing automatically.
   # The job is independent — a failure here never blocks the Marketplace
   # publish above.
   open-vsx:
     runs-on: ubuntu-latest
     needs: [unit, integration]
     if: ${{ vars.OVSX_PUBLISH == 'true' }}
+
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: Checkout
@@ -120,6 +129,13 @@ jobs:
 
       - name: Publish to Open VSX
         # Pinned: 1.5.0 is <7 days old; bump once it has soaked.
-        run: npx ovsx@1.4.0 publish
+        # PAT takes precedence when present; otherwise OIDC trusted
+        # publishing is used (requires id-token: write above).
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -n "$OVSX_PAT" ]; then
+            npx ovsx@1.4.0 publish --pat "$OVSX_PAT"
+          else
+            npx ovsx@1.4.0 publish --trusted-publishing
+          fi
