@@ -9,7 +9,12 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # Repo uses SHA-256 object format, which actions/checkout cannot fetch
+      # (see publish.yml) — download the source tarball instead.
+      - name: Checkout
+        run: |
+          curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
+            | tar -xz --strip-components=1
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -23,7 +28,11 @@ jobs:
     runs-on: windows-latest
     needs: unit
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        shell: bash
+        run: |
+          curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
+            | tar -xz --strip-components=1
       - uses: actions/setup-node@v4
         with:
           node-version: 20
