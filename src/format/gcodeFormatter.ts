@@ -58,7 +58,7 @@ const PARAM_WITH_VALUE =
 	/^([A-Za-z])[ \t]*([-+]?(?:#\d*(?:\.\d+)?|\[[^\]]*\]|(?:\d+\.?\d*|\.\d+)))/;
 const CHECKSUM = /^\*\d*/;
 const QUOTED = /^"[^"]*"/;
-const OTHER_WORD = /^\S+/;
+const OTHER_WORD = /[^\s=]+/;
 const CODE_WORD_VALUE = /^[-+]?\d+(?:\.\d+)?$/;
 
 interface Unit {
@@ -144,9 +144,24 @@ function formatCodePart(raw: string, opts: FormatOptions): string {
 				continue;
 			}
 		}
+		if (c === "=") {
+			units.push({ text: "=" });
+			rest = rest.slice(1);
+			continue;
+		}
 		const om = OTHER_WORD.exec(rest)!;
 		units.push({ text: om[0] });
 		rest = rest.slice(om[0].length);
+	}
+
+	// Variable assignments always keep whitespace around '=': "#500 = 1"
+	for (let i = 1; i < units.length; i++) {
+		if (units[i].text === "=" && /^#\d/.test(units[i - 1].text)) {
+			units[i].hardSpace = true;
+			if (i + 1 < units.length) {
+				units[i + 1].hardSpace = true;
+			}
+		}
 	}
 
 	// Assemble: head tokens space-separated; params joined by parameterSpacing;
