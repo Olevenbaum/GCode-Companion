@@ -1,6 +1,6 @@
 # ⛭ G-Code Companion
 
-[![Version](https://img.shields.io/visual-studio-marketplace/v/Olevenbaum.gcode-companion?label=VS%20Code%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=Olevenbaum.gcode-companion)
+[![Version](https://img.shields.io/github/v/release/Olevenbaum/GCode-Companion?label=Version)](https://marketplace.visualstudio.com/items?itemName=Olevenbaum.gcode-companion)
 [![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
 
 Language support for **G-code** (CNC milling, turning and 3D printing): theme-independent
