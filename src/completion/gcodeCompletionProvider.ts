@@ -1,8 +1,9 @@
 import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { CodeEntry, CodeVariant } from "../dictionary/types";
+import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
 
-export const TRIGGER_CHARACTERS = ["G", "M", "T", "g", "m", "t", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+export const TRIGGER_CHARACTERS = ["G", "M", "T", "g", "m", "t", "#", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 /**
  * A G/M/T code followed by whitespace and optional parameter assignments,
@@ -15,6 +16,10 @@ const PARAM_CONTEXT = new RegExp(
 );
 const PARAM_TOKEN = new RegExp(`([A-FH-LN-SU-Z])[ \\t]*[-+]?${PARAM_VALUE}`, "g");
 
+/** A "#" followed by optional digits/dot at the end of the typed prefix. */
+const VARIABLE_TAIL = /#([\d.]*)$/;
+const VARIABLE_ASSIGN = /#(\d+(?:\.\d+)?)\s*=/g;
+
 export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 	constructor(private readonly dictionary: DictionaryService) {}
 
@@ -25,6 +30,18 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		context: vscode.CompletionContext,
 	): vscode.ProviderResult<vscode.CompletionItem[]> {
 		const linePrefix = document.lineAt(position.line).text.slice(0, position.character);
+
+		// Variable context: cursor sits right after "#" or "#123" — suggest
+		// variables assigned earlier in this file (also inside parameter lists)
+		const inComment =
+			linePrefix.includes(";") ||
+			linePrefix.split("(").length > linePrefix.split(")").length;
+		if (!inComment) {
+			const varMatch = VARIABLE_TAIL.exec(linePrefix);
+			if (varMatch) {
+				return this.variableCompletions(document, position, varMatch[1]);
+			}
+		}
 
 		// Parameter context: cursor sits after "G68.2 ..." on the same line
 		const paramItems = this.parameterCompletions(linePrefix);
@@ -52,6 +69,52 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			if (entry.code.startsWith(prefix)) {
 				items.push(this.toCompletionItem(entry, padWidth));
 			}
+		}
+		return items;
+	}
+
+	/**
+	 * Suggests #-variables assigned anywhere above the cursor in this file.
+	 * Comments and strings are masked first so "#N =" inside them is ignored.
+	 */
+	private variableCompletions(
+		document: vscode.TextDocument,
+		position: vscode.Position,
+		typed: string,
+	): vscode.CompletionItem[] {
+		const upto = document.getText(
+			new vscode.Range(new vscode.Position(0, 0), position),
+		);
+		const masked = maskCommentsAndStrings(upto);
+		const assigned = new Map<string, string>(); // "500" -> "100" (expr)
+		VARIABLE_ASSIGN.lastIndex = 0;
+		let m: RegExpExecArray | null;
+		while ((m = VARIABLE_ASSIGN.exec(masked)) !== null) {
+			const rest = masked.slice(m.index + m[0].length);
+			const nl = rest.indexOf("\n");
+			const expr = (nl < 0 ? rest : rest.slice(0, nl)).trim();
+			assigned.set(m[1], expr);
+		}
+
+		// Replace "#<typed>" so accepting a suggestion yields "#500", not "##500"
+		const range = new vscode.Range(
+			position.translate(0, -(typed.length + 1)),
+			position,
+		);
+		const items: vscode.CompletionItem[] = [];
+		for (const [num, expr] of assigned) {
+			if (typed && !num.startsWith(typed)) {
+				continue;
+			}
+			const item = new vscode.CompletionItem(`#${num}`, vscode.CompletionItemKind.Variable);
+			item.detail = expr ? `= ${expr}` : "variable";
+			item.documentation = new vscode.MarkdownString(
+				`**#${num}** — assigned \`${expr || "?"}\` earlier in this file`,
+			);
+			item.insertText = `#${num}`;
+			item.range = range;
+			item.sortText = `v-${num.padStart(12, "0")}`;
+			items.push(item);
 		}
 		return items;
 	}

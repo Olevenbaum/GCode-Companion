@@ -3,6 +3,64 @@ import * as vscode from "vscode";
 const VARIABLE = /#(\d+(?:\.\d+)?)/g;
 
 /**
+ * Returns the text with comment and string contents replaced by spaces
+ * (newlines preserved) so regex offsets still map to document positions.
+ */
+export function maskCommentsAndStrings(text: string): string {
+	const chars = text.split("");
+	let i = 0;
+	let parenDepth = 0;
+	let inString = false;
+	while (i < chars.length) {
+		const c = chars[i];
+		const next = chars[i + 1];
+		if (inString) {
+			if (c === '"') {
+				inString = false;
+			} else if (c !== "\n") {
+				chars[i] = " ";
+			}
+			i++;
+			continue;
+		}
+		if (parenDepth > 0) {
+			if (c === "(") {
+				parenDepth++;
+			} else if (c === ")") {
+				parenDepth--;
+			}
+			if (c !== "\n") {
+				chars[i] = " ";
+			}
+			i++;
+			continue;
+		}
+		if (c === ";") {
+			// line comment: blank until newline
+			while (i < chars.length && chars[i] !== "\n") {
+				chars[i] = " ";
+				i++;
+			}
+			continue;
+		}
+		if (c === "(") {
+			parenDepth = 1;
+			chars[i] = " ";
+			i++;
+			continue;
+		}
+		if (c === '"') {
+			inString = true;
+			chars[i] = " ";
+			i++;
+			continue;
+		}
+		i++;
+	}
+	return chars.join("");
+}
+
+/**
  Marks #-variables that are used before they are assigned in the same file.
  Comments (...) and ; comments as well as "strings" are masked out first so
  tokens inside them are ignored.
@@ -54,7 +112,7 @@ export class GcodeDiagnostics implements vscode.Disposable {
 			return;
 		}
 
-		const masked = this.maskCommentsAndStrings(doc.getText());
+		const masked = maskCommentsAndStrings(doc.getText());
 		const diagnostics: vscode.Diagnostic[] = [];
 
 		// First pass: positions of all declarations (#N = ...)
@@ -92,63 +150,5 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		}
 
 		this.collection.set(doc.uri, diagnostics);
-	}
-
-	/**
-	 * Returns the text with comment and string contents replaced by spaces
-	 * (newlines preserved) so regex offsets still map to document positions.
-	 */
-	private maskCommentsAndStrings(text: string): string {
-		const chars = text.split("");
-		let i = 0;
-		let parenDepth = 0;
-		let inString = false;
-		while (i < chars.length) {
-			const c = chars[i];
-			const next = chars[i + 1];
-			if (inString) {
-				if (c === '"') {
-					inString = false;
-				} else if (c !== "\n") {
-					chars[i] = " ";
-				}
-				i++;
-				continue;
-			}
-			if (parenDepth > 0) {
-				if (c === "(") {
-					parenDepth++;
-				} else if (c === ")") {
-					parenDepth--;
-				}
-				if (c !== "\n") {
-					chars[i] = " ";
-				}
-				i++;
-				continue;
-			}
-			if (c === ";") {
-				// line comment: blank until newline
-				while (i < chars.length && chars[i] !== "\n") {
-					chars[i] = " ";
-					i++;
-				}
-				continue;
-			}
-			if (c === "(") {
-				parenDepth = 1;
-				chars[i] = " ";
-				i++;
-				continue;
-			}
-			if (c === '"') {
-				inString = true;
-				chars[i] = " ";
-				i++;
-				continue;
-			}
-			i++;
-		}
-		return chars.join("");
 	}
 }

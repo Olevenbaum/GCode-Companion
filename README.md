@@ -37,6 +37,8 @@ your `#variables`.
   same file get a warning squiggle (comments and strings are ignored).
 - 🔍 **Variable hover docs** — hover a `#`-variable to see its assignment and the
   description from a comment on or above the initialization line.
+- 🔣 **Variable autocomplete** — typing `#` (or `#5` to narrow it down) suggests all
+  variables assigned earlier in the file, including inside parameter lists like `X#`.
 - 🧹 **Formatter** — `G-Code Companion: Format Document` (or _Format on Save_):
   normalizes spacing, uppercases codes, trims trailing whitespace and aligns `;`
   comments into a column.
