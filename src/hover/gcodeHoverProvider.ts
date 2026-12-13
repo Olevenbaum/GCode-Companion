@@ -46,19 +46,21 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 		md.appendMarkdown(`**${entry.code}** — ${entry.description}\n\n`);
 
 		const selection = selectVariant(entry, params);
-		const variant = selection?.variant;
+		// Variant-specific docs only apply when a selector value actually
+		// matched on this line — otherwise show the full parameter set.
+		const variant = selection?.matched ? selection.variant : undefined;
 		// Variant docs layer over the entry's parameter docs
 		const paramDocs = variant?.parameterDocs
 			? { ...entry.parameters, ...variant.parameterDocs }
 			: entry.parameters;
 
-		if (variant) {
+		if (variant && selection) {
 			const sel = variant.selector ? ` — selected by \`${selectorLabel(variant.selector)}\`` : "";
-			const state = selection?.matched ? "" : " (default)";
-			md.appendMarkdown(`**Variant:** ${variant.label ?? `#${selection!.index + 1}`}${sel}${state}\n\n`);
+			md.appendMarkdown(`**Variant:** ${variant.label ?? `#${selection.index + 1}`}${sel}\n\n`);
 		}
 
-		// Parameter letters: the variant's own set when declared, else all documented
+		// Parameter letters: the variant's own set when one is active,
+		// else all documented parameters
 		const letters = variant?.parameters
 			? [...variant.parameters]
 			: Object.keys(paramDocs ?? {});
@@ -82,7 +84,7 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 			md.appendMarkdown("**Variants**\n\n");
 			for (const [i, v] of entry.variants.entries()) {
 				const marker = v.selector ? ` \`${selectorLabel(v.selector)}\`` : "";
-				const active = selection?.index === i ? " ← active" : "";
+				const active = selection?.matched && selection.index === i ? " ← active" : "";
 				md.appendMarkdown(`- ${v.label ?? `Variant ${i + 1}`}${marker}${active}\n`);
 			}
 			md.appendMarkdown("\n");

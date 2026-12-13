@@ -165,11 +165,11 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			}
 		}
 
-		// When variants declare selectors (e.g. P2 picks variant 2), narrow the
-		// parameter suggestions to the selected variant's letters.
+		// When a selector value was typed (e.g. P2), narrow the parameter
+		// suggestions to that variant's letters. Without a match, offer
+		// the full documented set — no variant is active yet.
 		const selection = selectVariant(entry, values);
-		const hasSelectors = selectorParams(entry).size > 0;
-		const variant = hasSelectors ? selection?.variant : undefined;
+		const variant = selection?.matched ? selection.variant : undefined;
 		const paramDocs = variant?.parameterDocs
 			? { ...entry.parameters, ...variant.parameterDocs }
 			: entry.parameters;
