@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import { normalizeCode, parseProfileRef } from "../../dictionary/dictionaryService";
 import { parseCodeSpec } from "../../dictionary/loader";
-import { parseParamValues, selectVariant, selectorLabel, selectorParams } from "../../dictionary/variantSelection";
+import { parseParamValues, selectVariant, selectorIssues, selectorLabel, selectorParams } from "../../dictionary/variantSelection";
 import { CodeEntry } from "../../dictionary/types";
 
 describe("normalizeCode", () => {
@@ -113,5 +113,23 @@ describe("variantSelection", () => {
 	it("collects selector params and labels", () => {
 		assert.deepStrictEqual([...selectorParams(entry)], ["P"]);
 		assert.strictEqual(selectorLabel({ param: "p", value: 2 }), "P2");
+	});
+
+	it("selectorIssues flags decimals, leading zeros and negatives", () => {
+		assert.strictEqual(selectorIssues("G1 P2 X5", entry).length, 0);
+		assert.strictEqual(selectorIssues("G1 P2.0", entry).length, 1);
+		assert.strictEqual(selectorIssues("G1 P02", entry).length, 1);
+		assert.strictEqual(selectorIssues("G1 P-1", entry).length, 1);
+		assert.strictEqual(selectorIssues("N10 G1 P2 ; comment", entry).length, 0);
+	});
+
+	it("selectorIssues skips variables and non-selector params", () => {
+		assert.strictEqual(selectorIssues("G1 P#2", entry).length, 0);
+		assert.strictEqual(selectorIssues("G1 P+2", entry).length, 0);
+		// X is not a selector param — decimals fine
+		assert.strictEqual(selectorIssues("G1 X2.5", entry).length, 0);
+		// entry without selectors -> nothing
+		const plain: CodeEntry = { ...entry, variants: [{ label: "v", parameters: "X" }] };
+		assert.strictEqual(selectorIssues("G1 P2.5", plain).length, 0);
 	});
 });

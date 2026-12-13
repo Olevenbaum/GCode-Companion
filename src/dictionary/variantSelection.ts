@@ -73,3 +73,57 @@ export function selectorParams(entry: CodeEntry): Set<string> {
 export function selectorLabel(selector: { param: string; value: string | number }): string {
     return `${selector.param.toUpperCase()}${selector.value}`;
 }
+
+export interface SelectorIssue {
+    /** offset of the parameter letter within the line */
+    start: number;
+    /** offset just past the value */
+    end: number;
+    param: string;
+    value: string;
+}
+
+const CODE_WORD = /[GMTgmt]\d*(?:\.\d+)?/;
+const PARAM_ASSIGN_INDEXED = /([A-Za-z])[ \t]*([-+]?(?:\d+\.?\d*|\.\d+)|#\d[\d.]*)/g;
+
+/**
+ * Finds selector parameters on a masked line whose values are not plain
+ * integers — decimals (P2.5), leading zeros (P02) and negatives make no
+ * sense for a mode selector. "#var" values are skipped (not statically
+ * checkable). Returns issues with line-relative offsets.
+ */
+export function selectorIssues(line: string, entry: CodeEntry): SelectorIssue[] {
+    const selParams = selectorParams(entry);
+    if (selParams.size === 0) {
+        return [];
+    }
+    const codeMatch = CODE_WORD.exec(line);
+    if (!codeMatch) {
+        return [];
+    }
+    const issues: SelectorIssue[] = [];
+    const tail = line.slice(codeMatch.index + codeMatch[0].length);
+    const base = codeMatch.index + codeMatch[0].length;
+    for (const m of tail.matchAll(PARAM_ASSIGN_INDEXED)) {
+        const letter = m[1].toUpperCase();
+        if (!selParams.has(letter)) {
+            continue;
+        }
+        const value = m[2];
+        if (value.startsWith("#") || value.startsWith("+")) {
+            continue; // variable or explicit plus: cannot validate statically
+        }
+        const bad =
+            !/^\d+$/.test(value) || // decimals, negatives
+            (value.length > 1 && value.startsWith("0")); // leading zeros
+        if (bad) {
+            issues.push({
+                start: base + (m.index ?? 0),
+                end: base + (m.index ?? 0) + m[0].length,
+                param: letter,
+                value,
+            });
+        }
+    }
+    return issues;
+}

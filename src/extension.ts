@@ -22,7 +22,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
 	const dictionaryView = new DictionaryView(dictionary);
 	const statusBar = new ProfileStatusBarItem(dictionary);
-	const diagnostics = new GcodeDiagnostics();
+	const diagnostics = new GcodeDiagnostics(dictionary);
 	context.subscriptions.push(statusBar, diagnostics);
 
 	// Language features

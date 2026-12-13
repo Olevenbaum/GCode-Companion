@@ -1,6 +1,9 @@
 import * as vscode from "vscode";
+import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
+import { selectorIssues } from "../dictionary/variantSelection";
 
 const VARIABLE = /#(\d+(?:\.\d+)?)/g;
+const CODE_WORD = /[GMTgmt]\d*(?:\.\d+)?/;
 
 /**
  * Returns the text with comment and string contents replaced by spaces
@@ -69,7 +72,7 @@ export class GcodeDiagnostics implements vscode.Disposable {
 	private readonly collection = vscode.languages.createDiagnosticCollection("gcode-companion");
 	private readonly disposables: vscode.Disposable[] = [];
 
-	constructor() {
+	constructor(private readonly dictionary: DictionaryService) {
 		const refresh = (doc: vscode.TextDocument) => {
 			if (doc.languageId === "gcode") {
 				this.update(doc);
@@ -83,6 +86,13 @@ export class GcodeDiagnostics implements vscode.Disposable {
 				}
 			}),
 			vscode.workspace.onDidCloseTextDocument((doc) => this.collection.delete(doc.uri)),
+			dictionary.onDidChange(() => {
+				for (const doc of vscode.workspace.textDocuments) {
+					if (doc.languageId === "gcode") {
+						this.update(doc);
+					}
+				}
+			}),
 			vscode.workspace.onDidChangeConfiguration((e) => {
 				if (
 					e.affectsConfiguration("gcode.warnUndeclaredVariables") ||
@@ -134,6 +144,7 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		}
 		if (warnSyntax) {
 			this.checkSyntax(masked, warn);
+			this.checkSelectors(masked, warn);
 		}
 		if (validateSums) {
 			this.checkChecksums(doc, masked, warn);
@@ -222,6 +233,35 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		const HASH = /#(?!\d)/g;
 		while ((m = HASH.exec(masked)) !== null) {
 			warn(m.index, m.index + 1, "'#' must be followed by a variable number (e.g. #500)");
+		}
+	}
+
+	/**
+	 * Warns when a variant-selector parameter (e.g. P2) carries a value that
+	 * can't select a variant: decimals, leading zeros or negatives. Only
+	 * applies to codes whose dictionary variants declare a selector, so
+	 * ordinary P parameters (dwell times etc.) are unaffected.
+	 */
+	private checkSelectors(
+		masked: string,
+		warn: (start: number, end: number, message: string) => void,
+	): void {
+		let pos = 0;
+		for (const line of masked.split("\n")) {
+			const codeMatch = CODE_WORD.exec(line);
+			if (codeMatch) {
+				const entry = this.dictionary.lookup(normalizeCode(codeMatch[0]));
+				if (entry) {
+					for (const issue of selectorIssues(line, entry)) {
+						warn(
+							pos + issue.start,
+							pos + issue.end,
+							`Selector parameter ${issue.param}${issue.value} for ${entry.code} must be a plain integer (e.g. ${issue.param}2)`,
+						);
+					}
+				}
+			}
+			pos += line.length + 1;
 		}
 	}
 

@@ -2,7 +2,11 @@ import * as assert from "assert";
 import { GcodeDiagnostics, maskCommentsAndStrings } from "../../diagnostics/gcodeDiagnostics";
 
 function collect(text: string): string[] {
-	const diag = new GcodeDiagnostics();
+	const stubDictionary = {
+		lookup: () => undefined,
+		onDidChange: () => ({ dispose() {} }),
+	};
+	const diag = new GcodeDiagnostics(stubDictionary as any);
 	const masked = maskCommentsAndStrings(text);
 	const messages: string[] = [];
 	const warn = (_s: number, _e: number, message: string) => messages.push(message);

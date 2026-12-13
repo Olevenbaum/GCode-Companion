@@ -40,7 +40,8 @@ your `#variables`.
   grouped by source, with parameter docs.
 - ⚠️ **Diagnostics** — warning squiggles for `#`-variables used before assignment,
   malformed syntax (bad `N` sequence numbers, `G`/`M`/`T` codes missing their
-  number, stray `#`), and per-line `*nn` checksum mismatches.
+  number, stray `#`, non-integer variant-selector values like `P02`), and
+  per-line `*nn` checksum mismatches.
 - 🔢 **Line numbering** — `G-Code Companion: Add Line Numbers` inserts `N` sequence
   numbers (every line or tool-changes only, custom start/increment);
   `Remove Line Numbers` strips them again.
@@ -273,7 +274,7 @@ G1 X10 Y20 F500
 | `gcode.userDictionaryPath`           | `~/.gcode/dictionary.json`                  | Personal dictionary file                                      |
 | `gcode.workspaceDictionaryPath`      | `<workspace>/.vscode/gcode-dictionary.json` | Per-project dictionary file                                   |
 | `gcode.warnUndeclaredVariables`      | `true`                                      | Warn on `#`-variables used before assignment                  |
-| `gcode.warnSyntaxErrors`             | `true`                                      | Warn on bad `N` numbers, missing code numbers, stray `#`      |
+| `gcode.warnSyntaxErrors`             | `true`                                      | Warn on bad `N` numbers, missing code numbers, stray `#`, bad selector values |
 | `gcode.validateChecksums`            | `true`                                      | Validate per-line `*nn` XOR checksums                          |
 | `gcode.lineNumbering.start`          | `10`                                        | Default first `N` number for Add Line Numbers                 |
 | `gcode.lineNumbering.increment`      | `10`                                        | Default `N` increment for Add Line Numbers                    |
