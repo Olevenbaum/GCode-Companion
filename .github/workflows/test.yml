@@ -9,6 +9,13 @@ on:
   release:
     types: [published]
 
+# A push to main and a release published for the same commit both trigger
+# this workflow on the same SHA — run only once (the release run wins,
+# which is the one the publish workflows wait for).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: true
+
 jobs:
   unit:
     runs-on: ubuntu-latest
