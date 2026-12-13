@@ -66,6 +66,12 @@ describe("parseCodeSpec", () => {
 		assert.deepStrictEqual(spec.variants?.[0].selector, { param: "P", value: 1 });
 		assert.strictEqual(spec.variants?.[1].parameterDocs?.Y, "Y pos (mode B)");
 	});
+
+	it("passes through the modal group", () => {
+		const spec = parseCodeSpec({ description: "Linear move", group: 1 });
+		assert.strictEqual(spec.group, 1);
+		assert.strictEqual(parseCodeSpec({ description: "No group" }).group, undefined);
+	});
 });
 
 describe("variantSelection", () => {

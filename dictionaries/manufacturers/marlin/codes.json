@@ -1,5 +1,8 @@
 {
-    "G28": "Home all axes (Marlin)",
+    "G28": {
+        "description": "Home all axes (Marlin)",
+        "group": 0
+    },
     "G29": "Auto bed leveling (Marlin)",
     "M82": "Set E axis to absolute mode",
     "M83": "Set E axis to relative mode",

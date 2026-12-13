@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { CodeEntry } from "../dictionary/types";
+import { MODAL_GROUPS } from "../dictionary/modalGroups";
 
 const SOURCE_LABELS: Record<CodeEntry["source"], string> = {
 	general: "General (bundled)",
@@ -31,6 +32,61 @@ const SOURCE_SHORT: Record<CodeEntry["source"], string> = {
 };
 
 const LETTER_ORDER = ["G", "M", "T"];
+
+type SortMode = "alpha" | "group";
+
+function byCode(a: CodeEntry, b: CodeEntry): number {
+	return a.code.localeCompare(b.code, undefined, { numeric: true });
+}
+
+/** Sort by modal group (undefined last), then alphabetically within a group. */
+function byGroupThenCode(a: CodeEntry, b: CodeEntry): number {
+	const ga = a.group ?? 999;
+	const gb = b.group ?? 999;
+	return ga - gb || byCode(a, b);
+}
+
+function groupHeading(group: number): string {
+	const name = MODAL_GROUPS[group];
+	return `Group ${String(group).padStart(2, "0")}${name ? ` — ${name}` : ""}`;
+}
+
+/**
+ * Renders a table of entries. In "group" mode, entries are sorted by modal
+ * group and each group gets an h5 header; entries without a group trail
+ * at the end without a header.
+ */
+function entriesTable(items: CodeEntry[], sort: SortMode, row: (e: CodeEntry) => string): string {
+	const sorted = [...items].sort(sort === "group" ? byGroupThenCode : byCode);
+	if (sort !== "group") {
+		return "<table>" + sorted.map(row).join("") + "</table>";
+	}
+	let out = "";
+	let current: number | undefined;
+	let inTable = false;
+	const close = () => {
+		if (inTable) {
+			out += "</table>";
+			inTable = false;
+		}
+	};
+	for (const e of sorted) {
+		if (e.group !== current) {
+			close();
+			current = e.group;
+			if (current !== undefined) {
+				out += `<h5>${escapeHtml(groupHeading(current))}</h5>`;
+			}
+		}
+		if (!inTable) {
+			out += "<table>";
+			inTable = true;
+		}
+		out += row(e);
+	}
+	close();
+	return out;
+}
 
 function letterOf(code: string): string {
 	return code.charAt(0).toUpperCase();
@@ -104,8 +160,13 @@ export class DictionaryView {
 		const scope = vscode.workspace
 			.getConfiguration("gcode")
 			.get<"all" | "effective">("dictionaryView.scope", "all");
+		const sort = vscode.workspace
+			.getConfiguration("gcode")
+			.get<SortMode>("dictionaryView.sort", "alpha");
 		const body =
-			scope === "effective" ? this.renderEffective(entries) : this.renderBySource(entries);
+			scope === "effective"
+				? this.renderEffective(entries, sort)
+				: this.renderBySource(entries, sort);
 		const shown = scope === "effective" ? new Set(entries.map((e) => e.code)).size : entries.length;
 
 		const globalPath = escapeHtml(this.service.globalDictionaryPath());
@@ -124,6 +185,14 @@ export class DictionaryView {
     h2 { font-size: 15px; margin-top: 24px; border-bottom: 1px solid var(--vscode-panel-border); padding-bottom: 4px; }
     h3 { font-size: 13px; font-weight: 600; margin: 12px 0 4px; color: var(--vscode-descriptionForeground); }
     h4 { font-size: 12px; font-weight: 600; margin: 10px 0 2px; color: var(--vscode-descriptionForeground); text-transform: uppercase; letter-spacing: .04em; }
+    h5 { font-size: 12px; font-weight: 600; margin: 8px 0 2px; color: var(--vscode-foreground); }
+    details { margin: 4px 0; }
+    details > summary { cursor: pointer; list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    details > summary::before { content: "\\25B8"; display: inline-block; width: 14px; color: var(--vscode-descriptionForeground); transition: transform .1s; }
+    details[open] > summary::before { transform: rotate(90deg); }
+    details > summary h2, details > summary h3, details > summary h4 { display: inline; margin: 0; }
+    details > summary .count { font-weight: 400; opacity: .7; }
     .count { font-weight: 400; opacity: .7; }
     .src { font-size: 10px; opacity: .55; border: 1px solid var(--vscode-panel-border); border-radius: 3px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
     table { border-collapse: collapse; width: 100%; }
@@ -151,7 +220,7 @@ ${body}
 	}
 
 	/** Current behavior: every layer grouped by source and origin. */
-	private renderBySource(entries: CodeEntry[]): string {
+	private renderBySource(entries: CodeEntry[], sort: SortMode): string {
 		const bySource = new Map<CodeEntry["source"], CodeEntry[]>();
 		for (const e of entries) {
 			const list = bySource.get(e.source) ?? [];
@@ -172,11 +241,13 @@ ${body}
 				l.push(e);
 				origins.set(e.origin, l);
 			}
-			body += `<h2>${escapeHtml(SOURCE_LABELS[source])}</h2>`;
+			body += `<details open><summary><h2>${escapeHtml(SOURCE_LABELS[source])}</h2></summary>`;
 			for (const [origin, items] of origins) {
-				body += `<h3>${escapeHtml(origin)} <span class="count">${items.length}</span></h3>`;
-				body += this.renderLetterGroups(items);
+				body += `<details open><summary><h3>${escapeHtml(origin)} <span class="count">${items.length}</span></h3></summary>`;
+				body += this.renderLetterGroups(items, sort);
+				body += "</details>";
 			}
+			body += "</details>";
 		}
 		return body || "<p>No dictionary entries found.</p>";
 	}
@@ -185,35 +256,29 @@ ${body}
 	 * "Effective" view: each code once, resolved exactly like lookup() —
 	 * the highest-precedence layer wins — in one flat list per letter.
 	 */
-	private renderEffective(entries: CodeEntry[]): string {
+	private renderEffective(entries: CodeEntry[], sort: SortMode): string {
 		const byCode = new Map<string, CodeEntry>();
 		for (const e of entries) {
 			byCode.set(e.code, e); // entries are in merge order; later wins
 		}
-		const resolved = [...byCode.values()].sort((a, b) =>
-			a.code.localeCompare(b.code, undefined, { numeric: true }),
-		);
-		let body = `<h2>Effective codes <span class="count">${resolved.length}</span></h2>`;
+		const resolved = [...byCode.values()];
+		let body = `<details open><summary><h2>Effective codes <span class="count">${resolved.length}</span></h2></summary>`;
 		for (const [letter, items] of groupByLetter(resolved)) {
-			body += `<h3>${escapeHtml(letter)} codes <span class="count">${items.length}</span></h3>`;
-			body += "<table>";
-			for (const e of items) {
-				body += this.row(e, true);
-			}
-			body += "</table>";
+			body += `<details open><summary><h3>${escapeHtml(letter)} codes <span class="count">${items.length}</span></h3></summary>`;
+			body += entriesTable(items, sort, (e) => this.row(e, true));
+			body += "</details>";
 		}
+		body += "</details>";
 		return body;
 	}
 
 	/** Renders entries grouped into G/M/T letter sections. */
-	private renderLetterGroups(entries: CodeEntry[]): string {
+	private renderLetterGroups(entries: CodeEntry[], sort: SortMode): string {
 		let out = "";
 		for (const [letter, items] of groupByLetter(entries)) {
-			out += `<h4>${escapeHtml(letter)} codes</h4><table>`;
-			for (const e of [...items].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))) {
-				out += this.row(e);
-			}
-			out += "</table>";
+			out += `<details open><summary><h4>${escapeHtml(letter)} codes</h4></summary>`;
+			out += entriesTable(items, sort, (e) => this.row(e));
+			out += "</details>";
 		}
 		return out;
 	}

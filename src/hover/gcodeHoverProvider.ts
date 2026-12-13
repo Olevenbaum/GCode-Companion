@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { CodeEntry, CodeVariant } from "../dictionary/types";
 import { parseParamValues, selectVariant, selectorLabel, selectorParams } from "../dictionary/variantSelection";
+import { modalGroupLabel } from "../dictionary/modalGroups";
 
 const CODE_AT = /[GMTgmt]\d*(\.\d+)?/g;
 
@@ -78,6 +79,10 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 				md.appendMarkdown(`- **${letter}** — ${paramDocs![letter]}\n`);
 			}
 			md.appendMarkdown("\n");
+		}
+
+		if (entry.group !== undefined) {
+			md.appendMarkdown(`**Modal group:** ${modalGroupLabel(entry.group)}\n\n`);
 		}
 
 		if (entry.variants?.length) {

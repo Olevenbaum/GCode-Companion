@@ -1,6 +1,7 @@
 {
     "G5": {
         "description": "Cubic B-spline in XY plane (LinuxCNC)",
+        "group": 1,
         "parameters": {
             "X": "Destination X",
             "Y": "Destination Y",
@@ -10,12 +11,25 @@
             "Q": "Offset to second control point Y"
         }
     },
-    "G5.1": "Quadratic B-spline (LinuxCNC)",
-    "G5.2": "NURBS: add control point (LinuxCNC)",
-    "G5.3": "NURBS: end curve definition (LinuxCNC)",
-    "G6.1": "Spline interpolation (LinuxCNC, requires option)",
+    "G5.1": {
+        "description": "Quadratic B-spline (LinuxCNC)",
+        "group": 1
+    },
+    "G5.2": {
+        "description": "NURBS: add control point (LinuxCNC)",
+        "group": 1
+    },
+    "G5.3": {
+        "description": "NURBS: end curve definition (LinuxCNC)",
+        "group": 1
+    },
+    "G6.1": {
+        "description": "Spline interpolation (LinuxCNC, requires option)",
+        "group": 1
+    },
     "G6.2": {
         "description": "NURBS interpolation (LinuxCNC, requires option)",
+        "group": 1,
         "parameters": {
             "P": "Curve degree (default 4)",
             "K": "Knot vector",
@@ -26,10 +40,17 @@
             "F": "Feed rate"
         }
     },
-    "G7": "Lathe mode: X values are diameters",
-    "G8": "Lathe mode: X values are radii",
+    "G7": {
+        "description": "Lathe mode: X values are diameters",
+        "group": 7
+    },
+    "G8": {
+        "description": "Lathe mode: X values are radii",
+        "group": 7
+    },
     "G28": {
         "description": "Return to machine reference position (LinuxCNC)",
+        "group": 0,
         "parameters": {
             "X": "Intermediate X point (required for safe homing)",
             "Y": "Intermediate Y point",
@@ -39,9 +60,13 @@
             "C": "Intermediate C point (if equipped)"
         }
     },
-    "G28.1": "Set current position as G28 reference position",
+    "G28.1": {
+        "description": "Set current position as G28 reference position",
+        "group": 0
+    },
     "G30": {
         "description": "Return to secondary reference position (LinuxCNC)",
+        "group": 0,
         "parameters": {
             "X": "Intermediate X point",
             "Y": "Intermediate Y point",
@@ -49,9 +74,13 @@
             "P": "Reference point number (P1-P4)"
         }
     },
-    "G30.1": "Set current position as G30 reference position",
+    "G30.1": {
+        "description": "Set current position as G30 reference position",
+        "group": 0
+    },
     "G33": {
         "description": "Spindle-synchronized threading (LinuxCNC)",
+        "group": 0,
         "parameters": {
             "X": "End position X",
             "Y": "End position Y",
@@ -76,6 +105,7 @@
     },
     "G38.2": {
         "description": "Probe toward target; stop on contact, alarm on miss (LinuxCNC)",
+        "group": 0,
         "parameters": {
             "X": "Probe target X",
             "Y": "Probe target Y",
@@ -88,6 +118,7 @@
     },
     "G38.3": {
         "description": "Probe toward target; stop on contact, no alarm on miss (LinuxCNC)",
+        "group": 0,
         "parameters": {
             "X": "Probe target X",
             "Y": "Probe target Y",
@@ -97,6 +128,7 @@
     },
     "G38.4": {
         "description": "Probe away from target; stop on contact break, alarm on no break (LinuxCNC)",
+        "group": 0,
         "parameters": {
             "X": "Probe target X",
             "Y": "Probe target Y",
@@ -106,6 +138,7 @@
     },
     "G38.5": {
         "description": "Probe away from target; stop on contact break, no alarm on miss (LinuxCNC)",
+        "group": 0,
         "parameters": {
             "X": "Probe target X",
             "Y": "Probe target Y",
@@ -115,6 +148,7 @@
     },
     "G43.1": {
         "description": "Dynamic tool length offset (LinuxCNC)",
+        "group": 8,
         "parameters": {
             "I": "X axis offset (lathe)",
             "J": "Y axis offset (lathe)",
@@ -129,6 +163,7 @@
     },
     "G53": {
         "description": "Move in machine coordinates (LinuxCNC)",
+        "group": 0,
         "parameters": {
             "X": "Machine-coordinate X",
             "Y": "Machine-coordinate Y",
@@ -138,9 +173,13 @@
             "C": "Machine-coordinate C (if equipped)"
         }
     },
-    "G70": "Lathe finishing cycle (finish profile defined by P/Q blocks)",
+    "G70": {
+        "description": "Lathe finishing cycle (finish profile defined by P/Q blocks)",
+        "group": 0
+    },
     "G71": {
         "description": "Lathe roughing cycle OD/ID (LinuxCNC)",
+        "group": 0,
         "parameters": {
             "U": "Depth of cut per pass",
             "R": "Retract after each pass",
@@ -151,9 +190,13 @@
             "T": "Tool number"
         }
     },
-    "G72": "Lathe face roughing cycle (LinuxCNC)",
+    "G72": {
+        "description": "Lathe face roughing cycle (LinuxCNC)",
+        "group": 0
+    },
     "G76": {
         "description": "Fine boring / threading cycle (LinuxCNC)",
+        "group": 10,
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
@@ -167,10 +210,17 @@
             "E": "Additional parameter (LinuxCNC)"
         }
     },
-    "G90.1": "Absolute arc center mode (IJK are absolute; LinuxCNC)",
-    "G91.1": "Incremental arc center mode (IJK are offsets; LinuxCNC)",
+    "G90.1": {
+        "description": "Absolute arc center mode (IJK are absolute; LinuxCNC)",
+        "group": 3
+    },
+    "G91.1": {
+        "description": "Incremental arc center mode (IJK are offsets; LinuxCNC)",
+        "group": 3
+    },
     "G92": {
         "description": "Set current position / temporary work offset (LinuxCNC)",
+        "group": 12,
         "parameters": {
             "X": "X coordinate to assign",
             "Y": "Y coordinate to assign",
@@ -180,11 +230,21 @@
             "C": "C coordinate to assign (if equipped)"
         }
     },
-    "G92.1": "Cancel G92 offset",
-    "G92.2": "Suspend G92 offset",
-    "G92.3": "Restore suspended G92 offset",
+    "G92.1": {
+        "description": "Cancel G92 offset",
+        "group": 12
+    },
+    "G92.2": {
+        "description": "Suspend G92 offset",
+        "group": 12
+    },
+    "G92.3": {
+        "description": "Restore suspended G92 offset",
+        "group": 12
+    },
     "G4": {
         "description": "Dwell (LinuxCNC: P is always seconds)",
+        "group": 0,
         "parameters": {
             "P": "Dwell time in seconds",
             "X": "Dwell time in seconds (alternative to P)",

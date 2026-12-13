@@ -276,6 +276,19 @@
 					"default": "all",
 					"description": "What the Dictionary view shows: 'all' lists every dictionary layer separately; 'effective' resolves each code like hover/lookup does, showing only the winning definition."
 				},
+				"gcode.dictionaryView.sort": {
+					"type": "string",
+					"enum": [
+						"alpha",
+						"group"
+					],
+					"enumDescriptions": [
+						"Sort codes alphabetically within each section",
+						"Group G-codes by modal group (motion, plane selection, canned cycles, ...)"
+					],
+					"default": "alpha",
+					"description": "How codes are ordered inside each Dictionary view section. 'group' sorts by modal group number and adds group headers; codes without group info trail at the end."
+				},
 				"gcode.lineNumbering.start": {
 					"type": "number",
 					"default": 10,

@@ -5,6 +5,7 @@
     "T3": "Select toolhead 3 / extruder 3",
     "G28": {
         "description": "Home axes (Snapmaker U1; Z may take inductive probe parameters)",
+        "group": 0,
         "parameters": {
             "X": "Home X axis only",
             "Y": "Home Y axis only",
@@ -16,6 +17,7 @@
     },
     "G4": {
         "description": "Dwell (Snapmaker U1; P is milliseconds)",
+        "group": 0,
         "parameters": {
             "P": "Dwell time in milliseconds"
         }

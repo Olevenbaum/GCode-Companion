@@ -79,4 +79,6 @@ export interface CodeEntry {
     parameters?: Record<string, string>;
     /** alternative usages of the code with their own parameter sets */
     variants?: CodeVariant[];
+    /** modal group number (see MODAL_GROUPS), e.g. 1 = motion */
+    group?: number;
 }

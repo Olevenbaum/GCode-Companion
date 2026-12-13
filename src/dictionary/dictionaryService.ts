@@ -606,6 +606,7 @@ export class DictionaryService implements vscode.Disposable {
 						origin,
 						parameters: spec.parameters,
 						variants: spec.variants,
+						group: spec.group,
 					});
 				}
 			}

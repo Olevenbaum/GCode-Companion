@@ -8,6 +8,8 @@ export interface CodeSpec {
     /** parameter letter -> documentation */
     parameters?: Record<string, string>;
     variants?: (string | CodeVariant)[];
+    /** modal group number, e.g. 1 = motion */
+    group?: number;
 }
 
 /** Raw code -> spec map as found in dictionary JSON files. */
@@ -18,6 +20,7 @@ export interface ParsedCode {
     description: string;
     parameters?: Record<string, string>;
     variants?: CodeVariant[];
+    group?: number;
 }
 
 /** Parses a raw dictionary value into description + parameter docs + variants. */
@@ -41,6 +44,7 @@ export function parseCodeSpec(value: string | CodeSpec | undefined): ParsedCode 
         description: value.description ?? '',
         parameters: value.parameters,
         variants: variants?.length ? variants : undefined,
+        ...(typeof value.group === 'number' ? { group: value.group } : {}),
     };
 }
 

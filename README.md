@@ -37,9 +37,10 @@ your `#variables`.
 - 🖱️ **Machine profile picker** in the status bar (`Companion: …`). General codes only,
   a manufacturer/family, or a specific machine — per workspace, per file, or globally.
 - 🗂️ **Dictionary browser** — `G-Code Companion: Show Dictionary` lists every code,
-  grouped by source _and_ split into G/M/T sections. `gcode.dictionaryView.scope`
+  grouped by source _and_ split into collapsible G/M/T sections. `gcode.dictionaryView.scope`
   switches between all layers and the "effective" view (each code once, resolved
-  like hover/lookup does).
+  like hover/lookup does); `gcode.dictionaryView.sort` orders codes alphabetically
+  or by modal group.
 - ⚠️ **Diagnostics** — warning squiggles for `#`-variables used before assignment,
   malformed syntax (bad `N` sequence numbers, `G`/`M`/`T` codes missing their
   number, stray `#`, non-integer variant-selector values like `P02`),
@@ -181,6 +182,26 @@ the first variant is shown:
 - `parameterDocs`: optional per-variant parameter documentation, merged over the
   entry's `parameters` for that variant only.
 
+#### Modal groups
+
+G-codes can declare their **modal group** — the group of settings the code
+belongs to (motion, plane selection, units, canned cycles, ...). It is shown on
+hover and powers the dictionary view's `"group"` sort:
+
+```json
+"G1": {
+	"description": "Linear interpolation (cutting move at feed rate)",
+	"group": 1,
+	"parameters": { "X": "Target X position", "F": "Feed rate" }
+}
+```
+
+`group` is the modal group number: `0` = non-modal, `1` = motion, `2` = plane
+selection, `3` = distance mode, `4` = cutter compensation, `5` = feed rate mode,
+`6` = units, `8` = tool length offset, `9` = canned cycle return, `10` = canned
+cycle, `12` = coordinate system, `13` = path control, `14` = spindle speed,
+`16` = coordinate rotation. M-codes have no modal groups.
+
 Commands `G-Code Companion: Open User Dictionary File` and `G-Code Companion: Open Workspace Dictionary File`
 create and open these files for you. Files are watched — edits apply immediately
 (or run `G-Code Companion: Reload Dictionaries`).
@@ -281,6 +302,7 @@ G1 X10 Y20 F500
 | `gcode.warnUnknownParameters`        | `true`                                      | Warn on undocumented parameter letters / unmatched selector values |
 | `gcode.validateChecksums`            | `true`                                      | Validate per-line `*nn` XOR checksums                          |
 | `gcode.dictionaryView.scope`         | `"all"`                                      | Dictionary view: all layers or effective codes only            |
+| `gcode.dictionaryView.sort`          | `"alpha"`                                    | Dictionary view ordering: alphabetical or by modal group        |
 | `gcode.lineNumbering.start`          | `10`                                        | Default first `N` number for Add Line Numbers                 |
 | `gcode.lineNumbering.increment`      | `10`                                        | Default `N` increment for Add Line Numbers                    |
 | `gcode.format.parameterSpacing`      | `"spaced"`                                  | `"spaced"` → `X10 Y20`, `"compact"` → `X10Y20`               |

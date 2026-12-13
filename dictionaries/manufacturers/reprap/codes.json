@@ -1,6 +1,7 @@
 {
     "G28": {
         "description": "Home axes (RepRapFirmware)",
+        "group": 0,
         "parameters": {
             "X": "Home X axis only",
             "Y": "Home Y axis only",
