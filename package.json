@@ -258,6 +258,16 @@
 					"default": true,
 					"description": "Validate per-line '*nn' checksums (XOR of the line, Fanuc/RS274 style). Disable if your control uses a different checksum convention."
 				},
+				"gcode.dictionaryView.scope": {
+					"type": "string",
+					"enum": ["all", "effective"],
+					"enumDescriptions": [
+						"Show every dictionary layer (general, manufacturer, machine, user files) grouped by source",
+						"Show only the codes that are actually active — overridden duplicates hidden, one flat list per letter"
+					],
+					"default": "all",
+					"description": "What the Dictionary view shows: 'all' lists every dictionary layer separately; 'effective' resolves each code like hover/lookup does, showing only the winning definition."
+				},
 				"gcode.lineNumbering.start": {
 					"type": "number",
 					"default": 10,

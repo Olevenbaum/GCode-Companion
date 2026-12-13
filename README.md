@@ -37,7 +37,9 @@ your `#variables`.
 - 🖱️ **Machine profile picker** in the status bar (`Companion: …`). General codes only,
   a manufacturer/family, or a specific machine — per workspace, per file, or globally.
 - 🗂️ **Dictionary browser** — `G-Code Companion: Show Dictionary` lists every code,
-  grouped by source, with parameter docs.
+  grouped by source _and_ split into G/M/T sections. `gcode.dictionaryView.scope`
+  switches between all layers and the "effective" view (each code once, resolved
+  like hover/lookup does).
 - ⚠️ **Diagnostics** — warning squiggles for `#`-variables used before assignment,
   malformed syntax (bad `N` sequence numbers, `G`/`M`/`T` codes missing their
   number, stray `#`, non-integer variant-selector values like `P02`), and
@@ -276,6 +278,7 @@ G1 X10 Y20 F500
 | `gcode.warnUndeclaredVariables`      | `true`                                      | Warn on `#`-variables used before assignment                  |
 | `gcode.warnSyntaxErrors`             | `true`                                      | Warn on bad `N` numbers, missing code numbers, stray `#`, bad selector values |
 | `gcode.validateChecksums`            | `true`                                      | Validate per-line `*nn` XOR checksums                          |
+| `gcode.dictionaryView.scope`         | `"all"`                                      | Dictionary view: all layers or effective codes only            |
 | `gcode.lineNumbering.start`          | `10`                                        | Default first `N` number for Add Line Numbers                 |
 | `gcode.lineNumbering.increment`      | `10`                                        | Default `N` increment for Add Line Numbers                    |
 | `gcode.format.parameterSpacing`      | `"spaced"`                                  | `"spaced"` → `X10 Y20`, `"compact"` → `X10Y20`               |
