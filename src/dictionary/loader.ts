@@ -27,7 +27,15 @@ export function parseCodeSpec(value: string | CodeSpec | undefined): ParsedCode 
     }
     const variants = Array.isArray(value.variants)
         ? value.variants.map((v): CodeVariant =>
-              typeof v === 'string' ? { label: v } : { label: v.label, parameters: v.parameters, snippet: v.snippet })
+              typeof v === 'string'
+                  ? { label: v }
+                  : {
+                        label: v.label,
+                        parameters: v.parameters,
+                        snippet: v.snippet,
+                        selector: v.selector,
+                        parameterDocs: v.parameterDocs,
+                    })
         : undefined;
     return {
         description: value.description ?? '',

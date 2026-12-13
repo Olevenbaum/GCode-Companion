@@ -1,6 +1,8 @@
 import * as assert from "assert";
 import { normalizeCode, parseProfileRef } from "../../dictionary/dictionaryService";
 import { parseCodeSpec } from "../../dictionary/loader";
+import { parseParamValues, selectVariant, selectorLabel, selectorParams } from "../../dictionary/variantSelection";
+import { CodeEntry } from "../../dictionary/types";
 
 describe("normalizeCode", () => {
 	it("uppercases and strips leading zeros", () => {
@@ -45,5 +47,71 @@ describe("parseCodeSpec", () => {
 		assert.strictEqual(spec.variants?.length, 2);
 		assert.strictEqual(spec.variants?.[0].label, "Simple");
 		assert.strictEqual(spec.variants?.[1].parameters, "Q");
+	});
+
+	it("passes through variant selectors and parameterDocs", () => {
+		const spec = parseCodeSpec({
+			description: "Mode select",
+			parameters: { P: "Mode", X: "X pos" },
+			variants: [
+				{ label: "Mode A", parameters: "PX", selector: { param: "P", value: 1 } },
+				{
+					label: "Mode B",
+					parameters: "PY",
+					selector: { param: "P", value: 2 },
+					parameterDocs: { Y: "Y pos (mode B)" },
+				},
+			],
+		});
+		assert.deepStrictEqual(spec.variants?.[0].selector, { param: "P", value: 1 });
+		assert.strictEqual(spec.variants?.[1].parameterDocs?.Y, "Y pos (mode B)");
+	});
+});
+
+describe("variantSelection", () => {
+	const entry: CodeEntry = {
+		code: "G1",
+		description: "test",
+		source: "general",
+		origin: "test",
+		parameters: { P: "Mode", X: "X pos", Y: "Y pos" },
+		variants: [
+			{ label: "First", parameters: "PX", selector: { param: "P", value: 1 } },
+			{ label: "Second", parameters: "PY", selector: { param: "P", value: 2 } },
+		],
+	};
+
+	it("parseParamValues reads letter/value pairs", () => {
+		const p = parseParamValues("P2 X-10.5 Y#3");
+		assert.strictEqual(p.get("P"), "2");
+		assert.strictEqual(p.get("X"), "-10.5");
+		assert.strictEqual(p.get("Y"), "#3");
+	});
+
+	it("selects the variant matching the selector value", () => {
+		assert.strictEqual(selectVariant(entry, parseParamValues("P2 Y5"))?.index, 1);
+		assert.strictEqual(selectVariant(entry, parseParamValues("P1 X5"))?.index, 0);
+	});
+
+	it("matches selector values numerically", () => {
+		assert.strictEqual(selectVariant(entry, parseParamValues("P2.0"))?.index, 1);
+		assert.strictEqual(selectVariant(entry, parseParamValues("P02"))?.index, 1);
+	});
+
+	it("defaults to the first variant without a selector param", () => {
+		const s = selectVariant(entry, parseParamValues("X5"));
+		assert.strictEqual(s?.index, 0);
+		assert.strictEqual(s?.matched, false);
+	});
+
+	it("defaults to first variant on unmatched selector value", () => {
+		const s = selectVariant(entry, parseParamValues("P9"));
+		assert.strictEqual(s?.index, 0);
+		assert.strictEqual(s?.matched, false);
+	});
+
+	it("collects selector params and labels", () => {
+		assert.deepStrictEqual([...selectorParams(entry)], ["P"]);
+		assert.strictEqual(selectorLabel({ param: "p", value: 2 }), "P2");
 	});
 });

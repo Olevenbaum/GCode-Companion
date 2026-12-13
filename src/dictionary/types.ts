@@ -46,6 +46,14 @@ export type EntrySource =
     | 'user-workspace'
     | 'inline';
 
+/** Selects a variant when a parameter carries a specific value, e.g. P2. */
+export interface VariantSelector {
+    /** parameter letter, e.g. "P" */
+    param: string;
+    /** value that selects this variant, e.g. 2 (matches P2, P2.0, P02) */
+    value: string | number;
+}
+
 /** An alternative parameter set / usage mode for a code. */
 export interface CodeVariant {
     /** short label shown in completions, e.g. "Rotate about Z axis" */
@@ -54,6 +62,10 @@ export interface CodeVariant {
     parameters?: string;
     /** VS Code snippet syntax inserted after the code word */
     snippet?: string;
+    /** when set, this variant applies only while param == value on the line */
+    selector?: VariantSelector;
+    /** variant-specific parameter docs, merged over the entry's parameters */
+    parameterDocs?: Record<string, string>;
 }
 
 export interface CodeEntry {

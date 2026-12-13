@@ -1,6 +1,9 @@
 import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
-import { CodeEntry } from "../dictionary/types";
+import { CodeEntry, CodeVariant } from "../dictionary/types";
+import { parseParamValues, selectVariant, selectorLabel, selectorParams } from "../dictionary/variantSelection";
+
+const CODE_AT = /[GMTgmt]\d*(\.\d+)?/g;
 
 export class GcodeHoverProvider implements vscode.HoverProvider {
 	constructor(private readonly dictionary: DictionaryService) {}
@@ -10,35 +13,77 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 		position: vscode.Position,
 		token: vscode.CancellationToken,
 	): vscode.ProviderResult<vscode.Hover> {
-		const range = document.getWordRangeAtPosition(position, /[GMTgmt]\d*(\.\d+)?/);
+		// Scan the whole line so codes with decimals (G68.2) match fully —
+		// getWordRangeAtPosition splits at the dot and would only see "G68".
+		const line = document.lineAt(position.line).text;
+		let range: vscode.Range | undefined;
+		let code = "";
+		for (const m of line.matchAll(CODE_AT)) {
+			const start = m.index ?? 0;
+			const end = start + m[0].length;
+			if (position.character >= start && position.character <= end) {
+				range = new vscode.Range(position.line, start, position.line, end);
+				code = m[0];
+				break;
+			}
+		}
 		if (!range) {
 			return undefined;
 		}
-		const code = normalizeCode(document.getText(range));
-		const entry = this.dictionary.lookup(code);
+		const entry = this.dictionary.lookup(normalizeCode(code));
 		if (!entry) {
 			return undefined;
 		}
-		return new vscode.Hover(this.markdown(entry));
+
+		// Parameter values on the rest of the line select the variant (P2 etc.)
+		const tail = line.slice(range.end.character).split(/[;(]/)[0];
+		const params = parseParamValues(tail);
+		return new vscode.Hover(this.markdown(entry, params));
 	}
 
-	private markdown(entry: CodeEntry): vscode.MarkdownString {
+	private markdown(entry: CodeEntry, params: Map<string, string>): vscode.MarkdownString {
 		const md = new vscode.MarkdownString();
 		md.appendMarkdown(`**${entry.code}** — ${entry.description}\n\n`);
 
-		if (entry.parameters && Object.keys(entry.parameters).length > 0) {
+		const selection = selectVariant(entry, params);
+		const variant = selection?.variant;
+		// Variant docs layer over the entry's parameter docs
+		const paramDocs = variant?.parameterDocs
+			? { ...entry.parameters, ...variant.parameterDocs }
+			: entry.parameters;
+
+		if (variant) {
+			const sel = variant.selector ? ` — selected by \`${selectorLabel(variant.selector)}\`` : "";
+			const state = selection?.matched ? "" : " (default)";
+			md.appendMarkdown(`**Variant:** ${variant.label ?? `#${selection!.index + 1}`}${sel}${state}\n\n`);
+		}
+
+		// Parameter letters: the variant's own set when declared, else all documented
+		const letters = variant?.parameters
+			? [...variant.parameters]
+			: Object.keys(paramDocs ?? {});
+		const documented = letters.filter((l) => paramDocs?.[l]);
+		// Always surface selector params even if the variant omits them
+		for (const p of selectorParams(entry)) {
+			if (!documented.includes(p) && paramDocs?.[p] !== undefined) {
+				documented.push(p);
+			}
+		}
+
+		if (documented.length > 0) {
 			md.appendMarkdown("**Parameters**\n\n");
-			for (const [letter, doc] of Object.entries(entry.parameters)) {
-				md.appendMarkdown(`- **${letter}** — ${doc}\n`);
+			for (const letter of documented) {
+				md.appendMarkdown(`- **${letter}** — ${paramDocs![letter]}\n`);
 			}
 			md.appendMarkdown("\n");
 		}
 
 		if (entry.variants?.length) {
-			md.appendMarkdown("**Usage variants**\n\n");
-			for (const v of entry.variants) {
-				const params = v.parameters ? ` \`${v.parameters.split("").join(" ")}\`` : "";
-				md.appendMarkdown(`- ${v.label ?? "Variant"}${params}\n`);
+			md.appendMarkdown("**Variants**\n\n");
+			for (const [i, v] of entry.variants.entries()) {
+				const marker = v.selector ? ` \`${selectorLabel(v.selector)}\`` : "";
+				const active = selection?.index === i ? " ← active" : "";
+				md.appendMarkdown(`- ${v.label ?? `Variant ${i + 1}`}${marker}${active}\n`);
 			}
 			md.appendMarkdown("\n");
 		}

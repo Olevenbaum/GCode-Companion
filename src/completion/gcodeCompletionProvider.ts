@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { CodeEntry, CodeVariant } from "../dictionary/types";
 import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
+import { parseParamValues, selectVariant, selectorLabel, selectorParams } from "../dictionary/variantSelection";
 
 export const TRIGGER_CHARACTERS = ["G", "M", "T", "g", "m", "t", "#", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
@@ -139,17 +140,16 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			return [];
 		}
 
-		// Split the typed parameter tail into letter -> hasValue pairs
+		// Split the typed parameter tail into letter -> value pairs
 		const tail = ctx[2] ?? "";
 		const used = new Set<string>();
+		const values = parseParamValues(tail);
 		let typedLetter: string | undefined;
-		let sawValue = false;
 		for (const m of tail.matchAll(PARAM_TOKEN)) {
 			const letter = m[1].toUpperCase();
 			const hasValue = /[0-9]/.test(m[0].slice(1));
 			if (hasValue) {
 				used.add(letter);
-				sawValue = true;
 			} else {
 				// bare letter at the end = the one currently being typed
 				typedLetter = letter;
@@ -159,14 +159,34 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		const items: vscode.CompletionItem[] = [];
 
 		// Usage variants are only offered before any parameter value was typed
-		if (!sawValue) {
+		if (!used.size) {
 			for (const [i, variant] of (entry.variants ?? []).entries()) {
 				items.push(this.variantItem(entry, variant, i));
 			}
 		}
 
-		for (const [letter, doc] of Object.entries(entry.parameters ?? {})) {
+		// When variants declare selectors (e.g. P2 picks variant 2), narrow the
+		// parameter suggestions to the selected variant's letters.
+		const selection = selectVariant(entry, values);
+		const hasSelectors = selectorParams(entry).size > 0;
+		const variant = hasSelectors ? selection?.variant : undefined;
+		const paramDocs = variant?.parameterDocs
+			? { ...entry.parameters, ...variant.parameterDocs }
+			: entry.parameters;
+		const letters = variant?.parameters
+			? [...variant.parameters]
+			: Object.keys(paramDocs ?? {});
+		const offered = new Set(letters);
+		for (const p of selectorParams(entry)) {
+			offered.add(p);
+		}
+
+		for (const letter of offered) {
 			if (used.has(letter)) {
+				continue;
+			}
+			const doc = paramDocs?.[letter];
+			if (!doc) {
 				continue;
 			}
 			const item = new vscode.CompletionItem(letter, vscode.CompletionItemKind.Field);
@@ -193,19 +213,25 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 	private variantItem(entry: CodeEntry, variant: CodeVariant, index: number): vscode.CompletionItem {
 		const label = variant.label ?? `Usage ${index + 1}`;
 		const item = new vscode.CompletionItem(label, vscode.CompletionItemKind.Snippet);
-		item.detail = variant.parameters ? `Parameters: ${variant.parameters.split("").join(" ")}` : entry.description;
+		const sel = variant.selector ? ` · ${selectorLabel(variant.selector)}` : "";
+		item.detail =
+			(variant.parameters ? `Parameters: ${variant.parameters.split("").join(" ")}` : entry.description) + sel;
 		const md = new vscode.MarkdownString(`**${entry.code}** — ${entry.description}\n\n`);
 		if (variant.label) {
 			md.appendMarkdown(`*${variant.label}*\n\n`);
 		}
+		if (variant.selector) {
+			md.appendMarkdown(`Selected by \`${selectorLabel(variant.selector)}\`\n\n`);
+		}
 		if (variant.parameters) {
-			const docs = [...variant.parameters]
+			const docs = { ...entry.parameters, ...variant.parameterDocs };
+			const params = [...variant.parameters]
 				.map((l) => {
-					const d = entry.parameters?.[l];
+					const d = docs[l];
 					return d ? `- **${l}** — ${d}` : `- **${l}**`;
 				})
 				.join("\n");
-			md.appendMarkdown(`${docs}\n\n`);
+			md.appendMarkdown(`${params}\n\n`);
 		}
 		md.appendMarkdown(`*Source: ${entry.origin}*`);
 		item.documentation = md;

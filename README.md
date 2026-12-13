@@ -24,8 +24,9 @@ your `#variables`.
   like `G81 `, parameter letters complete individually (`X`, `Y`, `Z`, `R`, `F`…) with
   docs, and usage variants insert ready-made snippets.
 - 📖 **Hover documentation** — hover any code for its description, per-parameter docs
-  and variants. Descriptions and parameter docs render **Markdown**, so you can use
-  `**bold**`, `` `code` `` and lists in dictionary entries.
+  and variants. When a parameter selects a variant (e.g. `P2`), only that variant's
+  parameters are shown. Descriptions and parameter docs render **Markdown**, so you
+  can use `**bold**`, `` `code` `` and lists in dictionary entries.
 - 📚 **Hierarchical dictionary** — codes resolve in this order (later wins):
     1. `dictionaries/general/` — bundled, works everywhere
     2. `dictionaries/manufacturers/<id>/` — e.g. Fanuc, Marlin
@@ -140,6 +141,41 @@ parameter autocomplete, hover docs and snippet completions:
   after the code word — omit it to get a generated `X0 Y0 …` skeleton.
   Variants can also be plain strings (label only). See the bundled
   `dictionaries/general/g-codes.json` for full examples.
+
+#### Variants selected by a parameter
+
+When a parameter value chooses between usages (e.g. `P2` selects mode 2), give the
+variant a `selector` — hover then shows only that variant's parameters, and
+parameter completions narrow to its letters. Without a matching selector value,
+the first variant is shown:
+
+```json
+"G17": {
+	"description": "Plane selection",
+	"parameters": {
+		"P": "Mode selector",
+		"X": "X position"
+	},
+	"variants": [
+		{
+			"label": "Mode 1",
+			"selector": { "param": "P", "value": 1 },
+			"parameters": "PX"
+		},
+		{
+			"label": "Mode 2",
+			"selector": { "param": "P", "value": 2 },
+			"parameters": "PY",
+			"parameterDocs": { "Y": "Y position (mode 2 only)" }
+		}
+	]
+}
+```
+
+- `selector`: `{ "param": "P", "value": 2 }` — the variant applies while `P`
+  carries that value on the line (`P2`, `P2.0` and `P02` all match `2`).
+- `parameterDocs`: optional per-variant parameter documentation, merged over the
+  entry's `parameters` for that variant only.
 
 Commands `G-Code Companion: Open User Dictionary File` and `G-Code Companion: Open Workspace Dictionary File`
 create and open these files for you. Files are watched — edits apply immediately
