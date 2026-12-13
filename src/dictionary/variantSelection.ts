@@ -83,7 +83,13 @@ export interface SelectorIssue {
     value: string;
 }
 
-const CODE_WORD = /[GMTgmt]\d*(?:\.\d+)?/;
+export interface ParameterIssue {
+    start: number;
+    end: number;
+    message: string;
+}
+
+const CODE_WORDS = /[GMTgmt]\d*(?:\.\d+)?/g;
 const PARAM_ASSIGN_INDEXED = /([A-Za-z])[ \t]*([-+]?(?:\d+\.?\d*|\.\d+)|#\d[\d.]*)/g;
 
 /**
@@ -97,13 +103,19 @@ export function selectorIssues(line: string, entry: CodeEntry): SelectorIssue[] 
     if (selParams.size === 0) {
         return [];
     }
-    const codeMatch = CODE_WORD.exec(line);
-    if (!codeMatch) {
+    // Params belong to the last code word on the line (G90 G1 P2 -> G1)
+    let last: RegExpExecArray | null = null;
+    CODE_WORDS.lastIndex = 0;
+    let cm: RegExpExecArray | null;
+    while ((cm = CODE_WORDS.exec(line)) !== null) {
+        last = cm;
+    }
+    if (!last) {
         return [];
     }
     const issues: SelectorIssue[] = [];
-    const tail = line.slice(codeMatch.index + codeMatch[0].length);
-    const base = codeMatch.index + codeMatch[0].length;
+    const tail = line.slice(last.index + last[0].length);
+    const base = last.index + last[0].length;
     for (const m of tail.matchAll(PARAM_ASSIGN_INDEXED)) {
         const letter = m[1].toUpperCase();
         if (!selParams.has(letter)) {
@@ -122,6 +134,99 @@ export function selectorIssues(line: string, entry: CodeEntry): SelectorIssue[] 
                 end: base + (m.index ?? 0) + m[0].length,
                 param: letter,
                 value,
+            });
+        }
+    }
+    return issues;
+}
+
+/**
+ * Validates the parameters on a masked line against the entry's
+ * documentation:
+ *  - selector params whose value matches no variant (e.g. P9 when only
+ *    P1/P2 are documented)
+ *  - parameter letters not documented anywhere for the code
+ * Parameter assignments inside [...] expressions are ignored.
+ * Returns issues with line-relative offsets.
+ */
+export function parameterIssues(line: string, entry: CodeEntry): ParameterIssue[] {
+    // Params belong to the last code word on the line (G90 G0 X0 -> G0)
+    let last: RegExpExecArray | null = null;
+    CODE_WORDS.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = CODE_WORDS.exec(line)) !== null) {
+        last = m;
+    }
+    if (!last) {
+        return [];
+    }
+    const base = last.index + last[0].length;
+    const tail = line.slice(base);
+
+    // Letters documented anywhere for this code: entry params + every
+    // variant's letters + selector params. Empty -> nothing to check against.
+    const allowed = new Set<string>();
+    for (const l of Object.keys(entry.parameters ?? {})) {
+        allowed.add(l.toUpperCase());
+    }
+    for (const v of entry.variants ?? []) {
+        for (const l of v.parameters ?? "") {
+            allowed.add(l.toUpperCase());
+        }
+    }
+    const selParams = selectorParams(entry);
+    for (const p of selParams) {
+        allowed.add(p);
+    }
+    if (allowed.size === 0) {
+        return [];
+    }
+
+    const issues: ParameterIssue[] = [];
+    const warned = new Set<string>();
+    PARAM_ASSIGN_INDEXED.lastIndex = 0;
+    while ((m = PARAM_ASSIGN_INDEXED.exec(tail)) !== null) {
+        const idx = m.index ?? 0;
+        // Skip assignments inside [...] macro expressions
+        const before = tail.slice(0, idx);
+        if ((before.match(/\[/g) ?? []).length > (before.match(/\]/g) ?? []).length) {
+            continue;
+        }
+        const letter = m[1].toUpperCase();
+        const value = m[2];
+        const start = base + idx;
+        const end = start + m[0].length;
+
+        if (selParams.has(letter) && !value.startsWith("#")) {
+            const ok = (entry.variants ?? []).some(
+                (v) =>
+                    v.selector &&
+                    v.selector.param.toUpperCase() === letter &&
+                    valueMatches(value, v.selector.value),
+            );
+            if (!ok && !warned.has(`sel:${letter}`)) {
+                warned.add(`sel:${letter}`);
+                const valid = [
+                    ...new Set(
+                        (entry.variants ?? [])
+                            .filter((v) => v.selector?.param.toUpperCase() === letter)
+                            .map((v) => `${letter}${v.selector!.value}`),
+                    ),
+                ].join(", ");
+                issues.push({
+                    start,
+                    end,
+                    message: `${letter}${value} does not select a documented variant of ${entry.code} (valid: ${valid})`,
+                });
+            }
+        }
+
+        if (!allowed.has(letter) && !warned.has(letter)) {
+            warned.add(letter);
+            issues.push({
+                start,
+                end,
+                message: `${letter} is not a documented parameter for ${entry.code}`,
             });
         }
     }

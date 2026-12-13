@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import { normalizeCode, parseProfileRef } from "../../dictionary/dictionaryService";
 import { parseCodeSpec } from "../../dictionary/loader";
-import { parseParamValues, selectVariant, selectorIssues, selectorLabel, selectorParams } from "../../dictionary/variantSelection";
+import { parameterIssues, parseParamValues, selectVariant, selectorIssues, selectorLabel, selectorParams } from "../../dictionary/variantSelection";
 import { CodeEntry } from "../../dictionary/types";
 
 describe("normalizeCode", () => {
@@ -131,5 +131,20 @@ describe("variantSelection", () => {
 		// entry without selectors -> nothing
 		const plain: CodeEntry = { ...entry, variants: [{ label: "v", parameters: "X" }] };
 		assert.strictEqual(selectorIssues("G1 P2.5", plain).length, 0);
+	});
+
+	it("parameterIssues flags undocumented letters and unmatched selectors", () => {
+		// entry documents P, X, Y + variants PX / PY
+		assert.strictEqual(parameterIssues("G1 P2 Y5", entry).length, 0);
+		assert.strictEqual(parameterIssues("G1 P9 X5", entry).length, 1); // P9 matches nothing
+		assert.strictEqual(parameterIssues("G1 Q5", entry).length, 1); // Q undocumented
+		assert.strictEqual(parameterIssues("G90 G1 X5", entry).length, 0); // params after last code
+		assert.strictEqual(parameterIssues("G1 X[#1 GT 5]", entry).length, 0); // brackets ignored
+		assert.strictEqual(parameterIssues("G1 P#2", entry).length, 0); // variable value ok
+	});
+
+	it("parameterIssues skips entries with no documented params", () => {
+		const bare: CodeEntry = { code: "G4", description: "dwell", source: "general", origin: "t" };
+		assert.strictEqual(parameterIssues("G4 P0.5 S2", bare).length, 0);
 	});
 });

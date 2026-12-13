@@ -1,9 +1,8 @@
 import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
-import { selectorIssues } from "../dictionary/variantSelection";
+import { parameterIssues, selectorIssues } from "../dictionary/variantSelection";
 
 const VARIABLE = /#(\d+(?:\.\d+)?)/g;
-const CODE_WORD = /[GMTgmt]\d*(?:\.\d+)?/;
 
 /**
  * Returns the text with comment and string contents replaced by spaces
@@ -97,6 +96,7 @@ export class GcodeDiagnostics implements vscode.Disposable {
 				if (
 					e.affectsConfiguration("gcode.warnUndeclaredVariables") ||
 					e.affectsConfiguration("gcode.warnSyntaxErrors") ||
+					e.affectsConfiguration("gcode.warnUnknownParameters") ||
 					e.affectsConfiguration("gcode.validateChecksums")
 				) {
 					for (const doc of vscode.workspace.textDocuments) {
@@ -121,8 +121,9 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		const config = vscode.workspace.getConfiguration("gcode", doc.uri);
 		const warnVars = config.get<boolean>("warnUndeclaredVariables", true);
 		const warnSyntax = config.get<boolean>("warnSyntaxErrors", true);
+		const warnParams = config.get<boolean>("warnUnknownParameters", true);
 		const validateSums = config.get<boolean>("validateChecksums", true);
-		if (!warnVars && !warnSyntax && !validateSums) {
+		if (!warnVars && !warnSyntax && !warnParams && !validateSums) {
 			this.collection.delete(doc.uri);
 			return;
 		}
@@ -145,6 +146,9 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		if (warnSyntax) {
 			this.checkSyntax(masked, warn);
 			this.checkSelectors(masked, warn);
+		}
+		if (warnParams) {
+			this.checkParameters(masked, warn);
 		}
 		if (validateSums) {
 			this.checkChecksums(doc, masked, warn);
@@ -248,7 +252,7 @@ export class GcodeDiagnostics implements vscode.Disposable {
 	): void {
 		let pos = 0;
 		for (const line of masked.split("\n")) {
-			const codeMatch = CODE_WORD.exec(line);
+			const codeMatch = [...line.matchAll(/[GMTgmt]\d*(?:\.\d+)?/g)].at(-1);
 			if (codeMatch) {
 				const entry = this.dictionary.lookup(normalizeCode(codeMatch[0]));
 				if (entry) {
@@ -258,6 +262,31 @@ export class GcodeDiagnostics implements vscode.Disposable {
 							pos + issue.end,
 							`Selector parameter ${issue.param}${issue.value} for ${entry.code} must be a plain integer (e.g. ${issue.param}2)`,
 						);
+					}
+				}
+			}
+			pos += line.length + 1;
+		}
+	}
+
+	/**
+	 * Warns when line parameters don't match the dictionary documentation:
+	 * selector values matching no variant, and parameter letters that aren't
+	 * documented for the code at all.
+	 */
+	private checkParameters(
+		masked: string,
+		warn: (start: number, end: number, message: string) => void,
+	): void {
+		let pos = 0;
+		for (const line of masked.split("\n")) {
+			// Params belong to the last code word on the line (G90 G0 X0 -> G0)
+			const codeMatch = [...line.matchAll(/[GMTgmt]\d*(?:\.\d+)?/g)].at(-1);
+			if (codeMatch) {
+				const entry = this.dictionary.lookup(normalizeCode(codeMatch[0]));
+				if (entry) {
+					for (const issue of parameterIssues(line, entry)) {
+						warn(pos + issue.start, pos + issue.end, issue.message);
 					}
 				}
 			}
