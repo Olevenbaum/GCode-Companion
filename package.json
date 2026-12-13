@@ -2,7 +2,7 @@
 	"name": "gcode-companion",
 	"displayName": "G-Code Companion",
 	"description": "G-Code language support for CNC milling, turning and 3D printing: syntax highlighting, autocomplete, hover docs and a machine-aware code dictionary",
-	"version": "1.5.3",
+	"version": "1.5.4",
 	"publisher": "Olevenbaum",
 	"license": "BSD-3-Clause",
 	"repository": {
@@ -260,7 +260,10 @@
 				},
 				"gcode.dictionaryView.scope": {
 					"type": "string",
-					"enum": ["all", "effective"],
+					"enum": [
+						"all",
+						"effective"
+					],
 					"enumDescriptions": [
 						"Show every dictionary layer (general, manufacturer, machine, user files) grouped by source",
 						"Show only the codes that are actually active — overridden duplicates hidden, one flat list per letter"
