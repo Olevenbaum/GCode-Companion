@@ -91,15 +91,12 @@ jobs:
         run: npx @vscode/vsce publish --oidc
 
   # Open VSX (VSCodium, Cursor, Windsurf, Gitpod). Gated on unit+integration
-  # tests and opt-in via repository variable OVSX_PUBLISH=true.
-  #
-  # Uses OIDC trusted publishing (namespace verified, workflow registered at
-  # open-vsx.org → Settings → Trusted Publishers). The job is independent —
-  # a failure here never blocks the Marketplace publish above.
+  # tests. Uses OIDC trusted publishing (namespace verified, workflow
+  # registered at open-vsx.org → Settings → Trusted Publishers). The job is
+  # independent — a failure here never blocks the Marketplace publish above.
   open-vsx:
     runs-on: ubuntu-latest
     needs: [unit, integration]
-    if: ${{ vars.OVSX_PUBLISH == 'true' }}
 
     permissions:
       contents: read
