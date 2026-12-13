@@ -1,0 +1,49 @@
+name: Publish to VS Code Marketplace
+
+# Fires when the Test workflow completes. Proceeds only when the tests
+# succeeded for a published release (or on manual dispatch). Independent
+# of publish-openvsx.yml — a failure here never affects Open VSX.
+on:
+  workflow_run:
+    workflows: ["Test"]
+    types: [completed]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'release')
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      # This repo uses SHA-256 object format, which actions/checkout and the
+      # runner's git cannot fetch. Download the source tarball instead —
+      # codeload resolves refs server-side so object format is irrelevant.
+      # For release runs this checks out the exact tagged commit.
+      - name: Checkout
+        env:
+          REF_SHA: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
+        run: |
+          curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/$REF_SHA" \
+            | tar -xz --strip-components=1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compile extension
+        run: npm run compile
+
+      - name: Publish extension
+        run: npx @vscode/vsce publish --oidc

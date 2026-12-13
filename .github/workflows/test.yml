@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Also test the exact tagged commit when a release is published — the
+  # publish workflows wait on this run via workflow_run.
+  release:
+    types: [published]
 
 jobs:
   unit:
