@@ -78,19 +78,19 @@
             "name": "keyword.control.program.gcode"
         },
         "line-number": {
-            "match": "\\bN\\d+",
+            "match": "(?<![A-Za-z])N\\d+",
             "name": "entity.name.tag.gcode.line-number"
         },
         "g-code": {
-            "match": "\\bG\\d+(\\.\\d+)?",
+            "match": "(?<![A-Za-z])G\\d+(\\.\\d+)?",
             "name": "keyword.control.gcode.g"
         },
         "m-code": {
-            "match": "\\bM\\d+(\\.\\d+)?",
+            "match": "(?<![A-Za-z])M\\d+(\\.\\d+)?",
             "name": "entity.name.function.gcode.m"
         },
         "t-code": {
-            "match": "\\bT\\d+",
+            "match": "(?<![A-Za-z])T\\d+",
             "name": "entity.name.tag.gcode.tool"
         },
         "variable": {
@@ -111,22 +111,22 @@
         },
         "axis-parameter": {
             "patterns": [
-                { "match": "\\bX(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-x.gcode" },
-                { "match": "\\bY(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-y.gcode" },
-                { "match": "\\bZ(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-z.gcode" },
-                { "match": "\\bI(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-i.gcode" },
-                { "match": "\\bJ(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-j.gcode" },
-                { "match": "\\bK(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-k.gcode" },
-                { "match": "\\bU(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-u.gcode" },
-                { "match": "\\bV(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-v.gcode" },
-                { "match": "\\bW(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-w.gcode" },
-                { "match": "\\bA(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-a.gcode" },
-                { "match": "\\bB(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-b.gcode" },
-                { "match": "\\bC(?=\\s*[-+]?(#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-c.gcode" }
+                { "match": "(?<![A-Za-z])X(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-x.gcode" },
+                { "match": "(?<![A-Za-z])Y(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-y.gcode" },
+                { "match": "(?<![A-Za-z])Z(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-z.gcode" },
+                { "match": "(?<![A-Za-z])I(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-i.gcode" },
+                { "match": "(?<![A-Za-z])J(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-j.gcode" },
+                { "match": "(?<![A-Za-z])K(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-k.gcode" },
+                { "match": "(?<![A-Za-z])U(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-u.gcode" },
+                { "match": "(?<![A-Za-z])V(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-v.gcode" },
+                { "match": "(?<![A-Za-z])W(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-w.gcode" },
+                { "match": "(?<![A-Za-z])A(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-a.gcode" },
+                { "match": "(?<![A-Za-z])B(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-b.gcode" },
+                { "match": "(?<![A-Za-z])C(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-c.gcode" }
             ]
         },
         "parameter": {
-            "match": "\\b[A-Z](?=\\s*[-+]?(#\\d|\\d|\\.\\d))",
+            "match": "(?<![A-Za-z])[A-Z](?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
             "name": "variable.parameter.gcode"
         },
         "checksum": {
