@@ -1,0 +1,89 @@
+{
+    "T0": "Select toolhead 0 / extruder 0",
+    "T1": "Select toolhead 1 / extruder 1",
+    "T2": "Select toolhead 2 / extruder 2",
+    "T3": "Select toolhead 3 / extruder 3",
+    "G28": {
+        "description": "Home axes (Snapmaker U1; Z may take inductive probe parameters)",
+        "parameters": {
+            "X": "Home X axis only",
+            "Y": "Home Y axis only",
+            "Z": "Home Z axis only",
+            "A": "Probe parameter for Z homing (e.g. A140)",
+            "B": "Probe parameter for Z homing",
+            "C": "Probe parameter for Z homing"
+        }
+    },
+    "G4": {
+        "description": "Dwell (Snapmaker U1; P is milliseconds)",
+        "parameters": {
+            "P": "Dwell time in milliseconds"
+        }
+    },
+    "M82": "Set E axis to absolute mode",
+    "M83": "Set E axis to relative mode",
+    "M84": "Disable steppers (idle)",
+    "M104": {
+        "description": "Set extruder temperature, no wait (U1)",
+        "parameters": {
+            "S": "Target temperature (C)",
+            "T": "Extruder index (physical toolhead 0-3)",
+            "A": "Heater on/off flag (0 = off)"
+        }
+    },
+    "M106": {
+        "description": "Set part cooling fan speed (U1)",
+        "parameters": {
+            "S": "Fan speed 0-255",
+            "P": "Fan index (P2 = auxiliary fan)"
+        }
+    },
+    "M107": "Turn off fan (U1)",
+    "M109": {
+        "description": "Set extruder temperature and wait (U1)",
+        "parameters": {
+            "S": "Target temperature (C)",
+            "T": "Extruder index (physical toolhead 0-3)",
+            "A": "Heater on/off flag (0 = off)"
+        }
+    },
+    "M140": {
+        "description": "Set heatbed temperature, no wait (U1)",
+        "parameters": {
+            "S": "Target temperature (C)"
+        }
+    },
+    "M190": {
+        "description": "Set heatbed temperature and wait (U1)",
+        "parameters": {
+            "S": "Target temperature (C)"
+        }
+    },
+    "M204": {
+        "description": "Set acceleration (U1)",
+        "parameters": {
+            "S": "Acceleration value"
+        }
+    },
+    "M220": {
+        "description": "Set feedrate percentage (U1)",
+        "parameters": {
+            "S": "Feedrate percentage",
+            "B": "U1-specific variant (firmware v2.1.1+)",
+            "R": "U1-specific variant (firmware v2.1.1+)"
+        }
+    },
+    "M221": {
+        "description": "Set flow percentage (U1)",
+        "parameters": {
+            "S": "Flow percentage"
+        }
+    },
+    "M400": "Wait for all queued moves to complete",
+    "M420": "Enable/disable bed mesh leveling",
+    "M501": "Load settings",
+    "M502": "Reset settings to defaults",
+    "M503": "Report current settings",
+    "M600": "Filament change (U1 macro)",
+    "M112": "Emergency stop"
+}

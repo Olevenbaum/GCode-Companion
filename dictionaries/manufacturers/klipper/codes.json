@@ -1,0 +1,77 @@
+{
+    "G28": {
+        "description": "Home axes (Klipper)",
+        "parameters": {
+            "X": "Home X axis (omit to not home)",
+            "Y": "Home Y axis (omit to not home)",
+            "Z": "Home Z axis (omit to not home)",
+            "A": "Home A axis (if equipped)",
+            "B": "Home B axis (if equipped)",
+            "C": "Home C axis (if equipped)"
+        }
+    },
+    "M82": "Set E axis to absolute mode",
+    "M83": "Set E axis to relative mode",
+    "M84": {
+        "description": "Disable steppers (idle timeout)",
+        "parameters": {
+            "S": "Timeout in seconds (0 = use configured timeout)"
+        }
+    },
+    "M400": "Wait for all queued moves to complete",
+    "M420": {
+        "description": "Bed mesh leveling: load / toggle saved mesh",
+        "parameters": {
+            "S": "1 = enable mesh, 0 = disable",
+            "X": "Mesh X offset",
+            "Y": "Mesh Y offset",
+            "Z": "Mesh Z offset",
+            "C": "Center mesh on X/Y (some versions)"
+        }
+    },
+    "M500": "Save settings to printer.cfg",
+    "M501": "Load settings from printer.cfg",
+    "M502": "Reset settings to firmware defaults",
+    "M503": "Report current settings",
+    "M112": "Emergency stop (shutdown all heaters and motors)",
+    "M114": "Report current position",
+    "M115": "Report firmware info and capabilities",
+    "M104": {
+        "description": "Set extruder temperature, no wait (Klipper)",
+        "parameters": {
+            "S": "Target temperature (C)",
+            "R": "Restore temperature after print (some setups)",
+            "T": "Extruder index (multi-extruder)"
+        }
+    },
+    "M109": {
+        "description": "Set extruder temperature and wait (Klipper)",
+        "parameters": {
+            "S": "Target temperature (C)",
+            "R": "Restore temperature after print (some setups)",
+            "T": "Extruder index (multi-extruder)"
+        }
+    },
+    "M140": {
+        "description": "Set bed temperature, no wait (Klipper)",
+        "parameters": {
+            "S": "Target temperature (C)",
+            "R": "Minimum temperature to report as reached"
+        }
+    },
+    "M190": {
+        "description": "Set bed temperature and wait (Klipper)",
+        "parameters": {
+            "S": "Target temperature (C)",
+            "R": "Minimum temperature to report as reached"
+        }
+    },
+    "M106": {
+        "description": "Set fan speed (Klipper)",
+        "parameters": {
+            "S": "Fan speed 0-255 (or PWM value)",
+            "P": "Fan index (P2 = second fan, etc.)"
+        }
+    },
+    "M107": "Turn off fan (Klipper)"
+}

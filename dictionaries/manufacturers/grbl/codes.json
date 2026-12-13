@@ -1,0 +1,66 @@
+{
+    "G28": {
+        "description": "Home all axes (GRBL)",
+        "parameters": {
+            "X": "Home X axis only",
+            "Y": "Home Y axis only",
+            "Z": "Home Z axis only"
+        }
+    },
+    "G28.1": "Set current position as G28 reference position",
+    "G30": {
+        "description": "Go to predefined position (GRBL)",
+        "parameters": {
+            "X": "Intermediate X point",
+            "Y": "Intermediate Y point",
+            "Z": "Intermediate Z point",
+            "P": "Position number (P1-P4)"
+        }
+    },
+    "G30.1": "Set current position as G30 reference position",
+    "G53": {
+        "description": "Move in machine coordinates (GRBL)",
+        "parameters": {
+            "X": "Machine-coordinate X",
+            "Y": "Machine-coordinate Y",
+            "Z": "Machine-coordinate Z"
+        }
+    },
+    "G43.1": {
+        "description": "Dynamic tool length offset (GRBL)",
+        "parameters": {
+            "Z": "Tool length offset value",
+            "X": "Additional X offset (some versions)",
+            "Y": "Additional Y offset (some versions)"
+        }
+    },
+    "G49": "Cancel tool length compensation",
+    "G61": "Exact stop mode",
+    "G91.1": "Incremental arc center mode",
+    "M0": "Program pause",
+    "M1": "Optional program stop",
+    "M2": "Program end",
+    "M3": {
+        "description": "Spindle start, clockwise",
+        "parameters": {
+            "S": "Spindle speed (RPM)"
+        }
+    },
+    "M4": {
+        "description": "Spindle start, counter-clockwise",
+        "parameters": {
+            "S": "Spindle speed (RPM)"
+        }
+    },
+    "M5": "Spindle stop",
+    "M7": "Mist coolant on",
+    "M8": "Flood coolant on",
+    "M9": "Coolant off",
+    "M30": "Program end and rewind",
+    "M56": {
+        "description": "Override control (GRBL)",
+        "parameters": {
+            "P": "Override code"
+        }
+    }
+}

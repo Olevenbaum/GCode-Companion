@@ -7,7 +7,10 @@
             "Z": "Target Z position",
             "A": "Target A axis position (if equipped)",
             "B": "Target B axis position (if equipped)",
-            "C": "Target C axis position (if equipped)"
+            "C": "Target C axis position (if equipped)",
+            "U": "Target U axis position (if equipped)",
+            "V": "Target V axis position (if equipped)",
+            "W": "Target W axis position (if equipped)"
         }
     },
     "G1": {
@@ -16,11 +19,14 @@
             "X": "Target X position",
             "Y": "Target Y position",
             "Z": "Target Z position",
-            "E": "Extruder distance (3D printing)",
-            "F": "Feed rate",
             "A": "Target A axis position (if equipped)",
             "B": "Target B axis position (if equipped)",
-            "C": "Target C axis position (if equipped)"
+            "C": "Target C axis position (if equipped)",
+            "E": "Extruder distance (3D printing)",
+            "F": "Feed rate (units depend on G94/G95/G93 mode)",
+            "U": "Target U axis position (if equipped)",
+            "V": "Target V axis position (if equipped)",
+            "W": "Target W axis position (if equipped)"
         }
     },
     "G2": {
@@ -28,22 +34,23 @@
         "parameters": {
             "X": "Arc end point X",
             "Y": "Arc end point Y",
-            "Z": "Arc end point Z (helix)",
+            "Z": "Arc end point Z (helical arc)",
             "I": "Arc center offset X (from start point)",
             "J": "Arc center offset Y (from start point)",
             "K": "Arc center offset Z (from start point)",
-            "F": "Feed rate",
-            "R": "Arc radius (alternative to IJK, 180° arcs only)"
+            "R": "Arc radius (alternative to IJK, limited to <=180 deg arcs on some controls)",
+            "P": "Number of full turns (multi-turn arcs, some controls)",
+            "F": "Feed rate"
         },
         "variants": [
             {
                 "label": "Arc via center offset (IJ)",
-                "parameters": "XYIJF",
+                "parameters": "XYZIJKF",
                 "snippet": "X${1:10} Y${2:0} I${3:5} J${4:5} F${5:200}"
             },
             {
                 "label": "Arc via radius (R)",
-                "parameters": "XYRF",
+                "parameters": "XYZRF",
                 "snippet": "X${1:10} Y${2:0} R${3:5} F${4:200}"
             }
         ]
@@ -53,65 +60,371 @@
         "parameters": {
             "X": "Arc end point X",
             "Y": "Arc end point Y",
-            "Z": "Arc end point Z (helix)",
+            "Z": "Arc end point Z (helical arc)",
             "I": "Arc center offset X (from start point)",
             "J": "Arc center offset Y (from start point)",
             "K": "Arc center offset Z (from start point)",
-            "F": "Feed rate",
-            "R": "Arc radius (alternative to IJK, 180° arcs only)"
-        }
+            "R": "Arc radius (alternative to IJK, limited to <=180 deg arcs on some controls)",
+            "P": "Number of full turns (multi-turn arcs, some controls)",
+            "F": "Feed rate"
+        },
+        "variants": [
+            {
+                "label": "Arc via center offset (IJ)",
+                "parameters": "XYZIJKF",
+                "snippet": "X${1:10} Y${2:0} I${3:5} J${4:5} F${5:200}"
+            },
+            {
+                "label": "Arc via radius (R)",
+                "parameters": "XYZRF",
+                "snippet": "X${1:10} Y${2:0} R${3:5} F${4:200}"
+            }
+        ]
     },
     "G4": {
-        "description": "Dwell (pause for P seconds or P milliseconds depending on control)",
+        "description": "Dwell (pause execution for a specified time)",
         "parameters": {
-            "P": "Dwell time",
-            "X": "Dwell time (LinuxCNC alternative)",
-            "U": "Dwell time (LinuxCNC alternative)",
-            "L": "Optional number of repetitions (LinuxCNC)"
+            "P": "Dwell time (unit varies by control: milliseconds or seconds)",
+            "X": "Dwell time in seconds (LinuxCNC alternative to P)",
+            "U": "Dwell time in seconds (LinuxCNC alternative to P)",
+            "L": "Number of repetitions (LinuxCNC)"
         }
     },
-    "G10": "Data setting (tool offsets / work offsets)",
+    "G5": "Cubic spline interpolation",
+    "G5.1": "Quadratic spline interpolation (LinuxCNC)",
+    "G5.2": "NURBS: add control point",
+    "G5.3": "NURBS: end curve definition",
+    "G6.1": "Spline interpolation (option on some controls)",
+    "G6.2": "NURBS interpolation (option on some controls)",
+    "G7": "Lathe mode: X values are diameters",
+    "G8": "Lathe mode: X values are radii",
+    "G9": "Exact stop for this block only (non-modal)",
+    "G10": {
+        "description": "Programmable data input (set offsets from program)",
+        "parameters": {
+            "L": "Operation type (e.g. L2 = set work offset, L10 = tool length offset)",
+            "P": "Offset number (P1 = G54, P2 = G55, ...)",
+            "R": "Offset value (e.g. rotation angle with L2)",
+            "X": "X offset value",
+            "Y": "Y offset value",
+            "Z": "Z offset value",
+            "A": "A offset value (if equipped)",
+            "B": "B offset value (if equipped)",
+            "C": "C offset value (if equipped)",
+            "I": "X offset for tool length (lathe)",
+            "J": "Y offset for tool length (lathe)",
+            "Q": "Tool parameters (control-specific)"
+        }
+    },
+    "G11": "Cancel programmable data input (G10 mode)",
     "G17": "Select XY machining plane",
     "G18": "Select XZ machining plane",
     "G19": "Select YZ machining plane",
     "G20": "Inch input mode",
     "G21": "Metric input mode",
     "G28": {
-        "description": "Return to machine reference position (home)",
+        "description": "Return to machine reference position (home); axis words are intermediate points",
         "parameters": {
-            "X": "Home X axis (omit to stay)",
-            "Y": "Home Y axis (omit to stay)",
-            "Z": "Home Z axis (omit to stay)",
-            "A": "Home A axis (if equipped)",
-            "B": "Home B axis (if equipped)",
-            "C": "Home C axis (if equipped)"
+            "X": "Intermediate X point before homing (omit axis to not home it)",
+            "Y": "Intermediate Y point before homing",
+            "Z": "Intermediate Z point before homing",
+            "A": "Intermediate A point (if equipped)",
+            "B": "Intermediate B point (if equipped)",
+            "C": "Intermediate C point (if equipped)"
         }
     },
-    "G30": "Return to secondary reference position",
-    "G33": "Threading, constant lead",
+    "G28.1": "Set current position as the G28 reference position (LinuxCNC, GRBL)",
+    "G30": {
+        "description": "Return to secondary reference position",
+        "parameters": {
+            "X": "Intermediate X point before moving",
+            "Y": "Intermediate Y point before moving",
+            "Z": "Intermediate Z point before moving",
+            "A": "Intermediate A point (if equipped)",
+            "B": "Intermediate B point (if equipped)",
+            "C": "Intermediate C point (if equipped)",
+            "P": "Reference point number (P1-P4, some controls)"
+        }
+    },
+    "G30.1": "Set current position as the G30 reference position (LinuxCNC, GRBL)",
+    "G33": {
+        "description": "Spindle-synchronized motion (threading)",
+        "parameters": {
+            "X": "End position X",
+            "Y": "End position Y",
+            "Z": "End position Z",
+            "K": "Distance per spindle revolution (thread pitch / lead)",
+            "F": "Feed rate",
+            "E": "Spindle number (optional, default 0; LinuxCNC)",
+            "S": "Spindle speed (RPM)"
+        }
+    },
+    "G38.2": {
+        "description": "Probe toward target; stop on contact, alarm if no contact",
+        "parameters": {
+            "X": "Probe target X",
+            "Y": "Probe target Y",
+            "Z": "Probe target Z",
+            "A": "Probe target A (if equipped)",
+            "B": "Probe target B (if equipped)",
+            "C": "Probe target C (if equipped)",
+            "F": "Probe feed rate"
+        }
+    },
+    "G38.3": {
+        "description": "Probe toward target; stop on contact, no alarm on miss",
+        "parameters": {
+            "X": "Probe target X",
+            "Y": "Probe target Y",
+            "Z": "Probe target Z",
+            "A": "Probe target A (if equipped)",
+            "B": "Probe target B (if equipped)",
+            "C": "Probe target C (if equipped)",
+            "F": "Probe feed rate"
+        }
+    },
+    "G38.4": {
+        "description": "Probe away from target; stop on contact break, alarm if no break",
+        "parameters": {
+            "X": "Probe target X",
+            "Y": "Probe target Y",
+            "Z": "Probe target Z",
+            "A": "Probe target A (if equipped)",
+            "B": "Probe target B (if equipped)",
+            "C": "Probe target C (if equipped)",
+            "F": "Probe feed rate"
+        }
+    },
+    "G38.5": {
+        "description": "Probe away from target; stop on contact break, no alarm on miss",
+        "parameters": {
+            "X": "Probe target X",
+            "Y": "Probe target Y",
+            "Z": "Probe target Z",
+            "A": "Probe target A (if equipped)",
+            "B": "Probe target B (if equipped)",
+            "C": "Probe target C (if equipped)",
+            "F": "Probe feed rate"
+        }
+    },
     "G40": "Tool radius compensation cancel",
-    "G41": "Tool radius compensation, left of path",
-    "G42": "Tool radius compensation, right of path",
-    "G43": "Tool length compensation + (activate H offset)",
-    "G44": "Tool length compensation - (activate H offset)",
+    "G41": {
+        "description": "Tool radius compensation, left of path",
+        "parameters": {
+            "D": "Tool diameter/offset register number"
+        }
+    },
+    "G42": {
+        "description": "Tool radius compensation, right of path",
+        "parameters": {
+            "D": "Tool diameter/offset register number"
+        }
+    },
+    "G41.1": {
+        "description": "Tool radius compensation left, D = actual diameter",
+        "parameters": {
+            "D": "Tool diameter value"
+        }
+    },
+    "G42.1": {
+        "description": "Tool radius compensation right, D = actual diameter",
+        "parameters": {
+            "D": "Tool diameter value"
+        }
+    },
+    "G43": {
+        "description": "Tool length compensation + (activate H offset)",
+        "parameters": {
+            "H": "Tool length offset register number",
+            "Z": "Z position (with motion)"
+        }
+    },
+    "G43.1": {
+        "description": "Dynamic tool length offset (LinuxCNC, GRBL)",
+        "parameters": {
+            "I": "X axis offset (lathe)",
+            "J": "Y axis offset (lathe)",
+            "K": "Z axis offset"
+        }
+    },
+    "G44": {
+        "description": "Tool length compensation - (activate H offset)",
+        "parameters": {
+            "H": "Tool length offset register number"
+        }
+    },
     "G49": "Tool length compensation cancel",
-    "G53": "Move in machine coordinates (non-modal)",
+    "G50": "Scaling cancel (some controls: max spindle speed with S)",
+    "G50.1": "Programmable mirror image cancel",
+    "G51": {
+        "description": "Scaling on (requires control option)",
+        "parameters": {
+            "X": "Scaling center X (optional)",
+            "Y": "Scaling center Y (optional)",
+            "Z": "Scaling center Z (optional)",
+            "P": "Uniform scaling factor (all axes)",
+            "I": "X axis scaling factor",
+            "J": "Y axis scaling factor",
+            "K": "Z axis scaling factor"
+        }
+    },
+    "G51.1": "Programmable mirror image on",
+    "G52": {
+        "description": "Temporary local coordinate system offset (applies on top of active work offset)",
+        "parameters": {
+            "X": "X offset",
+            "Y": "Y offset",
+            "Z": "Z offset",
+            "A": "A offset (if equipped)",
+            "B": "B offset (if equipped)",
+            "C": "C offset (if equipped)"
+        }
+    },
+    "G53": {
+        "description": "Move in machine coordinates (non-modal, must be on every line)",
+        "parameters": {
+            "X": "Machine-coordinate X",
+            "Y": "Machine-coordinate Y",
+            "Z": "Machine-coordinate Z",
+            "A": "Machine-coordinate A (if equipped)",
+            "B": "Machine-coordinate B (if equipped)",
+            "C": "Machine-coordinate C (if equipped)"
+        }
+    },
     "G54": "Select work coordinate system 1",
     "G55": "Select work coordinate system 2",
     "G56": "Select work coordinate system 3",
     "G57": "Select work coordinate system 4",
     "G58": "Select work coordinate system 5",
     "G59": "Select work coordinate system 6",
-    "G61": "Exact stop mode",
-    "G64": "Cutting mode (look-ahead / continuous)",
-    "G65": "Custom macro call (non-modal)",
-    "G66": "Custom macro call (modal)",
+    "G59.1": "Select work coordinate system 7",
+    "G59.2": "Select work coordinate system 8",
+    "G59.3": "Select work coordinate system 9",
+    "G61": "Exact stop mode (decelerate to zero at each block end)",
+    "G61.1": "Exact stop mode (aggressive variant)",
+    "G64": {
+        "description": "Continuous path / corner blending mode",
+        "parameters": {
+            "P": "Maximum deviation from programmed path (tolerance)",
+            "Q": "Collinearity threshold for combining short segments (LinuxCNC)"
+        }
+    },
+    "G65": {
+        "description": "Custom macro call (non-modal)",
+        "parameters": {
+            "P": "Macro program number",
+            "L": "Repeat count (some controls)",
+            "A": "Macro argument (any letter A-Z may be used)",
+            "B": "Macro argument (any letter A-Z may be used)",
+            "C": "Macro argument (any letter A-Z may be used)",
+            "D": "Macro argument (any letter A-Z may be used)",
+            "E": "Macro argument (any letter A-Z may be used)",
+            "F": "Macro argument (any letter A-Z may be used)",
+            "G": "Macro argument (any letter A-Z may be used)",
+            "H": "Macro argument (any letter A-Z may be used)",
+            "I": "Macro argument (any letter A-Z may be used)",
+            "J": "Macro argument (any letter A-Z may be used)",
+            "K": "Macro argument (any letter A-Z may be used)",
+            "M": "Macro argument (any letter A-Z may be used)",
+            "N": "Macro argument (any letter A-Z may be used)",
+            "O": "Macro argument (any letter A-Z may be used)",
+            "Q": "Macro argument (any letter A-Z may be used)",
+            "R": "Macro argument (any letter A-Z may be used)",
+            "S": "Macro argument (any letter A-Z may be used)",
+            "T": "Macro argument (any letter A-Z may be used)",
+            "U": "Macro argument (any letter A-Z may be used)",
+            "V": "Macro argument (any letter A-Z may be used)",
+            "W": "Macro argument (any letter A-Z may be used)",
+            "X": "Macro argument (any letter A-Z may be used)",
+            "Y": "Macro argument (any letter A-Z may be used)",
+            "Z": "Macro argument (any letter A-Z may be used)"
+        }
+    },
+    "G66": {
+        "description": "Custom macro call (modal)",
+        "parameters": {
+            "P": "Macro program number"
+        }
+    },
     "G67": "Custom macro modal call cancel",
-    "G68": "Coordinate system rotation",
+    "G68": {
+        "description": "Coordinate system rotation",
+        "parameters": {
+            "X": "Rotation center X (default: current position)",
+            "Y": "Rotation center Y (default: current position)",
+            "Z": "Rotation center Z (default: current position)",
+            "R": "Rotation angle in degrees (+ = counter-clockwise)",
+            "I": "Rotation axis X component (3D rotation)",
+            "J": "Rotation axis Y component (3D rotation)",
+            "K": "Rotation axis Z component (3D rotation)"
+        }
+    },
+    "G68.1": "Coordinate rotation, program variant (Mitsubishi)",
+    "G68.2": "Global rotation with NC transform plane (5-axis kinematics)",
+    "G68.3": "Local rotation with NC transform plane (5-axis kinematics)",
     "G69": "Coordinate system rotation cancel",
-    "G73": "Canned cycle: high-speed peck drilling",
-    "G74": "Canned cycle: left-hand (reverse) tapping",
-    "G76": "Canned cycle: fine boring / single-point threading",
+    "G69.1": "Cancel all coordinate rotations (Mitsubishi)",
+    "G70": "Lathe finishing cycle (finish profile defined by P/Q blocks)",
+    "G71": {
+        "description": "Lathe roughing cycle (OD/ID)",
+        "parameters": {
+            "U": "Depth of cut per pass (first block); finish allowance in X (second block)",
+            "W": "Depth of cut per pass (face roughing) / finish allowance in Z",
+            "R": "Retract amount after each pass",
+            "P": "Starting block number of finish profile",
+            "Q": "Ending block number of finish profile",
+            "F": "Roughing feed rate",
+            "S": "Spindle speed",
+            "T": "Tool number",
+            "D": "Depth of cut (Haas variant)",
+            "I": "X allowance for last pass (Haas)",
+            "K": "Z allowance for last pass (Haas)"
+        }
+    },
+    "G72": "Lathe face roughing cycle",
+    "G73": {
+        "description": "Canned cycle: high-speed peck drilling (small retract, chip breaking)",
+        "parameters": {
+            "X": "Hole X position",
+            "Y": "Hole Y position",
+            "Z": "Hole bottom Z position",
+            "R": "Retract plane Z",
+            "Q": "Peck depth increment",
+            "P": "Dwell time at bottom (optional)",
+            "F": "Feed rate",
+            "L": "Repeat count (K on some controls)",
+            "K": "Repeat count (L on some controls)"
+        }
+    },
+    "G74": {
+        "description": "Canned cycle: left-hand (reverse) tapping",
+        "parameters": {
+            "X": "Hole X position",
+            "Y": "Hole Y position",
+            "Z": "Hole bottom Z position",
+            "R": "Retract plane Z",
+            "P": "Dwell time at bottom (optional)",
+            "F": "Feed rate (must equal RPM x pitch)",
+            "L": "Repeat count (K on some controls)",
+            "K": "Repeat count (L on some controls)"
+        }
+    },
+    "G76": {
+        "description": "Canned cycle: fine boring (spindle orient + shift away from wall)",
+        "parameters": {
+            "X": "Hole X position",
+            "Y": "Hole Y position",
+            "Z": "Hole bottom Z position",
+            "R": "Retract plane Z",
+            "Q": "Shift distance away from bore wall after spindle orient",
+            "P": "Dwell time at bottom (optional)",
+            "I": "X shift for second hole (some controls)",
+            "J": "Y shift for second hole (some controls)",
+            "F": "Feed rate",
+            "L": "Repeat count (K on some controls)",
+            "K": "Repeat count (L on some controls)"
+        }
+    },
     "G80": "Cancel canned drilling cycle",
     "G81": {
         "description": "Canned cycle: simple drilling",
@@ -121,7 +434,9 @@
             "Z": "Hole bottom Z position",
             "R": "Retract plane Z",
             "P": "Dwell time at bottom (optional)",
-            "F": "Feed rate"
+            "F": "Feed rate",
+            "L": "Repeat count (K on some controls)",
+            "K": "Repeat count (L on some controls)"
         },
         "variants": [
             {
@@ -133,22 +448,29 @@
                 "label": "Hole with dwell",
                 "parameters": "XYZRPF",
                 "snippet": "X${1:0} Y${2:0} Z${3:-5} R${4:2} P${5:0.5} F${6:100}"
+            },
+            {
+                "label": "Multiple holes (repeated)",
+                "parameters": "XYZRFK",
+                "snippet": "X${1:0} Y${2:0} Z${3:-5} R${4:2} F${5:100} K${6:4}"
             }
         ]
     },
     "G82": {
-        "description": "Canned cycle: drilling with dwell",
+        "description": "Canned cycle: drilling with dwell at bottom",
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
             "Z": "Hole bottom Z position",
             "R": "Retract plane Z",
             "P": "Dwell time at bottom",
-            "F": "Feed rate"
+            "F": "Feed rate",
+            "L": "Repeat count (K on some controls)",
+            "K": "Repeat count (L on some controls)"
         }
     },
     "G83": {
-        "description": "Canned cycle: peck drilling (deep holes)",
+        "description": "Canned cycle: peck drilling (full retract to R plane each peck)",
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
@@ -156,7 +478,9 @@
             "R": "Retract plane Z",
             "Q": "Peck depth increment",
             "P": "Dwell time at bottom (optional)",
-            "F": "Feed rate"
+            "F": "Feed rate",
+            "L": "Repeat count (K on some controls)",
+            "K": "Repeat count (L on some controls)"
         },
         "variants": [
             {
@@ -166,20 +490,126 @@
             }
         ]
     },
-    "G84": "Canned cycle: tapping (right-hand)",
-    "G85": "Canned cycle: boring",
-    "G86": "Canned cycle: boring with spindle stop",
-    "G87": "Canned cycle: back boring",
-    "G88": "Canned cycle: boring with dwell",
-    "G89": "Canned cycle: boring with dwell and spindle stop",
+    "G84": {
+        "description": "Canned cycle: tapping, right-hand thread",
+        "parameters": {
+            "X": "Hole X position",
+            "Y": "Hole Y position",
+            "Z": "Hole bottom Z position",
+            "R": "Retract plane Z",
+            "P": "Dwell time at bottom (optional)",
+            "F": "Feed rate (must equal RPM x pitch)",
+            "L": "Repeat count (K on some controls)",
+            "K": "Repeat count (L on some controls)"
+        }
+    },
+    "G85": {
+        "description": "Canned cycle: boring (feed in, feed out)",
+        "parameters": {
+            "X": "Hole X position",
+            "Y": "Hole Y position",
+            "Z": "Hole bottom Z position",
+            "R": "Retract plane Z",
+            "P": "Dwell time at bottom (optional)",
+            "F": "Feed rate",
+            "L": "Repeat count (K on some controls)",
+            "K": "Repeat count (L on some controls)"
+        }
+    },
+    "G86": {
+        "description": "Canned cycle: boring with spindle stop and rapid out",
+        "parameters": {
+            "X": "Hole X position",
+            "Y": "Hole Y position",
+            "Z": "Hole bottom Z position",
+            "R": "Retract plane Z",
+            "P": "Dwell time at bottom (optional)",
+            "F": "Feed rate",
+            "L": "Repeat count (K on some controls)",
+            "K": "Repeat count (L on some controls)"
+        }
+    },
+    "G87": {
+        "description": "Canned cycle: back boring",
+        "parameters": {
+            "X": "Hole X position",
+            "Y": "Hole Y position",
+            "Z": "Hole bottom Z position",
+            "R": "Retract plane Z",
+            "Q": "Lateral shift after spindle orient",
+            "I": "X repositioning offset",
+            "J": "Y repositioning offset",
+            "P": "Dwell time at bottom (optional)",
+            "F": "Feed rate",
+            "L": "Repeat count (K on some controls)",
+            "K": "Repeat count (L on some controls)"
+        }
+    },
+    "G88": {
+        "description": "Canned cycle: boring with manual retract",
+        "parameters": {
+            "X": "Hole X position",
+            "Y": "Hole Y position",
+            "Z": "Hole bottom Z position",
+            "R": "Retract plane Z",
+            "P": "Dwell time at bottom (optional)",
+            "F": "Feed rate",
+            "L": "Repeat count (K on some controls)",
+            "K": "Repeat count (L on some controls)"
+        }
+    },
+    "G89": {
+        "description": "Canned cycle: boring with dwell and feed out",
+        "parameters": {
+            "X": "Hole X position",
+            "Y": "Hole Y position",
+            "Z": "Hole bottom Z position",
+            "R": "Retract plane Z",
+            "P": "Dwell time at bottom",
+            "F": "Feed rate",
+            "L": "Repeat count (K on some controls)",
+            "K": "Repeat count (L on some controls)"
+        }
+    },
     "G90": "Absolute positioning mode",
+    "G90.1": "Absolute arc center mode (IJK are absolute coordinates; LinuxCNC)",
     "G91": "Incremental positioning mode",
-    "G92": "Set current position / temporary work offset",
-    "G93": "Feed rate mode: inverse time",
-    "G94": "Feed rate mode: per minute",
-    "G95": "Feed rate mode: per revolution",
-    "G96": "Constant surface speed mode",
-    "G97": "Constant spindle speed mode",
-    "G98": "Canned cycle return to initial plane",
-    "G99": "Canned cycle return to R point (peck retract)"
+    "G91.1": "Incremental arc center mode (IJK are offsets from arc start; LinuxCNC)",
+    "G92": {
+        "description": "Set current position / temporary work offset (shifts all coordinate systems, causes no motion)",
+        "parameters": {
+            "X": "X coordinate to assign to current position",
+            "Y": "Y coordinate to assign to current position",
+            "Z": "Z coordinate to assign to current position",
+            "A": "A coordinate to assign to current position (if equipped)",
+            "B": "B coordinate to assign to current position (if equipped)",
+            "C": "C coordinate to assign to current position (if equipped)"
+        }
+    },
+    "G92.1": "Cancel G92 offset (reset to zero)",
+    "G92.2": "Suspend G92 offset without clearing (LinuxCNC)",
+    "G92.3": "Restore suspended G92 offset (LinuxCNC)",
+    "G93": {
+        "description": "Feed rate mode: inverse time (F = minutes per move; F required on every motion block)",
+        "parameters": {
+            "F": "Inverse time feed rate"
+        }
+    },
+    "G94": "Feed rate mode: units per minute",
+    "G95": "Feed rate mode: units per spindle revolution",
+    "G96": {
+        "description": "Constant surface speed mode (lathe)",
+        "parameters": {
+            "S": "Surface speed (SFM or m/min depending on units)",
+            "D": "Maximum spindle RPM limit"
+        }
+    },
+    "G97": {
+        "description": "Constant spindle speed mode (lathe/mill)",
+        "parameters": {
+            "S": "Spindle speed in RPM"
+        }
+    },
+    "G98": "Canned cycle return to initial level (on lathes: feed per minute)",
+    "G99": "Canned cycle return to R point (on lathes: feed per revolution)"
 }

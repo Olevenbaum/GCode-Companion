@@ -1,0 +1,231 @@
+{
+    "G5": {
+        "description": "Cubic B-spline in XY plane (LinuxCNC)",
+        "parameters": {
+            "X": "Destination X",
+            "Y": "Destination Y",
+            "I": "Offset to first control point X",
+            "J": "Offset to first control point Y",
+            "P": "Offset to second control point X",
+            "Q": "Offset to second control point Y"
+        }
+    },
+    "G5.1": "Quadratic B-spline (LinuxCNC)",
+    "G5.2": "NURBS: add control point (LinuxCNC)",
+    "G5.3": "NURBS: end curve definition (LinuxCNC)",
+    "G6.1": "Spline interpolation (LinuxCNC, requires option)",
+    "G6.2": {
+        "description": "NURBS interpolation (LinuxCNC, requires option)",
+        "parameters": {
+            "P": "Curve degree (default 4)",
+            "K": "Knot vector",
+            "X": "Control point X",
+            "Y": "Control point Y",
+            "Z": "Control point Z",
+            "R": "Control point weight",
+            "F": "Feed rate"
+        }
+    },
+    "G7": "Lathe mode: X values are diameters",
+    "G8": "Lathe mode: X values are radii",
+    "G28": {
+        "description": "Return to machine reference position (LinuxCNC)",
+        "parameters": {
+            "X": "Intermediate X point (required for safe homing)",
+            "Y": "Intermediate Y point",
+            "Z": "Intermediate Z point",
+            "A": "Intermediate A point (if equipped)",
+            "B": "Intermediate B point (if equipped)",
+            "C": "Intermediate C point (if equipped)"
+        }
+    },
+    "G28.1": "Set current position as G28 reference position",
+    "G30": {
+        "description": "Return to secondary reference position (LinuxCNC)",
+        "parameters": {
+            "X": "Intermediate X point",
+            "Y": "Intermediate Y point",
+            "Z": "Intermediate Z point",
+            "P": "Reference point number (P1-P4)"
+        }
+    },
+    "G30.1": "Set current position as G30 reference position",
+    "G33": {
+        "description": "Spindle-synchronized threading (LinuxCNC)",
+        "parameters": {
+            "X": "End position X",
+            "Y": "End position Y",
+            "Z": "End position Z",
+            "K": "Distance per spindle revolution (thread pitch)",
+            "E": "Spindle number (optional)",
+            "F": "Feed rate",
+            "S": "Spindle speed (RPM)"
+        }
+    },
+    "G33.1": {
+        "description": "Rigid tapping with spindle return (LinuxCNC)",
+        "parameters": {
+            "X": "End position X",
+            "Y": "End position Y",
+            "Z": "End position Z",
+            "K": "Thread pitch",
+            "P": "Spindle behavior (P1 = stop spindle at end)",
+            "F": "Feed rate",
+            "S": "Spindle speed (RPM)"
+        }
+    },
+    "G38.2": {
+        "description": "Probe toward target; stop on contact, alarm on miss (LinuxCNC)",
+        "parameters": {
+            "X": "Probe target X",
+            "Y": "Probe target Y",
+            "Z": "Probe target Z",
+            "A": "Probe target A (if equipped)",
+            "B": "Probe target B (if equipped)",
+            "C": "Probe target C (if equipped)",
+            "F": "Probe feed rate"
+        }
+    },
+    "G38.3": {
+        "description": "Probe toward target; stop on contact, no alarm on miss (LinuxCNC)",
+        "parameters": {
+            "X": "Probe target X",
+            "Y": "Probe target Y",
+            "Z": "Probe target Z",
+            "F": "Probe feed rate"
+        }
+    },
+    "G38.4": {
+        "description": "Probe away from target; stop on contact break, alarm on no break (LinuxCNC)",
+        "parameters": {
+            "X": "Probe target X",
+            "Y": "Probe target Y",
+            "Z": "Probe target Z",
+            "F": "Probe feed rate"
+        }
+    },
+    "G38.5": {
+        "description": "Probe away from target; stop on contact break, no alarm on miss (LinuxCNC)",
+        "parameters": {
+            "X": "Probe target X",
+            "Y": "Probe target Y",
+            "Z": "Probe target Z",
+            "F": "Probe feed rate"
+        }
+    },
+    "G43.1": {
+        "description": "Dynamic tool length offset (LinuxCNC)",
+        "parameters": {
+            "I": "X axis offset (lathe)",
+            "J": "Y axis offset (lathe)",
+            "K": "Z axis offset"
+        }
+    },
+    "G43.2": {
+        "description": "Apply additional tool length offset (LinuxCNC)",
+        "parameters": {
+            "H": "Tool number for additional offset"
+        }
+    },
+    "G53": {
+        "description": "Move in machine coordinates (LinuxCNC)",
+        "parameters": {
+            "X": "Machine-coordinate X",
+            "Y": "Machine-coordinate Y",
+            "Z": "Machine-coordinate Z",
+            "A": "Machine-coordinate A (if equipped)",
+            "B": "Machine-coordinate B (if equipped)",
+            "C": "Machine-coordinate C (if equipped)"
+        }
+    },
+    "G70": "Lathe finishing cycle (finish profile defined by P/Q blocks)",
+    "G71": {
+        "description": "Lathe roughing cycle OD/ID (LinuxCNC)",
+        "parameters": {
+            "U": "Depth of cut per pass",
+            "R": "Retract after each pass",
+            "P": "Start block of profile",
+            "Q": "End block of profile",
+            "F": "Feed rate",
+            "S": "Spindle speed",
+            "T": "Tool number"
+        }
+    },
+    "G72": "Lathe face roughing cycle (LinuxCNC)",
+    "G76": {
+        "description": "Fine boring / threading cycle (LinuxCNC)",
+        "parameters": {
+            "X": "Hole X position",
+            "Y": "Hole Y position",
+            "Z": "Hole bottom Z position",
+            "R": "Retract plane Z",
+            "P": "Dwell time at bottom",
+            "Q": "Shift away from wall after orient",
+            "F": "Feed rate",
+            "H": "Additional parameter (LinuxCNC)",
+            "L": "Additional parameter (LinuxCNC)",
+            "E": "Additional parameter (LinuxCNC)"
+        }
+    },
+    "G90.1": "Absolute arc center mode (IJK are absolute; LinuxCNC)",
+    "G91.1": "Incremental arc center mode (IJK are offsets; LinuxCNC)",
+    "G92": {
+        "description": "Set current position / temporary work offset (LinuxCNC)",
+        "parameters": {
+            "X": "X coordinate to assign",
+            "Y": "Y coordinate to assign",
+            "Z": "Z coordinate to assign",
+            "A": "A coordinate to assign (if equipped)",
+            "B": "B coordinate to assign (if equipped)",
+            "C": "C coordinate to assign (if equipped)"
+        }
+    },
+    "G92.1": "Cancel G92 offset",
+    "G92.2": "Suspend G92 offset",
+    "G92.3": "Restore suspended G92 offset",
+    "G4": {
+        "description": "Dwell (LinuxCNC: P is always seconds)",
+        "parameters": {
+            "P": "Dwell time in seconds",
+            "X": "Dwell time in seconds (alternative to P)",
+            "U": "Dwell time in seconds (alternative to P)",
+            "L": "Number of repetitions"
+        }
+    },
+    "M50": {
+        "description": "Feed rate override (LinuxCNC)",
+        "parameters": {
+            "P": "Feed rate percentage"
+        }
+    },
+    "M51": {
+        "description": "Feed rate override (LinuxCNC)",
+        "parameters": {
+            "P": "Feed rate percentage"
+        }
+    },
+    "M60": "Pallet shuttle and program stop (LinuxCNC)",
+    "M61": "Set tool number / chuck select (LinuxCNC: set tool number)",
+    "M66": {
+        "description": "Wait on input signal (LinuxCNC)",
+        "parameters": {
+            "P": "Input number",
+            "E": "Edge type",
+            "L": "Timeout"
+        }
+    },
+    "M98": {
+        "description": "Subprogram call (LinuxCNC)",
+        "parameters": {
+            "P": "Program number",
+            "L": "Repeat count"
+        }
+    },
+    "M99": {
+        "description": "Return from subprogram (LinuxCNC)",
+        "parameters": {
+            "P": "Line number to jump to (optional)",
+            "L": "Repeat count"
+        }
+    }
+}

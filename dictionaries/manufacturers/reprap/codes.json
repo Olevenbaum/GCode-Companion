@@ -1,0 +1,104 @@
+{
+    "G28": {
+        "description": "Home axes (RepRapFirmware)",
+        "parameters": {
+            "X": "Home X axis only",
+            "Y": "Home Y axis only",
+            "Z": "Home Z axis only",
+            "U": "Home U axis (if equipped)",
+            "V": "Home V axis (if equipped)",
+            "A": "Home A axis (if equipped)",
+            "B": "Home B axis (if equipped)",
+            "C": "Home C axis (if equipped)",
+            "R": "Home named robot (3D printer: usually 'R1' or omitted)"
+        }
+    },
+    "G32": {
+        "description": "Run bed leveling / calibration macro (RepRapFirmware executes bed.g)",
+        "parameters": {}
+    },
+    "M118": {
+        "description": "Message to console / target (RepRapFirmware)",
+        "parameters": {
+            "P": "Target: 0 = all, 1 = USB/serial, 2 = PanelDue, 3 = HTTP, 4 = Telnet, 5 = MQTT, 6 = CANbus",
+            "S": "Message text (quoted)",
+            "L": "Log level 0-3",
+            "T": "MQTT topic (quoted)",
+            "Q": "Quote message text",
+            "R": "Repeat message"
+        }
+    },
+    "M555": {
+        "description": "Compatibility mode (RepRapFirmware)",
+        "parameters": {
+            "S": "1 = RepRapFirmware, 2 = Marlin, 3 = RepRap (legacy), 4 = Sprinter"
+        }
+    },
+    "M584": {
+        "description": "Map axes to drives (required on RRF 3.x)",
+        "parameters": {
+            "X": "Drive number for X axis",
+            "Y": "Drive number for Y axis",
+            "Z": "Drive number for Z axis",
+            "U": "Drive number for U axis",
+            "V": "Drive number for V axis",
+            "A": "Drive number for A axis",
+            "B": "Drive number for B axis",
+            "C": "Drive number for C axis",
+            "D": "Drive number for D axis",
+            "E": "Drive number for E axis"
+        }
+    },
+    "M590": "Filament error handling config (RepRapFirmware)",
+    "M591": {
+        "description": "Filament sensing config (RepRapFirmware)",
+        "parameters": {
+            "S": "Sensor type 0-7",
+            "P": "Enable/disable sensor",
+            "C": "Check for filament at startup",
+            "D": "Allowed distance before error",
+            "H": "Hysteresis",
+            "R": "Restore on insert",
+            "T": "Timeout",
+            "W": "What to do on runout (0 = display, 1 = pause, etc.)"
+        }
+    },
+    "M122": "Diagnostics report (RepRapFirmware)",
+    "M400": "Wait for all queued moves to complete",
+    "M106": {
+        "description": "Set fan speed (RepRapFirmware)",
+        "parameters": {
+            "S": "Fan speed 0-255",
+            "P": "Fan index (P2, P3 = additional fans)"
+        }
+    },
+    "M107": "Turn off fan (RepRapFirmware)",
+    "M140": {
+        "description": "Set bed temperature, no wait (RepRapFirmware)",
+        "parameters": {
+            "S": "Target temperature (C)"
+        }
+    },
+    "M190": {
+        "description": "Set bed temperature and wait (RepRapFirmware)",
+        "parameters": {
+            "S": "Target temperature (C)"
+        }
+    },
+    "M104": {
+        "description": "Set extruder temperature, no wait (RepRapFirmware)",
+        "parameters": {
+            "S": "Target temperature (C)",
+            "R": "Wait-until temperature",
+            "T": "Extruder index"
+        }
+    },
+    "M109": {
+        "description": "Set extruder temperature and wait (RepRapFirmware)",
+        "parameters": {
+            "S": "Target temperature (C)",
+            "R": "Wait-until temperature",
+            "T": "Extruder index"
+        }
+    }
+}

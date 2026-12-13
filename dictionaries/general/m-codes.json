@@ -1,18 +1,18 @@
 {
     "M0": "Program stop (requires operator input to continue)",
-    "M1": "Optional stop",
-    "M2": "Program end (return to start of program)",
+    "M1": "Optional stop (only if optional-stop switch is on)",
+    "M2": "Program end (reset modal state, rewind on some controls)",
     "M3": {
         "description": "Spindle start, clockwise",
         "parameters": {
-            "S": "Spindle speed (RPM or SFM depending on control)",
+            "S": "Spindle speed (RPM)",
             "P": "Additional spindle parameter (control-specific)"
         }
     },
     "M4": {
         "description": "Spindle start, counter-clockwise",
         "parameters": {
-            "S": "Spindle speed (RPM or SFM depending on control)",
+            "S": "Spindle speed (RPM)",
             "P": "Additional spindle parameter (control-specific)"
         }
     },
@@ -23,12 +23,99 @@
             "T": "Tool number to load"
         }
     },
-    "M7": "Coolant on - mist / spray",
-    "M8": "Coolant on - flood",
-    "M9": "Coolant off",
-    "M19": "Spindle orient / stop at fixed angle",
-    "M30": "Program end and rewind to start",
+    "M7": "Mist / spray coolant on",
+    "M8": "Flood coolant on",
+    "M9": "Coolant off (all coolant)",
+    "M10": "Clamp / brake on (machine-specific)",
+    "M11": "Clamp / brake off (machine-specific)",
+    "M19": {
+        "description": "Orient spindle to fixed angle (rigid tapping, tool change)",
+        "parameters": {
+            "R": "Orientation angle",
+            "Q": "Additional orientation parameter (control-specific)",
+            "P": "Additional orientation parameter (control-specific)"
+        }
+    },
+    "M29": {
+        "description": "Rigid tapping mode (required before G84 on some controls)",
+        "parameters": {
+            "S": "Spindle speed (RPM)"
+        }
+    },
+    "M30": "Program end and rewind to start (pallet exchange on equipped machines)",
     "M48": "Enable feed and/or spindle speed override",
     "M49": "Disable feed and/or spindle speed override",
-    "M50": "Disable feed override"
+    "M50": {
+        "description": "Feed override control (LinuxCNC)",
+        "parameters": {
+            "P": "Feed rate percentage"
+        }
+    },
+    "M51": {
+        "description": "Feed override control (LinuxCNC)",
+        "parameters": {
+            "P": "Feed rate percentage"
+        }
+    },
+    "M52": "Auxiliary output 1 on (machine-specific)",
+    "M53": "Auxiliary output 2 on (machine-specific)",
+    "M54": "Auxiliary output 3 on (machine-specific)",
+    "M55": "Auxiliary output 4 on (machine-specific)",
+    "M60": {
+        "description": "Pallet change pause (LinuxCNC) / chuck select (Hurco)",
+        "parameters": {}
+    },
+    "M61": {
+        "description": "Set tool number (Tormach) / chuck select (Hurco)",
+        "parameters": {
+            "T": "Tool number"
+        }
+    },
+    "M62": "Auxiliary output 1 off (machine-specific)",
+    "M63": "Auxiliary output 2 off (machine-specific)",
+    "M64": "Auxiliary output 3 off (machine-specific)",
+    "M65": "Auxiliary output 4 off (machine-specific)",
+    "M66": {
+        "description": "Wait on input signal (LinuxCNC)",
+        "parameters": {
+            "P": "Input number",
+            "E": "Edge type",
+            "L": "Timeout"
+        }
+    },
+    "M67": {
+        "description": "Analog output control (Tormach)",
+        "parameters": {
+            "P": "Output number",
+            "Q": "Output value"
+        }
+    },
+    "M68": {
+        "description": "Analog output control (Tormach)",
+        "parameters": {
+            "P": "Output number",
+            "Q": "Output value"
+        }
+    },
+    "M97": {
+        "description": "Local subprogram call (lathe, Haas)",
+        "parameters": {
+            "P": "Subprogram number",
+            "L": "Repeat count"
+        }
+    },
+    "M98": {
+        "description": "Subprogram call",
+        "parameters": {
+            "P": "Program number",
+            "L": "Repeat count"
+        }
+    },
+    "M99": {
+        "description": "Return from subprogram (or loop to N number with P)",
+        "parameters": {
+            "P": "Line number to jump to (optional)",
+            "L": "Repeat count (some controls)"
+        }
+    }
 }
