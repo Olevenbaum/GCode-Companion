@@ -359,7 +359,7 @@
 					"enumDescriptions": [
 						"Follow editor.insertSpaces / editor.tabSize",
 						"Always pad aligned comments with spaces",
-						"Pad aligned comments with tabs where possible (spaces for the remainder)"
+						"Pad aligned comments with tabs up to the next tab stop"
 					],
 					"default": "editor",
 					"description": "Character used for the padding that aligns trailing comments."

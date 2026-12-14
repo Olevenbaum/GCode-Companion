@@ -19,29 +19,24 @@ export interface FormatOptions {
 }
 
 /**
- * Builds the gap between ';' and the comment text. In tabs mode, emits tabs
- * where they land exactly on the target column and spaces for the remainder,
- * so the visual column is identical to pure-space padding.
+ * Column where aligned comment text starts. In tabs mode the target is
+ * rounded up to the next tab stop, so tabs alone reach it exactly.
  */
-function commentPad(width: number, fromColumn: number, tabSize: number, useTabs: boolean): string {
+function commentTarget(textColumn: number, minColumn: number, tabSize: number, useTabs: boolean): number {
+	const target = Math.max(textColumn, minColumn);
+	return useTabs && tabSize > 0 ? Math.ceil(target / tabSize) * tabSize : target;
+}
+
+/** Gap between ';' and the comment text: tabs to the target column, or spaces. */
+function commentPad(fromColumn: number, targetColumn: number, tabSize: number, useTabs: boolean): string {
 	if (!useTabs || tabSize <= 0) {
-		return " ".repeat(width);
+		return " ".repeat(targetColumn - fromColumn);
 	}
 	let out = "";
 	let col = fromColumn;
-	let remaining = width;
-	while (remaining > 0) {
-		const nextStop = (Math.floor(col / tabSize) + 1) * tabSize;
-		const step = nextStop - col;
-		if (step <= remaining) {
-			out += "\t";
-			col = nextStop;
-			remaining -= step;
-		} else {
-			out += " ";
-			col++;
-			remaining--;
-		}
+	while (col < targetColumn) {
+		out += "\t";
+		col = (Math.floor(col / tabSize) + 1) * tabSize;
 	}
 	return out;
 }
@@ -309,12 +304,15 @@ export function formatGcode(text: string, opts: FormatOptions): string {
 				result[idx] = f.code + ";";
 				continue;
 			}
-			const pad = Math.max(textColumn - (f.code.length + 1), 1);
+			const fromColumn = f.code.length + 1; // column right after ';'
+			const target = commentTarget(
+				textColumn,
+				fromColumn + 1, // at least one space between ';' and text
+				opts.tabSize ?? 4,
+				opts.commentPadding === "tabs",
+			);
 			result[idx] =
-				f.code +
-				";" +
-				commentPad(pad, f.code.length + 1, opts.tabSize ?? 4, opts.commentPadding === "tabs") +
-				semi;
+				f.code + ";" + commentPad(fromColumn, target, opts.tabSize ?? 4, opts.commentPadding === "tabs") + semi;
 		}
 		block = [];
 	};
