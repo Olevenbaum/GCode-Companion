@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { parameterIssues, selectorIssues } from "../dictionary/variantSelection";
+import { modalGroupLabel } from "../dictionary/modalGroups";
 
 const VARIABLE = /#(\d+(?:\.\d+)?)/g;
 
@@ -146,6 +147,7 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		if (warnSyntax) {
 			this.checkSyntax(masked, warn);
 			this.checkSelectors(masked, warn);
+			this.checkLineStructure(masked, warn, this.dictionary.profileFormat?.(doc).allowMultipleMCodes === true);
 		}
 		if (warnParams) {
 			this.checkParameters(masked, warn);
@@ -328,6 +330,58 @@ export class GcodeDiagnostics implements vscode.Disposable {
 					for (const issue of parameterIssues(line, entry)) {
 						warn(pos + issue.start, pos + issue.end, issue.message);
 					}
+				}
+			}
+			pos += line.length + 1;
+		}
+	}
+
+	/**
+	 * Warns on line-structure violations: more than one M code per line
+	 * (unless the active profile sets format.allowMultipleMCodes) and
+	 * multiple G codes belonging to the same modal group.
+	 */
+	private checkLineStructure(
+		masked: string,
+		warn: (start: number, end: number, message: string) => void,
+		allowMultipleMCodes: boolean,
+	): void {
+		let pos = 0;
+		for (const line of masked.split("\n")) {
+			// (?<![A-Za-z]) keeps fused forms like N10G1 / M30T2 working while
+			// skipping words such as GOTO or LOG4. T codes are not collected.
+			const codes = [...line.matchAll(/(?<![A-Za-z])[GMgm]\d+(?:\.\d+)?/g)];
+
+			const mCodes = codes.filter((c) => /[Mm]/.test(c[0][0]));
+			if (!allowMultipleMCodes && mCodes.length > 1) {
+				const first = mCodes[0];
+				const last = mCodes[mCodes.length - 1];
+				warn(
+					pos + first.index!,
+					pos + last.index! + last[0].length,
+					"Multiple M codes on one line — most controls only accept one M code per line",
+				);
+			}
+
+			const seenGroups = new Map<number, string>();
+			for (const c of codes) {
+				if (!/[Gg]/.test(c[0][0])) {
+					continue;
+				}
+				const entry = this.dictionary.lookup(normalizeCode(c[0]));
+				const group = entry?.group;
+				if (group === undefined) {
+					continue;
+				}
+				const prev = seenGroups.get(group);
+				if (prev !== undefined) {
+					warn(
+						pos + c.index!,
+						pos + c.index! + c[0].length,
+						`${entry!.code} and ${prev} are both ${modalGroupLabel(group)} — only one G code per modal group per line`,
+					);
+				} else {
+					seenGroups.set(group, entry!.code);
 				}
 			}
 			pos += line.length + 1;

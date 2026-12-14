@@ -16,6 +16,12 @@ export interface ProfileFormat {
     programStart?: string;
     /** line inserted at the very bottom of a program, e.g. "%" for Fanuc */
     programEnd?: string;
+    /**
+     * Set true if the control accepts multiple M codes on one line.
+     * Most controls allow only one — when unset, lines with more than one
+     * M code produce a warning.
+     */
+    allowMultipleMCodes?: boolean;
 }
 
 export interface ManufacturerProfile {

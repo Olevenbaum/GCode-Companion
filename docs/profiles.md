@@ -87,6 +87,12 @@ over bundled ones like codes do.
 `G-Code Companion: Apply Program Markers` uses these values to wrap the file in
 the configured start/end lines (idempotent — existing markers aren't duplicated).
 
+`format` also accepts `"allowMultipleMCodes": true` for controls that accept
+more than one M code on a single line. When unset (the default), the diagnostics
+warn on any line containing multiple M codes — most controls allow only one.
+The same check warns when a line contains multiple G codes from the same modal
+group (e.g. `G90 G91`), regardless of profile.
+
 ## Bundled dictionary layout (for extension developers)
 
 ```

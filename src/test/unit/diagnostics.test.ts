@@ -83,6 +83,59 @@ describe("checkSyntax", () => {
 	});
 });
 
+describe("checkLineStructure", () => {
+	const entries: Record<string, { code: string; group?: number }> = {
+		G0: { code: "G0", group: 1 },
+		G1: { code: "G1", group: 1 },
+		G90: { code: "G90", group: 3 },
+		G91: { code: "G91", group: 3 },
+		G20: { code: "G20", group: 6 },
+		G21: { code: "G21", group: 6 },
+		G4: { code: "G4", group: 0 },
+		G28: { code: "G28" }, // no group -> never conflicts
+	};
+	const dict = { lookup: (c: string) => entries[c] };
+
+	function collect2(text: string, allowMultipleMCodes = false): string[] {
+		const diag = new GcodeDiagnostics({ lookup: () => undefined, onDidChange: () => ({ dispose() {} }) } as any);
+		(diag as any).dictionary = dict;
+		const messages: string[] = [];
+		(diag as any).checkLineStructure(maskCommentsAndStrings(text), (_s: number, _e: number, m: string) => messages.push(m), allowMultipleMCodes);
+		return messages;
+	}
+
+	it("warns on multiple M codes per line by default", () => {
+		const msgs = collect2("M104 S200 M109 S200");
+		assert.strictEqual(msgs.filter((m) => m.includes("Multiple M codes")).length, 1);
+	});
+
+	it("allows multiple M codes when the profile opts in", () => {
+		const msgs = collect2("M104 S200 M109 S200", true);
+		assert.strictEqual(msgs.filter((m) => m.includes("Multiple M codes")).length, 0);
+	});
+
+	it("warns on G codes sharing a modal group", () => {
+		const msgs = collect2("G90 G91 G0 X10");
+		assert.strictEqual(msgs.filter((m) => m.includes("modal group")).length, 1);
+		assert.ok(msgs[0].includes("G91") && msgs[0].includes("G90"), msgs[0]);
+	});
+
+	it("accepts G codes from different modal groups", () => {
+		const msgs = collect2("G90 G21 G1 X10 F500");
+		assert.strictEqual(msgs.filter((m) => m.includes("modal group")).length, 0);
+	});
+
+	it("skips codes without a documented group and ignores comments", () => {
+		const msgs = collect2("G28 G28 G0 ; G90 G91\n(G20 G21) G1 X1");
+		assert.strictEqual(msgs.filter((m) => m.includes("modal group")).length, 0);
+	});
+
+	it("handles fused compact forms", () => {
+		const msgs = collect2("N10G90G91X5");
+		assert.strictEqual(msgs.filter((m) => m.includes("modal group")).length, 1);
+	});
+});
+
 describe("checkChecksums", () => {
 	it("accepts a correct per-line XOR checksum", () => {
 		// XOR of "G1 X5 " is 27 -> *27 is correct
