@@ -15,6 +15,26 @@
 	"categories": [
 		"Programming Languages"
 	],
+	"keywords": [
+		"gcode",
+		"g-code",
+		"cnc",
+		"3d-printing",
+		"fdm",
+		"machining",
+		"dnc",
+		"marlin",
+		"klipper",
+		"fanuc",
+		"grbl",
+		"linuxcnc",
+		"reprap",
+		"duet",
+		"bambu",
+		"snapmaker",
+		"prusa",
+		"creality"
+	],
 	"icon": "assets/icon.png",
 	"main": "./out/extension.js",
 	"contributes": {

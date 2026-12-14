@@ -1,0 +1,101 @@
+# Machine profiles
+
+G-Code Companion's dictionary is hierarchical: **general** codes apply
+everywhere, **manufacturer** profiles add family-specific codes (Fanuc, Marlin,
+Klipper, Bambu Lab, GRBL, LinuxCNC, RepRapFirmware), and **machine** profiles add
+machine-specific codes on top of their manufacturer.
+
+## Choosing a profile
+
+Click the `Companion: …` item in the status bar, or run
+`G-Code Companion: Select Machine Profile` (workspace) / `G-Code Companion: Select Default Machine Profile (Global)`.
+
+- The **workspace** choice is remembered per project and overrides the global default.
+- The **global default** is stored in the `gcode.machineProfile` setting.
+- Pick _Use global default_ in the workspace picker to clear the override.
+
+### Per-file profiles
+
+For files that need a different machine than the rest of the workspace, run
+`G-Code Companion: Select File Profile` with the file open. The choice is stored
+in `<workspace>/.vscode/gcode.json` keyed by the file's path — it follows the file
+when you rename or move it, and is removed if the file is deleted. The status bar
+shows `(this file)` when a file override is active.
+
+## Your own machine profiles
+
+You can also create **profiles** — they appear in the status-bar picker just like
+the bundled ones, marked as *custom*. Two roots are scanned:
+
+| Root | Scope |
+|---|---|
+| `~/.gcode/` | all your projects (next to `dictionary.json`) |
+| `<workspace>/.vscode/gcode/` | one project |
+
+Each root supports the same structure as the bundled dictionaries:
+
+```
+~/.gcode/
+  dictionary.json                  # flat file: always loaded
+  general/*.json                   # extra general codes (optional)
+  manufacturers/<id>/
+    manufacturer.json              # { "id": "...", "label": "..." }
+    codes.json                     # any *.json except the meta file
+  machines/<id>/
+    machine.json                   # { "id": "...", "label": "...", "manufacturer": "<id>" }
+    codes.json
+```
+
+- A user profile with the same `id` as a bundled one **merges** — your codes override.
+- A user machine can inherit a bundled or user manufacturer via `"manufacturer"`.
+- User profiles follow the same precedence: general → manufacturer → machine →
+  flat dictionary files → inline comments.
+- Commands `G-Code Companion: Open User Profiles Folder` / `Open Workspace Profiles Folder`
+  reveal these directories in your file manager.
+- Or let the extension scaffold them: `G-Code Companion: New Manufacturer Profile` /
+  `New Machine Profile` ask for a name (and manufacturer for machines) and create
+  the folder with `manufacturer.json`/`machine.json` + `codes.json` templates.
+  The id is derived from the name (lowercased, dashes).
+- **Share a profile upstream**: `G-Code Companion: Submit Custom Profile as Pull
+  Request` lets you pick one of your custom profiles and opens a pull request on
+  GitHub — the extension forks the repository (if needed), pushes the profile
+  folder to a new branch and opens the PR for you. Requires signing in to VS Code
+  with your GitHub account when prompted.
+
+Code entries inside `codes.json` use the same format as
+[dictionary files](dictionary-format.md) — plain strings or full objects with
+`description`, `parameters`, `variants`, `selector`, `parameterDocs` and `group`.
+
+## Profile format settings
+
+`manufacturer.json` / `machine.json` accept an optional `"format"` block for
+control-specific file conventions. Machine profiles layer their `format` over
+their manufacturer's — the machine wins on conflicts, and user profiles merge
+over bundled ones like codes do.
+
+```json
+{
+    "id": "fanuc",
+    "label": "Fanuc control",
+    "format": {
+        "programStart": "%",
+        "programEnd": "%"
+    }
+}
+```
+
+`G-Code Companion: Apply Program Markers` uses these values to wrap the file in
+the configured start/end lines (idempotent — existing markers aren't duplicated).
+
+## Bundled dictionary layout (for extension developers)
+
+```
+dictionaries/
+  general/*.json                  # always loaded
+  manufacturers/<id>/
+    manufacturer.json             # { "id": "...", "label": "..." }
+    codes.json                    # any *.json except the meta file
+  machines/<id>/
+    machine.json                  # { "id": "...", "label": "...", "manufacturer": "<id>" }
+    codes.json
+```

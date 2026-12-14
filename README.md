@@ -80,219 +80,22 @@ To revert, delete the two keys or set them back to `true`.
 ## Choosing a machine profile
 
 Click the `Companion: …` item in the status bar, or run
-`G-Code Companion: Select Machine Profile` (workspace) / `G-Code Companion: Select Default Machine Profile (Global)`.
+`G-Code Companion: Select Machine Profile` — the choice is per workspace (or
+global via `gcode.machineProfile`). A per-file override is available too.
+Full details: **[docs/profiles.md](docs/profiles.md)**.
 
-- The **workspace** choice is remembered per project and overrides the global default.
-- The **global default** is stored in the `gcode.machineProfile` setting.
-- Pick _Use global default_ in the workspace picker to clear the override.
+## Customizing the dictionary
 
-### Per-file profiles
+You never have to touch `settings.json` for definitions. Two flat JSON files are
+loaded automatically — `~/.gcode/dictionary.json` (global) and
+`.vscode/gcode-dictionary.json` (per workspace) — plus **custom profiles** you can
+scaffold with `G-Code Companion: New Machine Profile` and share upstream via a
+pull request.
 
-For files that need a different machine than the rest of the workspace, run
-`G-Code Companion: Select File Profile` with the file open. The choice is stored
-in `<workspace>/.vscode/gcode.json` keyed by the file's path — it follows the file
-when you rename or move it, and is removed if the file is deleted. The status bar
-shows `(this file)` when a file override is active.
-
-## Your own dictionary files
-
-You never have to touch `settings.json` for definitions. Two JSON files are loaded
-automatically (they are created on demand):
-
-| File                                        | Scope                                                        |
-| ------------------------------------------- | ------------------------------------------------------------ |
-| `~/.gcode/dictionary.json`                  | all your projects (override with `gcode.userDictionaryPath`) |
-| `<workspace>/.vscode/gcode-dictionary.json` | one project (override with `gcode.workspaceDictionaryPath`)  |
-
-Format — a flat JSON object, values may be strings or objects:
-
-```json
-{
-	"G0": "My machine's rapid move",
-	"M118": { "description": "Bluetooth serial output" }
-}
-```
-
-Entries can also document their **parameters** and **usage variants** — this powers
-parameter autocomplete, hover docs and snippet completions:
-
-```json
-{
-	"G81": {
-		"description": "Canned cycle: simple drilling",
-		"parameters": {
-			"X": "Hole X position",
-			"Y": "Hole Y position",
-			"Z": "Hole bottom Z position",
-			"R": "Retract plane Z",
-			"F": "Feed rate"
-		},
-		"variants": [
-			{
-				"label": "Single hole",
-				"parameters": "XYZRF",
-				"snippet": "X${1:0} Y${2:0} Z${3:-5} R${4:2} F${5:100}"
-			},
-			{
-				"label": "Hole with dwell",
-				"parameters": "XYZRPF",
-				"snippet": "X${1:0} Y${2:0} Z${3:-5} R${4:2} P${5:0.5} F${6:100}"
-			}
-		]
-	}
-}
-```
-
-- `parameters`: map of parameter letter → documentation, shown on hover and used
-  for parameter completions after the code. **Markdown is supported.**
-- `variants`: alternative ways to use the code. `parameters` lists the accepted
-  letters; `snippet` is a VS Code snippet (`${1:default}` = tab stop) inserted
-  after the code word — omit it to get a generated `X0 Y0 …` skeleton.
-  Variants can also be plain strings (label only). See the bundled
-  `dictionaries/general/g-codes.json` for full examples.
-
-#### Variants selected by a parameter
-
-When a parameter value chooses between usages (e.g. `P2` selects mode 2), give the
-variant a `selector` — hover then shows only that variant's parameters, and
-parameter completions narrow to its letters. Without a matching selector value,
-the first variant is shown:
-
-```json
-"G17": {
-	"description": "Plane selection",
-	"parameters": {
-		"P": "Mode selector",
-		"X": "X position"
-	},
-	"variants": [
-		{
-			"label": "Mode 1",
-			"selector": { "param": "P", "value": 1 },
-			"parameters": "PX"
-		},
-		{
-			"label": "Mode 2",
-			"selector": { "param": "P", "value": 2 },
-			"parameters": "PY",
-			"parameterDocs": { "Y": "Y position (mode 2 only)" }
-		}
-	]
-}
-```
-
-- `selector`: `{ "param": "P", "value": 2 }` — the variant applies while `P`
-  carries that value on the line (`P2`, `P2.0` and `P02` all match `2`).
-- `parameterDocs`: optional per-variant parameter documentation, merged over the
-  entry's `parameters` for that variant only.
-
-#### Modal groups
-
-G-codes can declare their **modal group** — the group of settings the code
-belongs to (motion, plane selection, units, canned cycles, ...). It is shown on
-hover and powers the dictionary view's `"group"` sort:
-
-```json
-"G1": {
-	"description": "Linear interpolation (cutting move at feed rate)",
-	"group": 1,
-	"parameters": { "X": "Target X position", "F": "Feed rate" }
-}
-```
-
-`group` is the modal group number: `0` = non-modal, `1` = motion, `2` = plane
-selection, `3` = distance mode, `4` = cutter compensation, `5` = feed rate mode,
-`6` = units, `8` = tool length offset, `9` = canned cycle return, `10` = canned
-cycle, `12` = coordinate system, `13` = path control, `14` = spindle speed,
-`16` = coordinate rotation. M-codes have no modal groups.
-
-Commands `G-Code Companion: Open User Dictionary File` and `G-Code Companion: Open Workspace Dictionary File`
-create and open these files for you. Files are watched — edits apply immediately
-(or run `G-Code Companion: Reload Dictionaries`).
-
-### Your own machine profiles
-
-You can also create **profiles** — they appear in the status-bar picker just like
-the bundled ones, marked as *custom*. Two roots are scanned:
-
-| Root | Scope |
-|---|---|
-| `~/.gcode/` | all your projects (next to `dictionary.json`) |
-| `<workspace>/.vscode/gcode/` | one project |
-
-Each root supports the same structure as the bundled dictionaries:
-
-```
-~/.gcode/
-  dictionary.json                  # flat file: always loaded
-  general/*.json                   # extra general codes (optional)
-  manufacturers/<id>/
-    manufacturer.json              # { "id": "...", "label": "..." }
-    codes.json                     # any *.json except the meta file
-  machines/<id>/
-    machine.json                   # { "id": "...", "label": "...", "manufacturer": "<id>" }
-    codes.json
-```
-
-- A user profile with the same `id` as a bundled one **merges** — your codes override.
-- A user machine can inherit a bundled or user manufacturer via `"manufacturer"`.
-- User profiles follow the same precedence: general → manufacturer → machine →
-  flat dictionary files → inline comments.
-- Commands `G-Code Companion: Open User Profiles Folder` / `Open Workspace Profiles Folder`
-  reveal these directories in your file manager.
-- Or let the extension scaffold them: `G-Code Companion: New Manufacturer Profile` /
-  `New Machine Profile` ask for a name (and manufacturer for machines) and create
-  the folder with `manufacturer.json`/`machine.json` + `codes.json` templates.
-  The id is derived from the name (lowercased, dashes).
-- **Share a profile upstream**: `G-Code Companion: Submit Custom Profile as Pull
-  Request` lets you pick one of your custom profiles and opens a pull request on
-  GitHub — the extension forks the repository (if needed), pushes the profile
-  folder to a new branch and opens the PR for you. Requires signing in to VS Code
-  with your GitHub account when prompted.
-
-### Profile format settings
-
-`manufacturer.json` / `machine.json` accept an optional `"format"` block for
-control-specific file conventions. Machine profiles layer their `format` over
-their manufacturer's — the machine wins on conflicts, and user profiles merge
-over bundled ones like codes do.
-
-```json
-{
-    "id": "fanuc",
-    "label": "Fanuc control",
-    "format": {
-        "programStart": "%",
-        "programEnd": "%"
-    }
-}
-```
-
-`G-Code Companion: Apply Program Markers` uses these values to wrap the file in
-the configured start/end lines (idempotent — existing markers aren't duplicated).
-
-## Adding bundled profiles (for extension developers)
-
-```
-dictionaries/
-  general/*.json                  # always loaded
-  manufacturers/<id>/
-    manufacturer.json             # { "id": "...", "label": "..." }
-    codes.json                    # any *.json except the meta file
-  machines/<id>/
-    machine.json                  # { "id": "...", "label": "...", "manufacturer": "<id>" }
-    codes.json
-```
-
-## Inline definitions
-
-You can document codes inline — they apply to the current file and override
-everything else:
-
-```gcode
-( G1 = linear interpolation at feed rate )
-G1 X10 Y20 F500
-```
+Entries support parameter docs, usage variants, parameter-selected variants
+(`P2` → mode 2) and modal groups — all documented in
+**[docs/dictionary-format.md](docs/dictionary-format.md)**. Codes can also be
+defined inline: `( G1 = linear interpolation at feed rate )`.
 
 ## ⚙️ Settings
 
@@ -317,3 +120,14 @@ G1 X10 Y20 F500
 | `gcode.format.trimTrailingWhitespace`| `true`                                      | Remove trailing whitespace                                    |
 
 All `gcode.*` settings can be overridden per workspace in `.vscode/settings.json`.
+
+## 📚 Documentation
+
+- **[Dictionary format](docs/dictionary-format.md)** — custom dictionary files,
+  parameters, variants, selectors, modal groups, inline definitions
+- **[Machine profiles](docs/profiles.md)** — profile picker, per-file profiles,
+  custom profiles, format settings, bundled dictionary layout
+
+Found a wrong or missing code definition? Please
+[open an issue](https://github.com/Olevenbaum/GCode-Companion/issues) — corrections
+and new machine profiles are very welcome.
