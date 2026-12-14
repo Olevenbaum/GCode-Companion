@@ -264,7 +264,8 @@ export class GcodeDiagnostics implements vscode.Disposable {
 			defined.add(m[1]);
 		}
 
-		const GOTO = /\bGOTO\b/gi;
+		// GOTO may fuse with its number (GOTO10) or take N100 / bare 100
+		const GOTO = /\bGOTO(?=[\d\s]|$)/gi;
 		while ((m = GOTO.exec(masked)) !== null) {
 			let i = m.index + m[0].length;
 			while (masked[i] === " " || masked[i] === "\t") {

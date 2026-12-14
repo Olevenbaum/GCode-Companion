@@ -36,6 +36,9 @@
             "include": "#program-number"
         },
         {
+            "include": "#goto"
+        },
+        {
             "include": "#macro-keyword"
         },
         {
@@ -101,8 +104,12 @@
             "match": "^O\\d+",
             "name": "entity.name.function.gcode.program"
         },
+        "goto": {
+            "match": "\\bGOTO(?=[\\d\\s;]|$)",
+            "name": "keyword.control.macro.gcode"
+        },
         "macro-keyword": {
-            "match": "\\b(?:ENDIF|ENDWHILE|GOTO|IF|THEN|ELSE|WHILE|WH|DO|END|SUB|ENDSUB|CALL|ENDCALL|EQ|NE|LT|GT|LE|GE|AND|OR|XOR)\\b",
+            "match": "\\b(?:ENDIF|ENDWHILE|IF|THEN|ELSE|WHILE|WH|DO|END|SUB|ENDSUB|CALL|ENDCALL|EQ|NE|LT|GT|LE|GE|AND|OR|XOR)\\b",
             "name": "keyword.control.macro.gcode"
         },
         "macro-function": {

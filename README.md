@@ -53,6 +53,8 @@ your `#variables`.
 - 🔢 **Line numbering** — `G-Code Companion: Add Line Numbers` inserts `N` sequence
   numbers (every line or tool-changes only, custom start/increment);
   `Remove Line Numbers` strips them again.
+- 🔍 **Rename (F2)** — rename a `#variable` or `N` sequence number and every
+  reference updates, including `GOTO`/`GOTO N…`/`GOTO100` targets.
 - 🔍 **Variable hover docs** — hover a `#`-variable to see its assignment and the
   description from a comment on or above the initialization line.
 - 🔣 **Variable autocomplete** — typing `#` (or `#5` to narrow it down) suggests all

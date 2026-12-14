@@ -29,6 +29,12 @@ const stub: Record<string, unknown> = {
 		) {}
 	},
 	DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2, Hint: 3 },
+	WorkspaceEdit: class {
+		replaces: { uri: unknown; range: unknown; text: string }[] = [];
+		replace(uri: unknown, range: unknown, text: string) {
+			this.replaces.push({ uri, range, text });
+		}
+	},
 	languages: {
 		createDiagnosticCollection: () => ({
 			set: (uri: unknown, diagnostics: unknown[]) =>

@@ -8,6 +8,7 @@ import { ProfileStatusBarItem } from "./statusBar/profileStatusBar";
 import { GcodeCompletionProvider, TRIGGER_CHARACTERS } from "./completion/gcodeCompletionProvider";
 import { GcodeHoverProvider } from "./hover/gcodeHoverProvider";
 import { GcodeVariableHoverProvider } from "./hover/gcodeVariableHoverProvider";
+import { GcodeRenameProvider } from "./language/gcodeRenameProvider";
 import { createMachineProfile, createManufacturerProfile } from "./profileFactory";
 import { pickCustomProfileAndSubmit } from "./github/prSubmit";
 import { GcodeDiagnostics } from "./diagnostics/gcodeDiagnostics";
@@ -34,6 +35,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		),
 		vscode.languages.registerHoverProvider({ language: "gcode" }, new GcodeHoverProvider(dictionary)),
 		vscode.languages.registerHoverProvider({ language: "gcode" }, new GcodeVariableHoverProvider()),
+		vscode.languages.registerRenameProvider({ language: "gcode" }, new GcodeRenameProvider()),
 		vscode.languages.registerDocumentFormattingEditProvider(
 			{ language: "gcode" },
 			new GcodeFormattingProvider(),
