@@ -1,10 +1,10 @@
 # ⛭ G-Code Companion
 
-[![Version](https://img.shields.io/github/v/release/Olevenbaum/GCode-Companion?label=Version)](https://marketplace.visualstudio.com/items?itemName=Olevenbaum.gcode-companion)
-[![License](https://img.shields.io/badge/License-BSD--3--Clause-blue)](LICENSE)
-[![Last update](https://img.shields.io/github/release-date/Olevenbaum/GCode-Companion?label=Updated)](https://github.com/Olevenbaum/GCode-Companion/releases)
-[![Issues](https://img.shields.io/github/issues/Olevenbaum/GCode-Companion?label=Issues)](https://github.com/Olevenbaum/GCode-Companion/issues)
+[![VS Marketplace](https://img.shields.io/github/v/release/Olevenbaum/GCode-Companion?label=VS%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=Olevenbaum.gcode-companion)
 [![Open VSX](https://img.shields.io/open-vsx/v/Olevenbaum/gcode-companion?label=Open%20VSX)](https://open-vsx.org/extension/Olevenbaum/gcode-companion)
+[![License](https://img.shields.io/badge/License-BSD--3--Clause-blue)](LICENSE)
+[![Issues](https://img.shields.io/github/issues/Olevenbaum/GCode-Companion?label=Issues)](https://github.com/Olevenbaum/GCode-Companion/issues)
+[![Last update](https://img.shields.io/github/release-date/Olevenbaum/GCode-Companion?label=Updated)](https://github.com/Olevenbaum/GCode-Companion/releases)
 
 Language support for **G-code** (CNC milling, turning and 3D printing): theme-independent
 syntax highlighting, smart autocomplete with parameter snippets, hover documentation,
@@ -82,7 +82,7 @@ To revert, delete the two keys or set them back to `true`.
 Click the `Companion: …` item in the status bar, or run
 `G-Code Companion: Select Machine Profile` — the choice is per workspace (or
 global via `gcode.machineProfile`). A per-file override is available too.
-Full details: **[docs/profiles.md](docs/profiles.md)**.
+Full details: **[docs/profiles.md](https://github.com/Olevenbaum/GCode-Companion/blob/main/docs/profiles.md)**.
 
 ## Customizing the dictionary
 
@@ -94,7 +94,7 @@ pull request.
 
 Entries support parameter docs, usage variants, parameter-selected variants
 (`P2` → mode 2) and modal groups — all documented in
-**[docs/dictionary-format.md](docs/dictionary-format.md)**. Codes can also be
+**[docs/dictionary-format.md](https://github.com/Olevenbaum/GCode-Companion/blob/main/docs/dictionary-format.md)**. Codes can also be
 defined inline: `( G1 = linear interpolation at feed rate )`.
 
 ## ⚙️ Settings
@@ -123,9 +123,9 @@ All `gcode.*` settings can be overridden per workspace in `.vscode/settings.json
 
 ## 📚 Documentation
 
-- **[Dictionary format](docs/dictionary-format.md)** — custom dictionary files,
+- **[Dictionary format](https://github.com/Olevenbaum/GCode-Companion/blob/main/docs/dictionary-format.md)** — custom dictionary files,
   parameters, variants, selectors, modal groups, inline definitions
-- **[Machine profiles](docs/profiles.md)** — profile picker, per-file profiles,
+- **[Machine profiles](https://github.com/Olevenbaum/GCode-Companion/blob/main/docs/profiles.md)** — profile picker, per-file profiles,
   custom profiles, format settings, bundled dictionary layout
 
 Found a wrong or missing code definition? Please
