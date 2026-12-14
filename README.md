@@ -119,6 +119,7 @@ defined inline: `( G1 = linear interpolation at feed rate )`.
 | `gcode.format.uppercase`             | `true`                                      | Uppercase codes and parameter letters                         |
 | `gcode.format.alignComments`         | `true`                                      | Align comment text into a column (`;` hugs the code)          |
 | `gcode.format.commentColumn`         | `0`                                         | Fixed comment-text column (`0` = auto)                        |
+| `gcode.format.commentPadding`        | `"editor"`                                   | Pad aligned comments with `spaces`, `tabs`, or follow `editor.insertSpaces` |
 | `gcode.format.trimTrailingWhitespace`| `true`                                      | Remove trailing whitespace                                    |
 
 All `gcode.*` settings can be overridden per workspace in `.vscode/settings.json`.

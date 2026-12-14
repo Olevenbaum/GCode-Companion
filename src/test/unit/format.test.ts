@@ -85,6 +85,31 @@ describe("formatGcode", () => {
 		assert.strictEqual(textPos(lines[0]), textPos(lines[1]), out);
 	});
 
+	it("aligns comments with tabs while keeping the visual column", () => {
+		const tabs = { ...base, alignComments: true, commentPadding: "tabs" as const, tabSize: 4 };
+		const out = formatGcode("G1 X10 ; a\nG1 X100 Y20 ; b\nG0 ; c", tabs);
+		const lines = out.trim().split("\n");
+		// visual column: expand tabs to tab stops
+		const visual = (l: string) => {
+			const semi = l.indexOf(";");
+			let col = 0;
+			for (const ch of l.slice(0, semi + 1)) {
+				col = ch === "\t" ? (Math.floor(col / 4) + 1) * 4 : col + 1;
+			}
+			// comment text column: continue through padding after ';'
+			const rest = l.slice(semi + 1);
+			const firstNonWs = rest.search(/\S/);
+			const padPart = rest.slice(0, firstNonWs);
+			for (const ch of padPart) {
+				col = ch === "\t" ? (Math.floor(col / 4) + 1) * 4 : col + 1;
+			}
+			return col;
+		};
+		assert.strictEqual(visual(lines[0]), visual(lines[1]), out);
+		assert.strictEqual(visual(lines[0]), visual(lines[2]), out);
+		assert.ok(lines.some((l) => l.includes("\t")), "expected tab padding");
+	});
+
 	it("does not touch lines inside block comments", () => {
 		const input = "(comment\ng1   x10\n)\nG1 X10";
 		const out = formatGcode(input, base);

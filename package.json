@@ -353,6 +353,17 @@
 					"minimum": 0,
 					"description": "Fixed column where aligned comment text starts (0 = auto: longest code line in the block + 2)."
 				},
+				"gcode.format.commentPadding": {
+					"type": "string",
+					"enum": ["editor", "spaces", "tabs"],
+					"enumDescriptions": [
+						"Follow editor.insertSpaces / editor.tabSize",
+						"Always pad aligned comments with spaces",
+						"Pad aligned comments with tabs where possible (spaces for the remainder)"
+					],
+					"default": "editor",
+					"description": "Character used for the padding that aligns trailing comments."
+				},
 				"gcode.format.trimTrailingWhitespace": {
 					"type": "boolean",
 					"default": true,

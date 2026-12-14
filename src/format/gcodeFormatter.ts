@@ -11,7 +11,39 @@ export interface FormatOptions {
 	alignComments: boolean;
 	/** fixed comment column; 0 = auto (longest code part in block + 1) */
 	commentColumn: number;
+	/** pad between code and aligned comment: spaces or tabs (default spaces) */
+	commentPadding?: "spaces" | "tabs";
+	/** visual tab width used when commentPadding is "tabs" */
+	tabSize?: number;
 	trimTrailingWhitespace: boolean;
+}
+
+/**
+ * Builds the gap between ';' and the comment text. In tabs mode, emits tabs
+ * where they land exactly on the target column and spaces for the remainder,
+ * so the visual column is identical to pure-space padding.
+ */
+function commentPad(width: number, fromColumn: number, tabSize: number, useTabs: boolean): string {
+	if (!useTabs || tabSize <= 0) {
+		return " ".repeat(width);
+	}
+	let out = "";
+	let col = fromColumn;
+	let remaining = width;
+	while (remaining > 0) {
+		const nextStop = (Math.floor(col / tabSize) + 1) * tabSize;
+		const step = nextStop - col;
+		if (step <= remaining) {
+			out += "\t";
+			col = nextStop;
+			remaining -= step;
+		} else {
+			out += " ";
+			col++;
+			remaining--;
+		}
+	}
+	return out;
 }
 
 interface SplitLine {
@@ -278,7 +310,11 @@ export function formatGcode(text: string, opts: FormatOptions): string {
 				continue;
 			}
 			const pad = Math.max(textColumn - (f.code.length + 1), 1);
-			result[idx] = f.code + ";" + " ".repeat(pad) + semi;
+			result[idx] =
+				f.code +
+				";" +
+				commentPad(pad, f.code.length + 1, opts.tabSize ?? 4, opts.commentPadding === "tabs") +
+				semi;
 		}
 		block = [];
 	};
@@ -310,12 +346,18 @@ export class GcodeFormattingProvider implements vscode.DocumentFormattingEditPro
 		token: vscode.CancellationToken,
 	): vscode.ProviderResult<vscode.TextEdit[]> {
 		const config = vscode.workspace.getConfiguration("gcode", document.uri);
+		const commentPaddingSetting = config.get<"editor" | "spaces" | "tabs">("format.commentPadding", "editor");
 		const opts: FormatOptions = {
 			parameterSpacing: config.get<"compact" | "spaced">("format.parameterSpacing", "compact"),
 			spaceAfterCode: config.get<boolean>("format.spaceAfterCode", true),
 			uppercase: config.get<boolean>("format.uppercase", true),
 			alignComments: config.get<boolean>("format.alignComments", true),
 			commentColumn: config.get<number>("format.commentColumn", 0),
+			commentPadding:
+				commentPaddingSetting === "tabs" || (commentPaddingSetting === "editor" && !options.insertSpaces)
+					? "tabs"
+					: "spaces",
+			tabSize: options.tabSize,
 			trimTrailingWhitespace: config.get<boolean>("format.trimTrailingWhitespace", true),
 		};
 		const formatted = formatGcode(document.getText(), opts);
