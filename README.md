@@ -1,6 +1,6 @@
 # ⛭ G-Code Companion
 
-[![VS Marketplace](https://img.shields.io/github/v/release/Olevenbaum/GCode-Companion?label=VS%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=Olevenbaum.gcode-companion)
+[![VS Marketplace](https://vsmarketplacebadges.dev/version/Olevenbaum.gcode-companion.svg)](https://marketplace.visualstudio.com/items?itemName=Olevenbaum.gcode-companion)
 [![Open VSX](https://img.shields.io/open-vsx/v/Olevenbaum/gcode-companion?label=Open%20VSX)](https://open-vsx.org/extension/Olevenbaum/gcode-companion)
 [![License](https://img.shields.io/badge/License-BSD--3--Clause-blue)](LICENSE)
 [![Issues](https://img.shields.io/github/issues/Olevenbaum/GCode-Companion?label=Issues)](https://github.com/Olevenbaum/GCode-Companion/issues)
