@@ -22,7 +22,10 @@ your `#variables`.
   math functions, plus `#variables`.
 - 💡 **Autocomplete** for G/M/T codes _and_ their parameters. After a documented code
   like `G81 `, parameter letters complete individually (`X`, `Y`, `Z`, `R`, `F`…) with
-  docs, and usage variants insert ready-made snippets.
+  docs, and usage variants insert ready-made snippets. Macro keywords complete too —
+  `IF`/`WHILE` insert `[condition]` placeholders (WHILE offers a full
+  `WHILE … DO … END` block) and `GOTO` pre-fills the `N` target; comparators
+  (`EQ`, `NE`, `GT`, `LT`, `GE`, `LE`) and logic operators complete as well.
 - 📖 **Hover documentation** — hover any code for its description, per-parameter docs
   and variants. When a parameter selects a variant (e.g. `P2`), only that variant's
   parameters are shown. Descriptions and parameter docs render **Markdown**, so you

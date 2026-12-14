@@ -6,6 +6,44 @@ import { parseParamValues, selectVariant, selectorLabel, selectorParams } from "
 
 export const TRIGGER_CHARACTERS = ["G", "M", "T", "g", "m", "t", "#", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
+interface KeywordSpec {
+	label: string;
+	/** VS Code snippet; plain text when omitted */
+	snippet?: string;
+	detail: string;
+}
+
+const MACRO_KEYWORDS: KeywordSpec[] = [
+	{ label: "IF", snippet: "IF [${1:condition}]", detail: "Macro: if condition then ... endif" },
+	{ label: "IF … THEN", snippet: "IF [${1:condition}] THEN ${2}", detail: "Macro: if condition then <statement>" },
+	{ label: "THEN", detail: "Macro: then (after IF)" },
+	{ label: "ELSE", detail: "Macro: else (after IF)" },
+	{ label: "ENDIF", detail: "Macro: end if" },
+	{ label: "WHILE … DO", snippet: "WHILE [${1:condition}] DO", detail: "Macro: while condition do ... endwhile" },
+	{
+		label: "WHILE … DO … END",
+		snippet: "WHILE [${1:condition}] DO\n\t${2}\nEND",
+		detail: "Macro: while loop block",
+	},
+	{ label: "ENDWHILE", detail: "Macro: end while" },
+	{ label: "DO", detail: "Macro: do (after WHILE)" },
+	{ label: "END", detail: "Macro: end (block)" },
+	{ label: "GOTO", snippet: "GOTO N${1}", detail: "Macro: jump to sequence number" },
+	{ label: "SUB", detail: "Macro: subroutine start" },
+	{ label: "ENDSUB", detail: "Macro: subroutine end" },
+	{ label: "CALL", detail: "Macro: call subroutine" },
+	{ label: "ENDCALL", detail: "Macro: end call" },
+	{ label: "EQ", detail: "Comparator: equal" },
+	{ label: "NE", detail: "Comparator: not equal" },
+	{ label: "GT", detail: "Comparator: greater than" },
+	{ label: "LT", detail: "Comparator: less than" },
+	{ label: "GE", detail: "Comparator: greater or equal" },
+	{ label: "LE", detail: "Comparator: less or equal" },
+	{ label: "AND", detail: "Logic: and" },
+	{ label: "OR", detail: "Logic: or" },
+	{ label: "XOR", detail: "Logic: xor" },
+];
+
 /**
  * A G/M/T code followed by whitespace and optional parameter assignments,
  * anchored at the end of the typed prefix. The whitespace requirement keeps
@@ -48,6 +86,17 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		const paramItems = this.parameterCompletions(linePrefix);
 		if (paramItems) {
 			return paramItems;
+		}
+
+		// Keyword context: a plain alphabetic word (IF, WHILE, EQ, ...) —
+		// not a G/M/T code (those contain digits or are a single letter)
+		const word = document.getWordRangeAtPosition(position);
+		const wordText = word ? document.getText(word) : "";
+		if (!inComment && /^[A-Za-z]+$/.test(wordText) && !/^[GMT]$/i.test(wordText)) {
+			const prefix = wordText.toUpperCase();
+			return MACRO_KEYWORDS.filter((k) => k.label.toUpperCase().startsWith(prefix)).map((k) =>
+				this.keywordItem(k),
+			);
 		}
 
 		// Code context: completing the G/M/T word itself
@@ -202,6 +251,18 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			items.push(item);
 		}
 		return items;
+	}
+
+	private keywordItem(spec: KeywordSpec): vscode.CompletionItem {
+		const item = new vscode.CompletionItem(spec.label, vscode.CompletionItemKind.Keyword);
+		item.detail = spec.detail;
+		item.documentation = new vscode.MarkdownString(`**${spec.label}** — ${spec.detail}`);
+		item.insertText = spec.snippet
+			? new vscode.SnippetString(spec.snippet)
+			: spec.label;
+		item.filterText = spec.label;
+		item.sortText = "0-keyword";
+		return item;
 	}
 
 	private paramDocs(entry: CodeEntry, letter: string, doc: string): vscode.MarkdownString {
