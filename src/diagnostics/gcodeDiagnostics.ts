@@ -238,6 +238,45 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		while ((m = HASH.exec(masked)) !== null) {
 			warn(m.index, m.index + 1, "'#' must be followed by a variable number (e.g. #500)");
 		}
+
+		this.checkGoto(masked, warn);
+	}
+
+	/**
+	 * GOTO must be followed by a sequence number, and that number must be
+	 * defined by an N... line somewhere in the file. N numbers that are
+	 * themselves GOTO targets don't count as definitions.
+	 */
+	private checkGoto(
+		masked: string,
+		warn: (start: number, end: number, message: string) => void,
+	): void {
+		// Collect defined sequence numbers (N100, but not N20.5 fragments
+		// and not the N of a GOTO target itself)
+		const defined = new Set<string>();
+		const N_DEF = /\bN(\d+)(?![\d.])/g;
+		let m: RegExpExecArray | null;
+		while ((m = N_DEF.exec(masked)) !== null) {
+			const before = masked.slice(Math.max(0, m.index - 40), m.index);
+			if (/\bGOTO[ \t]*$/i.test(before)) {
+				continue;
+			}
+			defined.add(m[1]);
+		}
+
+		const GOTO = /\bGOTO\b/gi;
+		while ((m = GOTO.exec(masked)) !== null) {
+			let i = m.index + m[0].length;
+			while (masked[i] === " " || masked[i] === "\t") {
+				i++;
+			}
+			const target = /^(?:N[ \t]*)?(\d+)/.exec(masked.slice(i));
+			if (!target) {
+				warn(m.index, m.index + m[0].length, "GOTO must be followed by a sequence number (e.g. GOTO N100)");
+			} else if (!defined.has(target[1])) {
+				warn(i, i + target[0].length, `GOTO target N${target[1]} is not defined in this file`);
+			}
+		}
 	}
 
 	/**

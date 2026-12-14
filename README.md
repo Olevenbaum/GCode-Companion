@@ -43,7 +43,8 @@ your `#variables`.
   or by modal group.
 - ⚠️ **Diagnostics** — warning squiggles for `#`-variables used before assignment,
   malformed syntax (bad `N` sequence numbers, `G`/`M`/`T` codes missing their
-  number, stray `#`, non-integer variant-selector values like `P02`),
+  number, stray `#`, non-integer variant-selector values like `P02`,
+  `GOTO` without a sequence number or targeting an undefined `N` line),
   undocumented parameter letters and selector values matching no variant
   (`gcode.warnUnknownParameters`), and per-line `*nn` checksum mismatches.
 - 🔢 **Line numbering** — `G-Code Companion: Add Line Numbers` inserts `N` sequence

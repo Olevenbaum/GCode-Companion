@@ -61,6 +61,26 @@ describe("checkSyntax", () => {
 		const msgs = collect("; N-5 G X5 #bad\n(N99 bad) G1 X10");
 		assert.strictEqual(msgs.length, 0);
 	});
+
+	it("warns when GOTO is not followed by a sequence number", () => {
+		const msgs = collect("N10 G1 X0\nGOTO\nGOTO X5");
+		assert.strictEqual(msgs.filter((m) => m.includes("GOTO must be followed")).length, 2);
+	});
+
+	it("warns when the GOTO target is not defined", () => {
+		const msgs = collect("N10 G1 X0\nGOTO N20\nGOTO 30");
+		assert.strictEqual(msgs.filter((m) => m.includes("not defined")).length, 2);
+	});
+
+	it("accepts GOTO to a defined N number", () => {
+		const msgs = collect("N10 G1 X0\nGOTO N10\nN20 GOTO 10");
+		assert.strictEqual(msgs.filter((m) => m.includes("GOTO")).length, 0);
+	});
+
+	it("does not count a GOTO target as a definition", () => {
+		const msgs = collect("GOTO N10\nGOTO N10");
+		assert.strictEqual(msgs.filter((m) => m.includes("not defined")).length, 2);
+	});
 });
 
 describe("checkChecksums", () => {

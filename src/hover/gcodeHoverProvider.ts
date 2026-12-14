@@ -39,7 +39,9 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 		// Parameter values on the rest of the line select the variant (P2 etc.)
 		const tail = line.slice(range.end.character).split(/[;(]/)[0];
 		const params = parseParamValues(tail);
-		return new vscode.Hover(this.markdown(entry, params));
+		// Pass the full code range (e.g. all of G68.2) so VS Code highlights
+		// the whole token instead of just the word under the cursor.
+		return new vscode.Hover(this.markdown(entry, params), range);
 	}
 
 	private markdown(entry: CodeEntry, params: Map<string, string>): vscode.MarkdownString {
