@@ -1,0 +1,38 @@
+name: Package VSIX
+
+# Builds the .vsix for a published release and attaches it to the GitHub
+# release, so users can also download the extension file directly.
+on:
+  release:
+    types: [published]
+
+jobs:
+  vsix:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      # Repo uses SHA-256 object format — download the source tarball
+      # instead of using actions/checkout (see publish workflows).
+      - name: Checkout
+        run: |
+          curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
+            | tar -xz --strip-components=1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run compile
+
+      - name: Package VSIX
+        run: npx --yes @vscode/vsce package
+
+      - name: Upload VSIX to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.event.release.tag_name }}" ./*.vsix --clobber
