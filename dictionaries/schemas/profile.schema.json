@@ -1,0 +1,23 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://github.com/Olevenbaum/GCode-Companion/blob/main/dictionaries/schemas/profile.schema.json",
+    "title": "G-Code Companion profile meta file",
+    "description": "manufacturer.json / machine.json profile descriptor.",
+    "type": "object",
+    "required": ["id"],
+    "additionalProperties": false,
+    "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "manufacturer": { "type": "string" },
+        "format": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "programStart": { "type": "string" },
+                "programEnd": { "type": "string" },
+                "allowMultipleMCodes": { "type": "boolean" }
+            }
+        }
+    }
+}

@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { DictionaryService } from "./dictionary/dictionaryService";
 import { DictionaryView } from "./webview/dictionaryView";
-import { showProfilePicker } from "./statusBar/profilePicker";
+import { showProfilePicker, showProfileScopePicker } from "./statusBar/profilePicker";
 import { ProfileStatusBarItem } from "./statusBar/profileStatusBar";
 import { GcodeCompletionProvider, TRIGGER_CHARACTERS } from "./completion/gcodeCompletionProvider";
 import { GcodeHoverProvider } from "./hover/gcodeHoverProvider";
@@ -44,6 +44,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
 	// Commands
 	context.subscriptions.push(
+		vscode.commands.registerCommand("gcode.selectProfileScope", () => showProfileScopePicker(dictionary)),
 		vscode.commands.registerCommand("gcode.selectProfile", () => showProfilePicker(dictionary, "workspace")),
 		vscode.commands.registerCommand("gcode.selectDefaultProfile", () => showProfilePicker(dictionary, "global")),
 		vscode.commands.registerCommand("gcode.showDictionary", () => dictionaryView.show()),

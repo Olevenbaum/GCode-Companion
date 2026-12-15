@@ -31,7 +31,7 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 		if (!range) {
 			return undefined;
 		}
-		const entry = this.dictionary.lookup(normalizeCode(code));
+		const entry = this.dictionary.lookup(normalizeCode(code), document);
 		if (!entry) {
 			return undefined;
 		}

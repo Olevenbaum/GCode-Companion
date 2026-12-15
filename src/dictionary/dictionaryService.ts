@@ -39,11 +39,13 @@ export class DictionaryService implements vscode.Disposable {
 	readonly onDidChange = this.onDidChangeEmitter.event;
 
 	private registry: DictionaryRegistry;
-	private entriesCache: CodeEntry[] | undefined;
+	private prefixCache: CodeEntry[] | undefined;
+	private suffixCache: CodeEntry[] | undefined;
+	private readonly profileCache = new Map<string, CodeEntry[]>();
 	private inlineEntries: CodeEntry[] = [];
 	private inlineDocUri: string | undefined;
-	/** per-file profile overrides, keyed by workspace-relative path */
-	private fileProfiles: Record<string, string> | undefined;
+	/** per-file profile overrides + workspace profile, cached from .vscode/gcode.json */
+	private fileProfileData: { workspace?: string; profiles: Record<string, string> } | undefined;
 
 	constructor(context: vscode.ExtensionContext) {
 		this.context = context;
@@ -123,7 +125,7 @@ export class DictionaryService implements vscode.Disposable {
 					)
 					.onDidChange(
 						() => {
-							this.fileProfiles = undefined;
+							this.fileProfileData = undefined;
 							this.invalidate();
 						},
 						undefined,
@@ -194,6 +196,11 @@ export class DictionaryService implements vscode.Disposable {
 
 	/** The profile explicitly chosen for this workspace, or undefined to inherit the global default. */
 	workspaceProfile(): ProfileRef | undefined {
+		const raw = this.loadFileProfileData().workspace;
+		if (raw !== undefined) {
+			return parseProfileRef(raw);
+		}
+		// Legacy fallback: profiles chosen before gcode.json stored the workspace key
 		return this.context.workspaceState.get<ProfileRef>(PROFILE_STATE_KEY);
 	}
 
@@ -283,6 +290,15 @@ export class DictionaryService implements vscode.Disposable {
 
 	setWorkspaceProfile(ref: ProfileRef): void {
 		// 'none' as an explicit workspace choice is stored as a ref, not removed
+		if (this.fileProfilePath()) {
+			const data = this.loadFileProfileData();
+			data.workspace = this.profileRefString(ref);
+			this.saveFileProfiles();
+			void this.context.workspaceState.update(PROFILE_STATE_KEY, undefined);
+			this.invalidate();
+			return;
+		}
+		// No workspace folder open: fall back to workspace state
 		void this.context.workspaceState.update(PROFILE_STATE_KEY, ref);
 		this.refresh();
 	}
@@ -295,21 +311,40 @@ export class DictionaryService implements vscode.Disposable {
 	}
 
 	clearWorkspaceProfile(): void {
+		const data = this.loadFileProfileData();
+		if (this.fileProfilePath() && data.workspace !== undefined) {
+			delete data.workspace;
+			this.saveFileProfiles();
+		}
 		void this.context.workspaceState.update(PROFILE_STATE_KEY, undefined);
 		this.refresh();
 	}
 
-	/** All dictionary entries for the active profile, in merge order. */
-	entries(): CodeEntry[] {
-		if (!this.entriesCache) {
-			this.entriesCache = this.buildEntries();
+	/**
+	 * All dictionary entries for the given document's effective profile
+	 * (per-file > workspace > global), in merge order. Defaults to the
+	 * active gcode document so callers that only have a code can omit it.
+	 */
+	entries(doc?: vscode.TextDocument): CodeEntry[] {
+		const ref = this.activeProfile(doc ?? this.activeGcodeDocument()).ref;
+		const key = this.profileRefString(ref);
+		let profileEntries = this.profileCache.get(key);
+		if (!profileEntries) {
+			profileEntries = this.buildProfileEntries(ref);
+			this.profileCache.set(key, profileEntries);
 		}
-		return this.entriesCache;
+		if (!this.prefixCache) {
+			this.prefixCache = this.buildPrefixEntries();
+		}
+		if (!this.suffixCache) {
+			this.suffixCache = this.buildSuffixEntries();
+		}
+		return [...this.prefixCache, ...profileEntries, ...this.suffixCache, ...this.inlineEntries];
 	}
 
-	lookup(code: string): CodeEntry | undefined {
+	lookup(code: string, doc?: vscode.TextDocument): CodeEntry | undefined {
 		const normalized = normalizeCode(code);
-		const all = this.entries();
+		const all = this.entries(doc);
 		// later sources win: scan in reverse
 		for (let i = all.length - 1; i >= 0; i--) {
 			if (all[i].code === normalized) {
@@ -356,25 +391,32 @@ export class DictionaryService implements vscode.Disposable {
 		return root ? path.join(root, ".vscode", "gcode.json") : "";
 	}
 
-	private loadFileProfiles(): Record<string, string> {
-		if (this.fileProfiles) {
-			return this.fileProfiles;
+	private loadFileProfileData(): { workspace?: string; profiles: Record<string, string> } {
+		if (this.fileProfileData) {
+			return this.fileProfileData;
 		}
-		const map: Record<string, string> = {};
+		const data: { workspace?: string; profiles: Record<string, string> } = { profiles: {} };
 		const p = this.fileProfilePath();
 		if (p && fs.existsSync(p)) {
 			try {
 				const parsed = JSON.parse(fs.readFileSync(p, "utf8"));
 				const src = parsed?.profiles ?? parsed?.files ?? parsed;
 				if (src && typeof src === "object" && !Array.isArray(src)) {
-					Object.assign(map, src);
+					Object.assign(data.profiles, src);
+				}
+				if (typeof parsed?.workspace === "string") {
+					data.workspace = parsed.workspace;
 				}
 			} catch (e) {
 				console.warn(`[gcode] Failed to parse ${p}:`, e);
 			}
 		}
-		this.fileProfiles = map;
-		return map;
+		this.fileProfileData = data;
+		return data;
+	}
+
+	private loadFileProfiles(): Record<string, string> {
+		return this.loadFileProfileData().profiles;
 	}
 
 	private saveFileProfiles(): void {
@@ -383,11 +425,13 @@ export class DictionaryService implements vscode.Disposable {
 			return;
 		}
 		fs.mkdirSync(path.dirname(p), { recursive: true });
-		fs.writeFileSync(
-			p,
-			JSON.stringify({ version: 1, profiles: this.loadFileProfiles() }, null, "\t") + "\n",
-			"utf8",
-		);
+		const data = this.loadFileProfileData();
+		const out: Record<string, unknown> = { version: 1 };
+		if (data.workspace !== undefined) {
+			out.workspace = data.workspace;
+		}
+		out.profiles = data.profiles;
+		fs.writeFileSync(p, JSON.stringify(out, null, "\t") + "\n", "utf8");
 	}
 
 	/** The profile override stored for this document, if any. */
@@ -452,7 +496,9 @@ export class DictionaryService implements vscode.Disposable {
 
 	/** Re-read user dictionary files and refresh providers. */
 	refresh(): void {
-		this.entriesCache = undefined;
+		this.prefixCache = undefined;
+		this.suffixCache = undefined;
+		this.profileCache.clear();
 		this.onDidChangeEmitter.fire();
 	}
 
@@ -466,19 +512,23 @@ export class DictionaryService implements vscode.Disposable {
 	// ------------------------------------------------------------------
 
 	private invalidate(): void {
-		this.entriesCache = undefined;
+		this.prefixCache = undefined;
+		this.suffixCache = undefined;
+		this.profileCache.clear();
 		this.onDidChangeEmitter.fire();
 	}
 
 	private refreshFiles(): void {
 		// flat user files changed: invalidate; profile registry untouched
-		this.entriesCache = undefined;
+		this.suffixCache = undefined;
 		this.onDidChangeEmitter.fire();
 	}
 
 	private rescan(): void {
 		this.registry = this.scanAll();
-		this.entriesCache = undefined;
+		this.prefixCache = undefined;
+		this.suffixCache = undefined;
+		this.profileCache.clear();
 		this.onDidChangeEmitter.fire();
 	}
 
@@ -592,40 +642,49 @@ export class DictionaryService implements vscode.Disposable {
 		return list.find((e) => e.profile.id === id);
 	}
 
-	private buildEntries(): CodeEntry[] {
+	private pushRaw(
+		entries: CodeEntry[],
+		raw: RawDictionary,
+		source: EntrySource,
+		origin: string,
+	): void {
+		for (const [key, value] of Object.entries(raw)) {
+			const code = normalizeCode(key);
+			const spec = parseCodeSpec(value);
+			if (code && spec.description) {
+				entries.push({
+					code,
+					description: spec.description,
+					source,
+					origin,
+					parameters: spec.parameters,
+					variants: spec.variants,
+					group: spec.group,
+				});
+			}
+		}
+	}
+
+	private pushLayers(entries: CodeEntry[], layers: ProfileLayer[], source: EntrySource): void {
+		for (const layer of layers) {
+			this.pushRaw(entries, layer.codes, source, layer.origin);
+		}
+	}
+
+	/** General codes (bundled, then user-global, then user-workspace layers). */
+	private buildPrefixEntries(): CodeEntry[] {
 		const entries: CodeEntry[] = [];
-		const pushRaw = (raw: RawDictionary, source: EntrySource, origin: string) => {
-			for (const [key, value] of Object.entries(raw)) {
-				const code = normalizeCode(key);
-				const spec = parseCodeSpec(value);
-				if (code && spec.description) {
-					entries.push({
-						code,
-						description: spec.description,
-						source,
-						origin,
-						parameters: spec.parameters,
-						variants: spec.variants,
-						group: spec.group,
-					});
-				}
-			}
-		};
-		const pushLayers = (layers: ProfileLayer[], source: EntrySource) => {
-			for (const layer of layers) {
-				pushRaw(layer.codes, source, layer.origin);
-			}
-		};
+		this.pushLayers(entries, this.registry.generalLayers, "general");
+		return entries;
+	}
 
-		// 1. General codes (bundled, then user-global, then user-workspace)
-		pushLayers(this.registry.generalLayers, "general");
-
-		// 2./3. Manufacturer + machine codes for the active profile
-		const { ref } = this.activeProfile(this.activeGcodeDocument());
+	/** Manufacturer + machine code layers for one resolved profile. */
+	private buildProfileEntries(ref: ProfileRef): CodeEntry[] {
+		const entries: CodeEntry[] = [];
 		if (ref.kind === "manufacturer") {
 			const entry = this.findProfile("manufacturer", ref.id!);
 			if (entry) {
-				pushLayers(entry.layers, "manufacturer");
+				this.pushLayers(entries, entry.layers, "manufacturer");
 			}
 		} else if (ref.kind === "machine") {
 			const mach = this.findProfile("machine", ref.id!);
@@ -633,24 +692,24 @@ export class DictionaryService implements vscode.Disposable {
 			if (mfrId) {
 				const mfr = this.findProfile("manufacturer", mfrId);
 				if (mfr) {
-					pushLayers(mfr.layers, "manufacturer");
+					this.pushLayers(entries, mfr.layers, "manufacturer");
 				}
 			}
 			if (mach) {
-				pushLayers(mach.layers, "machine");
+				this.pushLayers(entries, mach.layers, "machine");
 			}
 		}
+		return entries;
+	}
 
-		// 4./5. Flat user dictionary files
-		pushRaw(loadCodeFile(this.globalDictionaryPath()), "user-global", this.globalDictionaryPath());
+	/** Flat user dictionary files (global, then workspace). */
+	private buildSuffixEntries(): CodeEntry[] {
+		const entries: CodeEntry[] = [];
+		this.pushRaw(entries, loadCodeFile(this.globalDictionaryPath()), "user-global", this.globalDictionaryPath());
 		const wsPath = this.workspaceDictionaryPath();
 		if (wsPath !== this.globalDictionaryPath()) {
-			pushRaw(loadCodeFile(wsPath), "user-workspace", wsPath);
+			this.pushRaw(entries, loadCodeFile(wsPath), "user-workspace", wsPath);
 		}
-
-		// 6. Inline comments from the active document
-		entries.push(...this.inlineEntries);
-
 		return entries;
 	}
 

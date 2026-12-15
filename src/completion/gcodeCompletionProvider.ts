@@ -83,7 +83,7 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		}
 
 		// Parameter context: cursor sits after "G68.2 ..." on the same line
-		const paramItems = this.parameterCompletions(linePrefix);
+		const paramItems = this.parameterCompletions(document, linePrefix);
 		if (paramItems) {
 			return paramItems;
 		}
@@ -115,7 +115,7 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		const padWidth = digits.length;
 
 		const items: vscode.CompletionItem[] = [];
-		for (const entry of this.dictionary.entries()) {
+		for (const entry of this.dictionary.entries(document)) {
 			if (entry.code.startsWith(prefix)) {
 				items.push(this.toCompletionItem(entry, padWidth));
 			}
@@ -174,7 +174,7 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 	 * parameter list, or undefined when not in that context. Returns an empty
 	 * array to suppress other completions when the code has no parameter docs.
 	 */
-	private parameterCompletions(linePrefix: string): vscode.CompletionItem[] | undefined {
+	private parameterCompletions(document: vscode.TextDocument, linePrefix: string): vscode.CompletionItem[] | undefined {
 		// Don't offer parameters inside comments
 		if (linePrefix.includes(";") || (linePrefix.split("(").length > linePrefix.split(")").length)) {
 			return undefined;
@@ -184,7 +184,7 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			return undefined;
 		}
 		const code = normalizeCode(ctx[1]);
-		const entry = this.dictionary.lookup(code);
+		const entry = this.dictionary.lookup(code, document);
 		if (!entry || (!entry.parameters && !entry.variants?.length)) {
 			return [];
 		}

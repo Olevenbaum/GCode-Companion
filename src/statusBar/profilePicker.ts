@@ -4,6 +4,57 @@ import { ProfileRef } from "../dictionary/types";
 
 type PickerTarget = "workspace" | "global" | "file";
 
+interface ScopeItem extends vscode.QuickPickItem {
+	target: PickerTarget;
+}
+
+/**
+ * First step of profile selection: lets the user choose whether the profile
+ * applies to the active file, the whole workspace, or as the global default.
+ */
+export async function showProfileScopePicker(service: DictionaryService): Promise<void> {
+	const doc = vscode.window.activeTextEditor?.document;
+	const gcodeDoc = doc?.languageId === "gcode" ? doc : undefined;
+	const canFile = !!gcodeDoc && !!vscode.workspace.workspaceFolders?.length;
+
+	const items: ScopeItem[] = [];
+	if (canFile) {
+		items.push({
+			label: "$(file) This file only",
+			description: "Overrides the workspace and global profiles for the active G-code file",
+			target: "file",
+		});
+	}
+	items.push(
+		{
+			label: "$(folder) This workspace",
+			description: "Applies to all G-code files in this workspace (stored in .vscode/gcode.json)",
+			target: "workspace",
+		},
+		{
+			label: "$(globe) Global default",
+			description: "Applies to all workspaces without their own override",
+			target: "global",
+		},
+	);
+
+	const pick = vscode.window.createQuickPick<ScopeItem>();
+	pick.items = items;
+	pick.placeholder = "Choose where this profile should apply";
+	pick.title = "G-Code Companion: profile scope";
+
+	const chosen = await new Promise<ScopeItem | undefined>((resolve) => {
+		pick.onDidAccept(() => resolve(pick.selectedItems[0]));
+		pick.onDidHide(() => resolve(undefined));
+		pick.show();
+	});
+	pick.dispose();
+
+	if (chosen) {
+		await showProfilePicker(service, chosen.target);
+	}
+}
+
 interface PickItem extends vscode.QuickPickItem {
 	ref?: ProfileRef;
 	action?: "inherit" | "pick";
