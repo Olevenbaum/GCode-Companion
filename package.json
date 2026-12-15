@@ -110,6 +110,20 @@
 				"path": "./assets/gcode-theme.json"
 			}
 		],
+		"jsonValidation": [
+			{
+				"fileMatch": "dictionaries/**/manufacturer.json",
+				"url": "./dictionaries/schemas/profile.schema.json"
+			},
+			{
+				"fileMatch": "dictionaries/**/machine.json",
+				"url": "./dictionaries/schemas/profile.schema.json"
+			},
+			{
+				"fileMatch": "dictionaries/**/*.json",
+				"url": "./dictionaries/schemas/codes.schema.json"
+			}
+		],
 		"commands": [
 			{
 				"command": "gcode.selectProfile",
