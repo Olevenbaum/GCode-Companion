@@ -3,7 +3,7 @@ import { CodeEntry, CodeVariant } from "./types";
 /** letter -> raw value, e.g. "P2 X-10.5" -> { P: "2", X: "-10.5" } */
 export type ParamValues = Map<string, string>;
 
-const PARAM_ASSIGN = /([A-Za-z])\s*([-+]?(?:\d+\.?\d*|\.\d+)|#\d[\d.]*)/g;
+const PARAM_ASSIGN = /([A-Za-z])\s*([-+]?(?:\d+\.?\d*|\.\d+)|#\d[\d.]*|\[[^\]\n]*\])/g;
 
 /**
  * Parses parameter assignments ("P2 X-10.5 #3") from a string.
@@ -90,7 +90,7 @@ export interface ParameterIssue {
 }
 
 const CODE_WORDS = /[GMTgmt]\d*(?:\.\d+)?/g;
-const PARAM_ASSIGN_INDEXED = /([A-Za-z])[ \t]*([-+]?(?:\d+\.?\d*|\.\d+)|#\d[\d.]*)/g;
+const PARAM_ASSIGN_INDEXED = /([A-Za-z])[ \t]*([-+]?(?:\d+\.?\d*|\.\d+)|#\d[\d.]*|\[[^\]\n]*\])/g;
 
 /**
  * Finds selector parameters on a masked line whose values are not plain
@@ -122,8 +122,8 @@ export function selectorIssues(line: string, entry: CodeEntry): SelectorIssue[] 
             continue;
         }
         const value = m[2];
-        if (value.startsWith("#") || value.startsWith("+")) {
-            continue; // variable or explicit plus: cannot validate statically
+        if (value.startsWith("#") || value.startsWith("[") || value.startsWith("+")) {
+            continue; // variable, expression or explicit plus: cannot validate statically
         }
         const bad =
             !/^\d+$/.test(value) || // decimals, negatives
@@ -197,7 +197,7 @@ export function parameterIssues(line: string, entry: CodeEntry): ParameterIssue[
         const start = base + idx;
         const end = start + m[0].length;
 
-        if (selParams.has(letter) && !value.startsWith("#")) {
+        if (selParams.has(letter) && !value.startsWith("#") && !value.startsWith("[")) {
             const ok = (entry.variants ?? []).some(
                 (v) =>
                     v.selector &&

@@ -58,6 +58,11 @@ describe("formatGcode", () => {
 		assert.strictEqual(formatGcode("X10 = 5", compact).trim(), "X10=5");
 	});
 
+	it("keeps [...] expressions fused as parameter values", () => {
+		assert.strictEqual(formatGcode("G1 X[#1+2*3] Y[10/2]", compact).trim(), "G1 X[#1+2*3]Y[10/2]");
+		assert.strictEqual(formatGcode("g1   x [ #500 - 1 ]   f500", base).trim(), "G1 X[ #500 - 1 ] F500");
+	});
+
 	it("keeps a space before checksums in compact mode", () => {
 		assert.strictEqual(formatGcode("G1 X#500 F#100 *33", compact).trim(), "G1 X#500F#100 *33");
 	});
