@@ -126,6 +126,11 @@
 		],
 		"commands": [
 			{
+				"command": "gcode.selectProfileScope",
+				"title": "Select Machine Profile…",
+				"category": "G-Code Companion"
+			},
+			{
 				"command": "gcode.selectProfile",
 				"title": "Select Machine Profile",
 				"category": "G-Code Companion"
@@ -213,6 +218,9 @@
 		],
 		"menus": {
 			"commandPalette": [
+				{
+					"command": "gcode.selectProfileScope"
+				},
 				{
 					"command": "gcode.selectProfile"
 				},

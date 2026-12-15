@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { DictionaryService } from "../dictionary/dictionaryService";
-import { showProfilePicker } from "./profilePicker";
+import { showProfileScopePicker } from "./profilePicker";
 
 const SCOPE_LABELS = {
 	file: "this file",
@@ -14,7 +14,7 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 
 	constructor(private readonly service: DictionaryService) {
 		this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-		this.item.command = "gcode.selectProfile";
+		this.item.command = "gcode.selectProfileScope";
 		this.item.show();
 		this.update();
 		this.subscriptions.push(
@@ -32,8 +32,8 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 		this.item.tooltip = new vscode.MarkdownString(
 			`**G-Code Companion machine profile**\n\n` +
 				`Active: ${label} *(${SCOPE_LABELS[scope]})*\n\n` +
-				`Click to choose a profile for this workspace. ` +
-				`Use "G-Code Companion: Select File Profile" for a per-file override.`,
+				`Click to choose where the profile applies ` +
+				`(this file, this workspace, or the global default).`,
 		);
 	}
 

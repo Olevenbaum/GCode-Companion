@@ -44,8 +44,8 @@ export class DictionaryService implements vscode.Disposable {
 	private readonly profileCache = new Map<string, CodeEntry[]>();
 	private inlineEntries: CodeEntry[] = [];
 	private inlineDocUri: string | undefined;
-	/** per-file profile overrides, keyed by workspace-relative path */
-	private fileProfiles: Record<string, string> | undefined;
+	/** per-file profile overrides + workspace profile, cached from .vscode/gcode.json */
+	private fileProfileData: { workspace?: string; profiles: Record<string, string> } | undefined;
 
 	constructor(context: vscode.ExtensionContext) {
 		this.context = context;
@@ -125,7 +125,7 @@ export class DictionaryService implements vscode.Disposable {
 					)
 					.onDidChange(
 						() => {
-							this.fileProfiles = undefined;
+							this.fileProfileData = undefined;
 							this.invalidate();
 						},
 						undefined,
@@ -196,6 +196,11 @@ export class DictionaryService implements vscode.Disposable {
 
 	/** The profile explicitly chosen for this workspace, or undefined to inherit the global default. */
 	workspaceProfile(): ProfileRef | undefined {
+		const raw = this.loadFileProfileData().workspace;
+		if (raw !== undefined) {
+			return parseProfileRef(raw);
+		}
+		// Legacy fallback: profiles chosen before gcode.json stored the workspace key
 		return this.context.workspaceState.get<ProfileRef>(PROFILE_STATE_KEY);
 	}
 
@@ -285,6 +290,15 @@ export class DictionaryService implements vscode.Disposable {
 
 	setWorkspaceProfile(ref: ProfileRef): void {
 		// 'none' as an explicit workspace choice is stored as a ref, not removed
+		if (this.fileProfilePath()) {
+			const data = this.loadFileProfileData();
+			data.workspace = this.profileRefString(ref);
+			this.saveFileProfiles();
+			void this.context.workspaceState.update(PROFILE_STATE_KEY, undefined);
+			this.invalidate();
+			return;
+		}
+		// No workspace folder open: fall back to workspace state
 		void this.context.workspaceState.update(PROFILE_STATE_KEY, ref);
 		this.refresh();
 	}
@@ -297,6 +311,11 @@ export class DictionaryService implements vscode.Disposable {
 	}
 
 	clearWorkspaceProfile(): void {
+		const data = this.loadFileProfileData();
+		if (this.fileProfilePath() && data.workspace !== undefined) {
+			delete data.workspace;
+			this.saveFileProfiles();
+		}
 		void this.context.workspaceState.update(PROFILE_STATE_KEY, undefined);
 		this.refresh();
 	}
@@ -372,25 +391,32 @@ export class DictionaryService implements vscode.Disposable {
 		return root ? path.join(root, ".vscode", "gcode.json") : "";
 	}
 
-	private loadFileProfiles(): Record<string, string> {
-		if (this.fileProfiles) {
-			return this.fileProfiles;
+	private loadFileProfileData(): { workspace?: string; profiles: Record<string, string> } {
+		if (this.fileProfileData) {
+			return this.fileProfileData;
 		}
-		const map: Record<string, string> = {};
+		const data: { workspace?: string; profiles: Record<string, string> } = { profiles: {} };
 		const p = this.fileProfilePath();
 		if (p && fs.existsSync(p)) {
 			try {
 				const parsed = JSON.parse(fs.readFileSync(p, "utf8"));
 				const src = parsed?.profiles ?? parsed?.files ?? parsed;
 				if (src && typeof src === "object" && !Array.isArray(src)) {
-					Object.assign(map, src);
+					Object.assign(data.profiles, src);
+				}
+				if (typeof parsed?.workspace === "string") {
+					data.workspace = parsed.workspace;
 				}
 			} catch (e) {
 				console.warn(`[gcode] Failed to parse ${p}:`, e);
 			}
 		}
-		this.fileProfiles = map;
-		return map;
+		this.fileProfileData = data;
+		return data;
+	}
+
+	private loadFileProfiles(): Record<string, string> {
+		return this.loadFileProfileData().profiles;
 	}
 
 	private saveFileProfiles(): void {
@@ -399,11 +425,13 @@ export class DictionaryService implements vscode.Disposable {
 			return;
 		}
 		fs.mkdirSync(path.dirname(p), { recursive: true });
-		fs.writeFileSync(
-			p,
-			JSON.stringify({ version: 1, profiles: this.loadFileProfiles() }, null, "\t") + "\n",
-			"utf8",
-		);
+		const data = this.loadFileProfileData();
+		const out: Record<string, unknown> = { version: 1 };
+		if (data.workspace !== undefined) {
+			out.workspace = data.workspace;
+		}
+		out.profiles = data.profiles;
+		fs.writeFileSync(p, JSON.stringify(out, null, "\t") + "\n", "utf8");
 	}
 
 	/** The profile override stored for this document, if any. */
