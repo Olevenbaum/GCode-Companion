@@ -146,11 +146,11 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		}
 		if (warnSyntax) {
 			this.checkSyntax(masked, warn);
-			this.checkSelectors(masked, warn);
-			this.checkLineStructure(masked, warn, this.dictionary.profileFormat?.(doc).allowMultipleMCodes === true);
+			this.checkSelectors(masked, warn, doc);
+			this.checkLineStructure(masked, warn, this.dictionary.profileFormat?.(doc).allowMultipleMCodes === true, doc);
 		}
 		if (warnParams) {
-			this.checkParameters(masked, warn);
+			this.checkParameters(masked, warn, doc);
 		}
 		if (validateSums) {
 			this.checkChecksums(doc, masked, warn);
@@ -291,12 +291,13 @@ export class GcodeDiagnostics implements vscode.Disposable {
 	private checkSelectors(
 		masked: string,
 		warn: (start: number, end: number, message: string) => void,
+		doc: vscode.TextDocument,
 	): void {
 		let pos = 0;
 		for (const line of masked.split("\n")) {
 			const codeMatch = [...line.matchAll(/[GMTgmt]\d*(?:\.\d+)?/g)].at(-1);
 			if (codeMatch) {
-				const entry = this.dictionary.lookup(normalizeCode(codeMatch[0]));
+				const entry = this.dictionary.lookup(normalizeCode(codeMatch[0]), doc);
 				if (entry) {
 					for (const issue of selectorIssues(line, entry)) {
 						warn(
@@ -319,13 +320,14 @@ export class GcodeDiagnostics implements vscode.Disposable {
 	private checkParameters(
 		masked: string,
 		warn: (start: number, end: number, message: string) => void,
+		doc: vscode.TextDocument,
 	): void {
 		let pos = 0;
 		for (const line of masked.split("\n")) {
 			// Params belong to the last code word on the line (G90 G0 X0 -> G0)
 			const codeMatch = [...line.matchAll(/[GMTgmt]\d*(?:\.\d+)?/g)].at(-1);
 			if (codeMatch) {
-				const entry = this.dictionary.lookup(normalizeCode(codeMatch[0]));
+				const entry = this.dictionary.lookup(normalizeCode(codeMatch[0]), doc);
 				if (entry) {
 					for (const issue of parameterIssues(line, entry)) {
 						warn(pos + issue.start, pos + issue.end, issue.message);
@@ -345,6 +347,7 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		masked: string,
 		warn: (start: number, end: number, message: string) => void,
 		allowMultipleMCodes: boolean,
+		doc: vscode.TextDocument,
 	): void {
 		let pos = 0;
 		for (const line of masked.split("\n")) {
@@ -368,7 +371,7 @@ export class GcodeDiagnostics implements vscode.Disposable {
 				if (!/[Gg]/.test(c[0][0])) {
 					continue;
 				}
-				const entry = this.dictionary.lookup(normalizeCode(c[0]));
+				const entry = this.dictionary.lookup(normalizeCode(c[0]), doc);
 				const group = entry?.group;
 				if (group === undefined) {
 					continue;
