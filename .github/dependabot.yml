@@ -8,8 +8,3 @@ updates:
     groups:
       dev-dependencies:
         dependency-type: development
-    ignore:
-      # typescript 7.x is the new native (Go) compiler — too new for the
-      # extension build; stay on the 5.9.x/6.x line until it stabilizes.
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
