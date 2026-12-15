@@ -83,9 +83,10 @@ const HEAD_CODE = /^[GMTgmt]\d+(?:\.\d+)?/;
 /** Param letter followed by a value: X10, X-5.5, X#500, X[expr], X .5 */
 const PARAM_WITH_VALUE =
 	/^([A-Za-z])[ \t]*([-+]?(?:#\d*(?:\.\d+)?|\[[^\]]*\]|(?:\d+\.?\d*|\.\d+)))/;
-const CHECKSUM = /^\*\d*/;
+const CHECKSUM = /^\*\d+/;
 const QUOTED = /^"[^"]*"/;
-const OTHER_WORD = /[^\s=]+/;
+const OTHER_WORD = /[^\s=+\-*/%]+/;
+const SIGNED_VALUE = /^[+-][^\s=+\-*/%]*/;
 const CODE_WORD_VALUE = /^[-+]?\d+(?:\.\d+)?$/;
 
 interface Unit {
@@ -132,10 +133,12 @@ function formatCodePart(raw: string, opts: FormatOptions): string {
 		}
 		const c = rest[0];
 		if (c === "*") {
-			const mm = CHECKSUM.exec(rest)!;
-			units.push({ text: mm[0], hardSpace: true });
-			rest = rest.slice(mm[0].length);
-			continue;
+			const mm = CHECKSUM.exec(rest);
+			if (mm) {
+				units.push({ text: mm[0], hardSpace: true });
+				rest = rest.slice(mm[0].length);
+				continue;
+			}
 		}
 		if (/[A-Za-z]/.test(c)) {
 			const pm = PARAM_WITH_VALUE.exec(rest);
@@ -174,6 +177,21 @@ function formatCodePart(raw: string, opts: FormatOptions): string {
 		if (c === "=") {
 			units.push({ text: "=" });
 			rest = rest.slice(1);
+			continue;
+		}
+		if ("+-*/%".includes(c)) {
+			const prev = units.length > 0 ? units[units.length - 1].text : "";
+			// '+'/'-' are unary (signs) unless they follow an operand; '*', '/',
+			// '%' are always binary operators here ('*nn' checksums handled above).
+			const binary = (c !== "+" && c !== "-") || (prev !== "" && !/[+\-*/%=]$/.test(prev));
+			if (!binary) {
+				const sm = SIGNED_VALUE.exec(rest)!;
+				units.push({ text: sm[0] });
+				rest = rest.slice(sm[0].length);
+			} else {
+				units.push({ text: c });
+				rest = rest.slice(1);
+			}
 			continue;
 		}
 		const om = OTHER_WORD.exec(rest)!;
