@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/License-BSD--3--Clause-blue)](LICENSE)
 [![Issues](https://img.shields.io/github/issues/Olevenbaum/GCode-Companion?label=Issues)](https://github.com/Olevenbaum/GCode-Companion/issues)
 [![Last update](https://img.shields.io/github/release-date/Olevenbaum/GCode-Companion?label=Updated)](https://github.com/Olevenbaum/GCode-Companion/releases)
-[![Ask DeepWiki](https://github.com/Olevenbaum/GCode-Companion/raw/main/assets/deepwiki-badge.svg)](https://deepwiki.com/Olevenbaum/GCode-Companion)
+[![Ask DeepWiki](https://github.com/Olevenbaum/GCode-Companion/raw/main/assets/deepwiki-badge.png)](https://deepwiki.com/Olevenbaum/GCode-Companion)
 
 Language support for **G-code** (CNC milling, turning and 3D printing): theme-independent
 syntax highlighting, smart autocomplete with parameter snippets, hover documentation,
