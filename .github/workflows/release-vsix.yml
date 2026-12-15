@@ -29,6 +29,14 @@ jobs:
 
       - run: npm run compile
 
+      # vsce package shells out to git — give it a minimal repo since the
+      # tarball checkout has no .git.
+      - name: Init git for vsce
+        run: |
+          git init -q
+          git add -A
+          git -c user.email=ci@local -c user.name=ci commit -qm "release snapshot"
+
       - name: Package VSIX
         run: npx --yes @vscode/vsce package
 
