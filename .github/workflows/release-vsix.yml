@@ -34,6 +34,7 @@ jobs:
       - name: Init git for vsce
         run: |
           git init -q
+          git remote add origin "https://github.com/${{ github.repository }}"
           git add -A
           git -c user.email=ci@local -c user.name=ci commit -qm "release snapshot"
 
