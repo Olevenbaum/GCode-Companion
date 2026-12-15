@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# Jobs only read the repo (tarball checkout) and run npm — no write scopes needed.
+permissions:
+  contents: read
+
 jobs:
   unit:
     runs-on: ubuntu-latest
