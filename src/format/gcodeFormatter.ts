@@ -199,16 +199,6 @@ function formatCodePart(raw: string, opts: FormatOptions): string {
 		rest = rest.slice(om[0].length);
 	}
 
-	// Variable assignments always keep whitespace around '=': "#500 = 1"
-	for (let i = 1; i < units.length; i++) {
-		if (units[i].text === "=" && /^#\d/.test(units[i - 1].text)) {
-			units[i].hardSpace = true;
-			if (i + 1 < units.length) {
-				units[i + 1].hardSpace = true;
-			}
-		}
-	}
-
 	// Assemble: head tokens space-separated; params joined by parameterSpacing;
 	// spaceAfterCode controls the gap between the code word and first parameter.
 	const sep = opts.parameterSpacing === "spaced" ? " " : "";

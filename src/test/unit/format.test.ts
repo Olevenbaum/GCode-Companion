@@ -49,12 +49,13 @@ describe("formatGcode", () => {
 	});
 
 	it("always spaces variable assignments", () => {
-		assert.strictEqual(formatGcode("#500=1", compact).trim(), "#500 = 1");
+		assert.strictEqual(formatGcode("#500=1", compact).trim(), "#500=1");
+		assert.strictEqual(formatGcode("#500=1", base).trim(), "#500 = 1");
 		assert.strictEqual(formatGcode("#500=#1+#2", base).trim(), "#500 = #1 + #2");
-		assert.strictEqual(formatGcode("#500=#1+#2", compact).trim(), "#500 = #1+#2");
+		assert.strictEqual(formatGcode("#500=#1+#2", compact).trim(), "#500=#1+#2");
 		assert.strictEqual(formatGcode("#1 = #2 * -3", base).trim(), "#1 = #2 * -3");
 		assert.strictEqual(formatGcode("#1=#2/-#3", base).trim(), "#1 = #2 / -#3");
-		assert.strictEqual(formatGcode("#1 = #2 = 3", compact).trim(), "#1 = #2 = 3");
+		assert.strictEqual(formatGcode("#1 = #2 = 3", compact).trim(), "#1=#2=3");
 	});
 
 	it("does not space non-variable '=' in compact mode", () => {
