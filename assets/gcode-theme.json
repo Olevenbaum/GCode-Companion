@@ -23,7 +23,7 @@
             "settings": { "foreground": "#b5cea8" }
         },
         {
-            "scope": ["keyword.control.gcode.g", "keyword.control.program.gcode"],
+            "scope": ["keyword.control.gcode.g"],
             "settings": { "foreground": "#569cd6" }
         },
         {

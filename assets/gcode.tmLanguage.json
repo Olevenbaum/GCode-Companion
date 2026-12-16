@@ -6,6 +6,9 @@
             "include": "#comment-block"
         },
         {
+            "include": "#line-terminator"
+        },
+        {
             "include": "#comment-line"
         },
         {
@@ -68,6 +71,10 @@
             "match": ";.*$",
             "name": "comment.line.gcode"
         },
+        "line-terminator": {
+            "match": ";(?=[ \\t\\r]*$)",
+            "name": "punctuation.terminator.line.gcode"
+        },
         "string": {
             "match": "\"([^\"\\\\]|\\\\.)*\"",
             "name": "string.quoted.double.gcode"
@@ -78,7 +85,7 @@
         },
         "program-start": {
             "match": "^%",
-            "name": "keyword.control.program.gcode"
+            "name": "punctuation.definition.program.gcode"
         },
         "line-number": {
             "match": "(?<![A-Za-z])N\\d+",
