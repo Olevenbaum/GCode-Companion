@@ -1,0 +1,21 @@
+{
+    "G28": {
+        "description": "Home axes (RepRapFirmware)",
+        "group": 0,
+        "parameters": {
+            "X": "Home X axis only",
+            "Y": "Home Y axis only",
+            "Z": "Home Z axis only",
+            "U": "Home U axis (if equipped)",
+            "V": "Home V axis (if equipped)",
+            "A": "Home A axis (if equipped)",
+            "B": "Home B axis (if equipped)",
+            "C": "Home C axis (if equipped)",
+            "R": "Home named robot (3D printer: usually 'R1' or omitted)"
+        }
+    },
+    "G32": {
+        "description": "Run bed leveling / calibration macro (RepRapFirmware executes bed.g)",
+        "parameters": {}
+    }
+}

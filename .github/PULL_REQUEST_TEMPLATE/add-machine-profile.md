@@ -12,7 +12,7 @@ firmware family. For fixing existing code definitions, use the
 
 ### Files added / changed
 
-<!-- e.g. dictionaries/machines/haas-vf2/machine.json + codes.json -->
+<!-- e.g. dictionaries/machines/haas-vf2/machine.json + g-codes.json / m-codes.json -->
 
 ### Sources
 

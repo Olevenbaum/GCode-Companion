@@ -1,27 +1,4 @@
 {
-    "T0": "Select toolhead 0 / extruder 0",
-    "T1": "Select toolhead 1 / extruder 1",
-    "T2": "Select toolhead 2 / extruder 2",
-    "T3": "Select toolhead 3 / extruder 3",
-    "G28": {
-        "description": "Home axes (Snapmaker U1; Z may take inductive probe parameters)",
-        "group": 0,
-        "parameters": {
-            "X": "Home X axis only",
-            "Y": "Home Y axis only",
-            "Z": "Home Z axis only",
-            "A": "Probe parameter for Z homing (e.g. A140)",
-            "B": "Probe parameter for Z homing",
-            "C": "Probe parameter for Z homing"
-        }
-    },
-    "G4": {
-        "description": "Dwell (Snapmaker U1; P is milliseconds)",
-        "group": 0,
-        "parameters": {
-            "P": "Dwell time in milliseconds"
-        }
-    },
     "M82": "Set E axis to absolute mode",
     "M83": "Set E axis to relative mode",
     "M84": "Disable steppers (idle)",

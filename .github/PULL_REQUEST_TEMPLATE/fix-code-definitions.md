@@ -6,7 +6,7 @@ descriptions, missing codes). For new machine profiles, use the
 
 ### What changed
 
-<!-- e.g. Fixed G43.4 description in dictionaries/manufacturers/fanuc/codes.json -->
+<!-- e.g. Fixed G43.4 description in dictionaries/manufacturers/fanuc/g-codes.json -->
 
 ### Before / after
 

@@ -40,10 +40,10 @@ Each root supports the same structure as the bundled dictionaries:
   general/*.json                   # extra general codes (optional)
   manufacturers/<id>/
     manufacturer.json              # { "id": "...", "label": "..." }
-    codes.json                     # any *.json except the meta file
+    g-codes.json / m-codes.json    # split by letter, like general/*.json
   machines/<id>/
     machine.json                   # { "id": "...", "label": "...", "manufacturer": "<id>" }
-    codes.json
+    g-codes.json / m-codes.json
 ```
 
 - A user profile with the same `id` as a bundled one **merges** — your codes override.
@@ -54,7 +54,7 @@ Each root supports the same structure as the bundled dictionaries:
   reveal these directories in your file manager.
 - Or let the extension scaffold them: `G-Code Companion: New Manufacturer Profile` /
   `New Machine Profile` ask for a name (and manufacturer for machines) and create
-  the folder with `manufacturer.json`/`machine.json` + `codes.json` templates.
+  the folder with `manufacturer.json`/`machine.json` + `g-codes.json`/`m-codes.json` templates.
   The id is derived from the name (lowercased, dashes).
 - **Share a profile upstream**: `G-Code Companion: Submit Custom Profile as Pull
   Request` lets you pick one of your custom profiles and opens a pull request on
@@ -62,7 +62,7 @@ Each root supports the same structure as the bundled dictionaries:
   folder to a new branch and opens the PR for you. Requires signing in to VS Code
   with your GitHub account when prompted.
 
-Code entries inside `codes.json` use the same format as
+Code entries inside `g-codes.json`/`m-codes.json` (split by letter, like the general dictionaries) use the same format as
 [dictionary files](dictionary-format.md) — plain strings or full objects with
 `description`, `parameters`, `variants`, `selector`, `parameterDocs` and `group`.
 
@@ -126,8 +126,8 @@ dictionaries/
   general/*.json                  # always loaded
   manufacturers/<id>/
     manufacturer.json             # { "id": "...", "label": "..." }
-    codes.json                    # any *.json except the meta file
+    g-codes.json / m-codes.json   # any *.json except the meta file
   machines/<id>/
     machine.json                  # { "id": "...", "label": "...", "manufacturer": "<id>" }
-    codes.json
+    g-codes.json / m-codes.json
 ```

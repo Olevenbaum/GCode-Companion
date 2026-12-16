@@ -1,0 +1,14 @@
+{
+    "G28": {
+        "description": "Home axes (Klipper)",
+        "group": 0,
+        "parameters": {
+            "X": "Home X axis (omit to not home)",
+            "Y": "Home Y axis (omit to not home)",
+            "Z": "Home Z axis (omit to not home)",
+            "A": "Home A axis (if equipped)",
+            "B": "Home B axis (if equipped)",
+            "C": "Home C axis (if equipped)"
+        }
+    }
+}

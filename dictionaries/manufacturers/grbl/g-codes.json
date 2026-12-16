@@ -55,31 +55,5 @@
     "G91.1": {
         "description": "Incremental arc center mode",
         "group": 3
-    },
-    "M0": "Program pause",
-    "M1": "Optional program stop",
-    "M2": "Program end",
-    "M3": {
-        "description": "Spindle start, clockwise",
-        "parameters": {
-            "S": "Spindle speed (RPM)"
-        }
-    },
-    "M4": {
-        "description": "Spindle start, counter-clockwise",
-        "parameters": {
-            "S": "Spindle speed (RPM)"
-        }
-    },
-    "M5": "Spindle stop",
-    "M7": "Mist coolant on",
-    "M8": "Flood coolant on",
-    "M9": "Coolant off",
-    "M30": "Program end and rewind",
-    "M56": {
-        "description": "Override control (GRBL)",
-        "parameters": {
-            "P": "Override code"
-        }
     }
 }

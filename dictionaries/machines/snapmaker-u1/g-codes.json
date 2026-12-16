@@ -1,0 +1,21 @@
+{
+    "G28": {
+        "description": "Home axes (Snapmaker U1; Z may take inductive probe parameters)",
+        "group": 0,
+        "parameters": {
+            "X": "Home X axis only",
+            "Y": "Home Y axis only",
+            "Z": "Home Z axis only",
+            "A": "Probe parameter for Z homing (e.g. A140)",
+            "B": "Probe parameter for Z homing",
+            "C": "Probe parameter for Z homing"
+        }
+    },
+    "G4": {
+        "description": "Dwell (Snapmaker U1; P is milliseconds)",
+        "group": 0,
+        "parameters": {
+            "P": "Dwell time in milliseconds"
+        }
+    }
+}

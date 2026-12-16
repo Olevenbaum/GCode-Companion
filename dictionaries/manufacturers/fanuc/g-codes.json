@@ -95,7 +95,5 @@
         "description": "Probe away from workpiece, override alarm",
         "group": 0
     },
-    "G39": "Skip function variant",
-    "M00": "Program stop (Fanuc)",
-    "M01": "Optional stop (Fanuc)"
+    "G39": "Skip function variant"
 }

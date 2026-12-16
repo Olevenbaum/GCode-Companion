@@ -1,0 +1,7 @@
+{
+    "G28": {
+        "description": "Home all axes (Marlin)",
+        "group": 0
+    },
+    "G29": "Auto bed leveling (Marlin)"
+}

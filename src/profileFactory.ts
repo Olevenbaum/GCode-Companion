@@ -4,8 +4,12 @@ import * as path from "path";
 import { DictionaryService } from "./dictionary/dictionaryService";
 import { ProfileToSubmit, submitProfileAsPR } from "./github/prSubmit";
 
-const CODES_TEMPLATE = `{
-	"G0": "Rapid positioning",
+const G_CODES_TEMPLATE = `{
+	"G0": "Rapid positioning"
+}
+`;
+
+const M_CODES_TEMPLATE = `{
 	"M3": "Spindle start, clockwise"
 }
 `;
@@ -89,19 +93,20 @@ async function scaffold(
 	}
 	const metaName = kind === "manufacturer" ? "manufacturer.json" : "machine.json";
 	fs.writeFileSync(path.join(dir, metaName), JSON.stringify(meta, null, "\t") + "\n", "utf8");
-	fs.writeFileSync(path.join(dir, "codes.json"), CODES_TEMPLATE, "utf8");
+	fs.writeFileSync(path.join(dir, "g-codes.json"), G_CODES_TEMPLATE, "utf8");
+	fs.writeFileSync(path.join(dir, "m-codes.json"), M_CODES_TEMPLATE, "utf8");
 
 	const submit: ProfileToSubmit = { kind, id, label: name, dir };
 	const choice = await vscode.window.showInformationMessage(
 		`G-Code Companion: created ${kind} profile "${name}" (${id}).`,
-		"Edit codes.json",
+		"Edit g-codes.json",
 		"Submit as pull request",
 	);
 	void vscode.env.openExternal(vscode.Uri.file(dir));
 	if (choice === "Submit as pull request") {
 		await submitProfileAsPR(submit);
-	} else if (choice === "Edit codes.json") {
-		const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(dir, "codes.json")));
+	} else if (choice === "Edit g-codes.json") {
+		const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(dir, "g-codes.json")));
 		await vscode.window.showTextDocument(doc);
 	}
 	return submit;

@@ -251,41 +251,5 @@
             "U": "Dwell time in seconds (alternative to P)",
             "L": "Number of repetitions"
         }
-    },
-    "M50": {
-        "description": "Feed rate override (LinuxCNC)",
-        "parameters": {
-            "P": "Feed rate percentage"
-        }
-    },
-    "M51": {
-        "description": "Feed rate override (LinuxCNC)",
-        "parameters": {
-            "P": "Feed rate percentage"
-        }
-    },
-    "M60": "Pallet shuttle and program stop (LinuxCNC)",
-    "M61": "Set tool number / chuck select (LinuxCNC: set tool number)",
-    "M66": {
-        "description": "Wait on input signal (LinuxCNC)",
-        "parameters": {
-            "P": "Input number",
-            "E": "Edge type",
-            "L": "Timeout"
-        }
-    },
-    "M98": {
-        "description": "Subprogram call (LinuxCNC)",
-        "parameters": {
-            "P": "Program number",
-            "L": "Repeat count"
-        }
-    },
-    "M99": {
-        "description": "Return from subprogram (LinuxCNC)",
-        "parameters": {
-            "P": "Line number to jump to (optional)",
-            "L": "Repeat count"
-        }
     }
 }
