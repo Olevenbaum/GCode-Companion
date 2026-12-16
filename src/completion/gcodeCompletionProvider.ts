@@ -114,8 +114,17 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		const digits = /^[GMT](\d*)/.exec(raw)?.[1] ?? "";
 		const padWidth = digits.length;
 
+		// Later layers win (machine > manufacturer > general, then user files
+		// and inline comments) — same precedence as lookup(). Dedupe by code so
+		// a code defined at several levels is only suggested once, from the
+		// most specific layer.
+		const byCode = new Map<string, CodeEntry>();
+		const entries = this.dictionary.entries(document);
+		for (const entry of entries) {
+			byCode.set(entry.code, entry);
+		}
 		const items: vscode.CompletionItem[] = [];
-		for (const entry of this.dictionary.entries(document)) {
+		for (const entry of byCode.values()) {
 			if (entry.code.startsWith(prefix)) {
 				items.push(this.toCompletionItem(entry, padWidth));
 			}
