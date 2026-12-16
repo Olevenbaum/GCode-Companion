@@ -16,7 +16,34 @@
             "properties": {
                 "programStart": { "type": "string" },
                 "programEnd": { "type": "string" },
-                "allowMultipleMCodes": { "type": "boolean" }
+                "allowMultipleMCodes": { "type": "boolean" },
+                "lineTerminator": {
+                    "description": "Text appended at end of line. A string applies to code lines and defaults the other kinds; an object sets code/comment/mixed separately. mixed may be a string or {char, placement} where placement is \"beforeComment\" or \"endOfLine\".",
+                    "oneOf": [
+                        { "type": "string" },
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "code": { "type": "string" },
+                                "comment": { "type": "string" },
+                                "mixed": {
+                                    "oneOf": [
+                                        { "type": "string" },
+                                        {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "char": { "type": "string" },
+                                                "placement": { "enum": ["beforeComment", "endOfLine"] }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                }
             }
         }
     }

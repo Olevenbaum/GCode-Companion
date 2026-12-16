@@ -9,7 +9,8 @@ const ENTRY_KEYS = new Set(["description", "group", "parameters", "variants"]);
 const VARIANT_KEYS = new Set(["label", "parameters", "snippet", "selector", "parameterDocs"]);
 const SELECTOR_KEYS = new Set(["param", "value"]);
 const META_KEYS = new Set(["id", "label", "manufacturer", "format"]);
-const FORMAT_KEYS = new Set(["programStart", "programEnd", "allowMultipleMCodes"]);
+const FORMAT_KEYS = new Set(["programStart", "programEnd", "allowMultipleMCodes", "lineTerminator"]);
+const TERMINATOR_MIXED_KEYS = new Set(["char", "placement"]);
 
 function* jsonFiles(dir: string): Generator<string> {
 	for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -134,6 +135,36 @@ describe("dictionary schema validation", () => {
 						}
 						if (f.allowMultipleMCodes !== undefined && typeof f.allowMultipleMCodes !== "boolean") {
 							errors.push(`format.allowMultipleMCodes must be a boolean`);
+						}
+						if (f.lineTerminator !== undefined) {
+							const lt = f.lineTerminator;
+							if (typeof lt !== "string") {
+								if (typeof lt !== "object" || lt === null || Array.isArray(lt)) {
+									errors.push(`format.lineTerminator must be a string or an object`);
+								} else {
+									for (const k of Object.keys(lt)) {
+										if (!["code", "comment", "mixed"].includes(k)) {
+											errors.push(`format.lineTerminator: unknown key "${k}"`);
+										}
+									}
+									const mixed = (lt as Record<string, unknown>).mixed;
+									if (mixed !== undefined && typeof mixed !== "string") {
+										if (typeof mixed !== "object" || mixed === null || Array.isArray(mixed)) {
+											errors.push(`format.lineTerminator.mixed must be a string or an object`);
+										} else {
+											for (const k of Object.keys(mixed)) {
+												if (!TERMINATOR_MIXED_KEYS.has(k)) {
+													errors.push(`format.lineTerminator.mixed: unknown key "${k}"`);
+												}
+											}
+											const placement = (mixed as Record<string, unknown>).placement;
+											if (placement !== undefined && !["beforeComment", "endOfLine"].includes(placement as string)) {
+												errors.push(`format.lineTerminator.mixed.placement must be "beforeComment" or "endOfLine"`);
+											}
+										}
+									}
+								}
+							}
 						}
 					}
 				}

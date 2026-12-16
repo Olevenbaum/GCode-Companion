@@ -3,6 +3,7 @@
     "label": "Fanuc control",
     "format": {
         "programStart": "%",
-        "programEnd": "%"
+        "programEnd": "%",
+        "lineTerminator": ";"
     }
 }

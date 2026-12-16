@@ -93,6 +93,32 @@ warn on any line containing multiple M codes — most controls allow only one.
 The same check warns when a line contains multiple G codes from the same modal
 group (e.g. `G90 G91`), regardless of profile.
 
+### `lineTerminator`
+
+Appends text at the end of each line during formatting — e.g. `";"` for
+Fanuc-style end-of-block markers. A plain string applies to code lines and acts
+as the default for the other kinds; an object sets each kind separately:
+
+```json
+"format": {
+    "lineTerminator": {
+        "code": ";",
+        "comment": "",
+        "mixed": { "char": ";", "placement": "beforeComment" }
+    }
+}
+```
+
+- `code` — lines containing only code (also the fallback for `comment`/`mixed`)
+- `comment` — lines that are entirely a comment
+- `mixed` — lines with code plus a trailing comment; `char` is the terminator,
+  `placement` is `"beforeComment"` (between code and comment) or `"endOfLine"`
+  (appended after the comment). `mixed` may also be a plain string, equivalent
+  to `{ "char": "...", "placement": "beforeComment" }`.
+
+An existing terminator is not duplicated, `%` program markers and lines inside
+`(...)` block comments are left alone, and empty strings disable that kind.
+
 ## Bundled dictionary layout (for extension developers)
 
 ```

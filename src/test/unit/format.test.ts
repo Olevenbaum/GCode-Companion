@@ -128,4 +128,50 @@ describe("formatGcode", () => {
 	it("trims trailing whitespace", () => {
 		assert.strictEqual(formatGcode("G1 X10   \nG0 X0", base), "G1 X10\nG0 X0\n");
 	});
+
+	describe("lineTerminator", () => {
+		const semi = { ...base, lineTerminator: ";" };
+
+		it("appends the terminator to code lines", () => {
+			assert.strictEqual(formatGcode("G1 X10\nG0 X0", semi).trim(), "G1 X10;\nG0 X0;");
+		});
+
+		it("does not duplicate an existing terminator", () => {
+			assert.strictEqual(formatGcode("G1 X10;", semi).trim(), "G1 X10;");
+		});
+
+		it("leaves % program markers alone", () => {
+			assert.strictEqual(formatGcode("%\nG1 X10\n%", semi).trim(), "%\nG1 X10;\n%");
+		});
+
+		it("applies the terminator to comment-only lines via the string default", () => {
+			assert.strictEqual(formatGcode("(note)\nG1 X10", semi).trim(), "(note);\nG1 X10;");
+		});
+
+		it("object form overrides per line kind", () => {
+			const opts = {
+				...base,
+				lineTerminator: { code: ";", comment: "", mixed: { char: ";", placement: "endOfLine" as const } },
+			};
+			const out = formatGcode("(note)\nG1 X10 (move)\nG0 X0", opts);
+			assert.strictEqual(out.trim(), "(note)\nG1 X10 (move);\nG0 X0;");
+		});
+
+		it("mixed beforeComment inserts between code and paren comment", () => {
+			const opts = { ...base, lineTerminator: { code: ";", mixed: ";" } };
+			assert.strictEqual(formatGcode("G1 X10 (move)", opts).trim(), "G1 X10; (move)");
+		});
+
+		it("mixed beforeComment does not double a ';' comment marker", () => {
+			const opts = { ...base, alignComments: false, lineTerminator: ";" };
+			assert.strictEqual(formatGcode("G1 X10 ; note", opts).trim(), "G1 X10; note");
+		});
+
+		it("skips lines inside block comments", () => {
+			const opts = { ...base, lineTerminator: ";" };
+			const out = formatGcode("(start\ninner line\n)\nG1 X10", opts);
+			assert.ok(out.includes("inner line\n"), out);
+			assert.ok(out.trimEnd().endsWith("G1 X10;"), out);
+		});
+	});
 });

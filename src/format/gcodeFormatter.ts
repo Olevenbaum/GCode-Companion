@@ -1,4 +1,6 @@
 import * as vscode from "vscode";
+import type { LineTerminatorSpec, ProfileFormat } from "../dictionary/types";
+import type { DictionaryService } from "../dictionary/dictionaryService";
 
 export interface FormatOptions {
 	/** "spaced" -> X10 Y20, "compact" -> X10Y20 (letter+value always fused) */
@@ -16,6 +18,8 @@ export interface FormatOptions {
 	/** visual tab width used when commentPadding is "tabs" */
 	tabSize?: number;
 	trimTrailingWhitespace: boolean;
+	/** per-profile end-of-line terminators (from profile format.lineTerminator) */
+	lineTerminator?: ProfileFormat["lineTerminator"];
 }
 
 /**
@@ -261,6 +265,79 @@ function blockCommentDepths(text: string): number[] {
 	return depths;
 }
 
+interface ResolvedTerminator {
+	code: string;
+	comment: string;
+	mixedChar: string;
+	mixedPlacement: "beforeComment" | "endOfLine";
+}
+
+/** Normalizes the profile's lineTerminator (string or object) into per-kind values. */
+function resolveLineTerminator(spec: ProfileFormat["lineTerminator"]): ResolvedTerminator | undefined {
+	if (spec === undefined) {
+		return undefined;
+	}
+	const obj: LineTerminatorSpec = typeof spec === "string" ? { code: spec } : spec;
+	const code = obj.code ?? "";
+	const comment = obj.comment ?? code;
+	const mixed = obj.mixed;
+	const mixedChar = typeof mixed === "string" ? mixed : (mixed?.char ?? code);
+	const mixedPlacement = mixed && typeof mixed === "object" ? (mixed.placement ?? "beforeComment") : "beforeComment";
+	const resolved = { code, comment, mixedChar, mixedPlacement };
+	return resolved.code || resolved.comment || resolved.mixedChar ? resolved : undefined;
+}
+
+/**
+ * Index where the trailing comment starts: the first ';' or '(' outside a
+ * quoted string. Everything from that index on is comment text.
+ */
+function commentStartIndex(line: string): number {
+	let inString = false;
+	for (let i = 0; i < line.length; i++) {
+		const c = line[i];
+		if (inString) {
+			if (c === '"') {
+				inString = false;
+			}
+			continue;
+		}
+		if (c === '"') {
+			inString = true;
+		} else if (c === ";" || c === "(") {
+			return i;
+		}
+	}
+	return -1;
+}
+
+/** Appends the configured terminator to a formatted line, based on its kind. */
+function applyLineTerminator(line: string, term: ResolvedTerminator): string {
+	if (line.trim() === "" || line.trim() === "%") {
+		return line;
+	}
+	const ci = commentStartIndex(line);
+	const codePart = ci < 0 ? line : line.slice(0, ci);
+	const commentPart = ci < 0 ? "" : line.slice(ci);
+	const isCommentOnly = commentPart !== "" && codePart.trim() === "";
+
+	if (isCommentOnly) {
+		return term.comment && !line.endsWith(term.comment) ? line + term.comment : line;
+	}
+	if (commentPart === "") {
+		return term.code && !line.endsWith(term.code) ? line + term.code : line;
+	}
+	// mixed: code followed by a comment
+	if (term.mixedPlacement === "endOfLine") {
+		return term.mixedChar && !line.endsWith(term.mixedChar) ? line + term.mixedChar : line;
+	}
+	// beforeComment: a comment already starting with the terminator doubles as it
+	// (e.g. ";" terminator + ";" comment marker -> "G1 X10; note" stays as is)
+	if (commentPart.startsWith(term.mixedChar)) {
+		return line;
+	}
+	return codePart.trimEnd() + term.mixedChar + " " + commentPart.trimStart();
+}
+
 /** Formats a whole g-code document. */
 export function formatGcode(text: string, opts: FormatOptions): string {
 	const lines = text.split("\n");
@@ -338,6 +415,16 @@ export function formatGcode(text: string, opts: FormatOptions): string {
 	}
 	flush();
 
+	const terminator = resolveLineTerminator(opts.lineTerminator);
+	if (terminator) {
+		for (let i = 0; i < result.length; i++) {
+			// lines inside (...) block comments stay untouched
+			if (!formatted[i].untouched) {
+				result[i] = applyLineTerminator(result[i], terminator);
+			}
+		}
+	}
+
 	let out = result.join("\n");
 	if (out.length > 0 && !out.endsWith("\n")) {
 		out += "\n";
@@ -346,6 +433,8 @@ export function formatGcode(text: string, opts: FormatOptions): string {
 }
 
 export class GcodeFormattingProvider implements vscode.DocumentFormattingEditProvider {
+	constructor(private readonly dictionary: DictionaryService) {}
+
 	provideDocumentFormattingEdits(
 		document: vscode.TextDocument,
 		options: vscode.FormattingOptions,
@@ -365,6 +454,7 @@ export class GcodeFormattingProvider implements vscode.DocumentFormattingEditPro
 					: "spaces",
 			tabSize: options.tabSize,
 			trimTrailingWhitespace: config.get<boolean>("format.trimTrailingWhitespace", true),
+			lineTerminator: this.dictionary.profileFormat(document).lineTerminator,
 		};
 		const formatted = formatGcode(document.getText(), opts);
 		if (formatted === document.getText()) {

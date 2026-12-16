@@ -22,6 +22,28 @@ export interface ProfileFormat {
      * M code produce a warning.
      */
     allowMultipleMCodes?: boolean;
+    /**
+     * Text appended at end of line, per line kind. A plain string applies to
+     * code lines and acts as the default for the other kinds; an object can
+     * override each kind separately. Empty string disables that kind.
+     */
+    lineTerminator?: string | LineTerminatorSpec;
+}
+
+export interface LineTerminatorSpec {
+    /** terminator for code-only lines; fallback for comment/mixed when unset */
+    code?: string;
+    /** terminator for comment-only lines (defaults to `code`) */
+    comment?: string;
+    /** terminator for lines mixing code and a trailing comment (defaults to `code`) */
+    mixed?: string | LineTerminatorMixed;
+}
+
+export interface LineTerminatorMixed {
+    /** the terminator text (defaults to `code`) */
+    char?: string;
+    /** "beforeComment" inserts it between code and comment, "endOfLine" appends after the comment */
+    placement?: "beforeComment" | "endOfLine";
 }
 
 export interface ManufacturerProfile {

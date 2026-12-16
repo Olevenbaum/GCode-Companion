@@ -38,7 +38,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.languages.registerRenameProvider({ language: "gcode" }, new GcodeRenameProvider()),
 		vscode.languages.registerDocumentFormattingEditProvider(
 			{ language: "gcode" },
-			new GcodeFormattingProvider(),
+			new GcodeFormattingProvider(dictionary),
 		),
 	);
 
