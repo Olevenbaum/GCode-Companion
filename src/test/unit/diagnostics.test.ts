@@ -81,6 +81,16 @@ describe("checkSyntax", () => {
 		const msgs = collect("GOTO N10\nGOTO N10");
 		assert.strictEqual(msgs.filter((m) => m.includes("not defined")).length, 2);
 	});
+
+	it("warns on duplicate sequence numbers", () => {
+		const msgs = collect("N10 G1 X0\nN20 G1 X5\nN10 G1 X10\nN10 G1 X15");
+		assert.strictEqual(msgs.filter((m) => m.includes("defined more than once")).length, 2);
+	});
+
+	it("does not warn on unique sequence numbers", () => {
+		const msgs = collect("N10 G1 X0\nN20 G1 X5\nN30 G1 X10");
+		assert.strictEqual(msgs.filter((m) => m.includes("defined more than once")).length, 0);
+	});
 });
 
 describe("checkLineStructure", () => {

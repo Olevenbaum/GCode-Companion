@@ -254,14 +254,20 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		warn: (start: number, end: number, message: string) => void,
 	): void {
 		// Collect defined sequence numbers (N100, but not N20.5 fragments
-		// and not the N of a GOTO target itself)
+		// and not the N of a GOTO target itself); warn on duplicates
 		const defined = new Set<string>();
+		const seenAt = new Map<string, number>();
 		const N_DEF = /\bN(\d+)(?![\d.])/g;
 		let m: RegExpExecArray | null;
 		while ((m = N_DEF.exec(masked)) !== null) {
 			const before = masked.slice(Math.max(0, m.index - 40), m.index);
 			if (/\bGOTO[ \t]*$/i.test(before)) {
 				continue;
+			}
+			if (seenAt.has(m[1])) {
+				warn(m.index, m.index + m[0].length, `Sequence number N${m[1]} is defined more than once`);
+			} else {
+				seenAt.set(m[1], m.index);
 			}
 			defined.add(m[1]);
 		}
