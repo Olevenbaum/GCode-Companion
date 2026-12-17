@@ -34,6 +34,22 @@ Format — a flat JSON object, values may be strings or objects:
 Files are watched — edits apply immediately (or run
 `G-Code Companion: Reload Dictionaries`).
 
+### Editing without JSON
+
+`G-Code Companion: Edit Dictionaries…` opens a form-based editor for these
+files and for code files inside your custom profiles: pick a target, browse
+entries, and edit description, modal group, parameters and variants. Saves are
+validated against the same schema used in CI. The editor also offers per-file
+import/export (merge or replace) and the `Export Profile…` / `Import Profile…`
+commands transfer whole profile folders. `G-Code Companion: Validate
+Dictionaries` reports schema problems across all bundled and user files.
+
+To carry your personal dictionaries and profiles across devices, enable
+`gcode.syncUserData` — the user dictionary root is mirrored through VS Code
+Settings Sync (requires Settings Sync to be enabled; workspace files are not
+included). Alternatively point `gcode.userDictionaryPath` at a folder your
+cloud drive already syncs.
+
 ## Parameters and variants
 
 Entries can document their **parameters** and **usage variants** — this powers

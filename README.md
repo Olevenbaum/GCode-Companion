@@ -41,10 +41,23 @@ your `#variables`.
 - 🖱️ **Machine profile picker** in the status bar (`Companion: …`). General codes only,
   a manufacturer/family, or a specific machine — per workspace, per file, or globally.
 - 🗂️ **Dictionary browser** — `G-Code Companion: Show Dictionary` lists every code,
-  grouped by source _and_ split into collapsible G/M/T sections. `gcode.dictionaryView.scope`
+  grouped by source _and_ split into collapsible G/M/T sections, with search and
+  filters for letter, source layer and modal group. `gcode.dictionaryView.scope`
   switches between all layers and the "effective" view (each code once, resolved
   like hover/lookup does); `gcode.dictionaryView.sort` orders codes alphabetically
   or by modal group.
+- ✏️ **Dictionary editor** — `G-Code Companion: Edit Dictionaries…` edits your
+  dictionary files and custom profile code files through a form (description,
+  modal group, parameters, variants), validates before saving, and supports
+  per-file import/export plus whole-profile import/export.
+- ✅ **Dictionary validation** — `G-Code Companion: Validate Dictionaries` checks
+  all bundled and user dictionaries and profiles against the schema (the same
+  rules enforced in CI) and reports problems in the output panel.
+- 🔄 **Cross-device sync** — `gcode.syncUserData` mirrors your personal
+  dictionaries and profiles through VS Code Settings Sync.
+- 📊 **Program state** — a status-bar item shows the best-effort modal state at
+  the cursor (motion mode, units, positioning, work offset, feed rate…);
+  `G-Code Companion: Show Program State at Cursor` opens the full detail.
 - ⚠️ **Diagnostics** — warning squiggles for `#`-variables used before assignment,
   malformed syntax (bad `N` sequence numbers, `G`/`M`/`T` codes missing their
   number, stray `#`, non-integer variant-selector values like `P02`,
@@ -93,7 +106,10 @@ You never have to touch `settings.json` for definitions. Two flat JSON files are
 loaded automatically — `~/.gcode/dictionary.json` (global) and
 `.vscode/gcode-dictionary.json` (per workspace) — plus **custom profiles** you can
 scaffold with `G-Code Companion: New Machine Profile` and share upstream via a
-pull request.
+pull request. The **Edit Dictionaries** command provides a form-based editor for
+your files and profiles, and profiles can be imported/exported as folders.
+Enable `gcode.syncUserData` to carry your personal dictionaries and profiles
+across devices through VS Code Settings Sync.
 
 Entries support parameter docs, usage variants, parameter-selected variants
 (`P2` → mode 2) and modal groups — all documented in
@@ -113,6 +129,7 @@ defined inline: `( G1 = linear interpolation at feed rate )`.
 | `gcode.validateChecksums`            | `true`                                      | Validate per-line `*nn` XOR checksums                          |
 | `gcode.dictionaryView.scope`         | `"all"`                                      | Dictionary view: all layers or effective codes only            |
 | `gcode.dictionaryView.sort`          | `"alpha"`                                    | Dictionary view ordering: alphabetical or by modal group        |
+| `gcode.syncUserData`                 | `false`                                      | Sync personal dictionaries/profiles via VS Code Settings Sync   |
 | `gcode.lineNumbering.start`          | `10`                                        | Default first `N` number for Add Line Numbers                 |
 | `gcode.lineNumbering.increment`      | `10`                                        | Default `N` increment for Add Line Numbers                    |
 | `gcode.format.parameterSpacing`      | `"spaced"`                                  | `"spaced"` → `X10 Y20`, `"compact"` → `X10Y20`               |
