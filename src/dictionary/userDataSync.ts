@@ -26,9 +26,18 @@ export class UserDataSync implements vscode.Disposable {
 	private readonly service: DictionaryService;
 	private readonly disposables: vscode.Disposable[] = [];
 	private pushTimer: NodeJS.Timeout | undefined;
+	private restoreTimer: NodeJS.Timeout | undefined;
 	/** JSON of the last-synced file map — savedAt changes every build, so compare files only */
 	private lastFilesJson: string | undefined;
 	private sizeWarned = false;
+	/**
+	 * Delays at which to look for an inbound synced bundle before pushing
+	 * local state. Settings Sync delivery timing is unpredictable — checking
+	 * too early finds nothing and would push (and clobber) before the remote
+	 * bundle arrives.
+	 */
+	private static readonly RESTORE_CHECK_DELAYS_MS = [1500, 20000, 90000];
+	private restoreCheckIndex = 0;
 
 	constructor(context: vscode.ExtensionContext, service: DictionaryService) {
 		this.context = context;
@@ -39,7 +48,8 @@ export class UserDataSync implements vscode.Disposable {
 				if (e.affectsConfiguration("gcode.syncUserData")) {
 					this.applySyncKeys();
 					if (this.enabled) {
-						void this.maybeRestore();
+						this.restoreCheckIndex = 0;
+						this.scheduleRestoreCheck();
 					}
 				}
 			}),
@@ -48,8 +58,8 @@ export class UserDataSync implements vscode.Disposable {
 
 		if (this.enabled) {
 			this.applySyncKeys();
-			// Defer the restore prompt so activation can finish first
-			setTimeout(() => void this.maybeRestore(), 1500);
+			// Defer the restore checks so activation can finish first
+			this.scheduleRestoreCheck();
 		}
 	}
 
@@ -57,7 +67,31 @@ export class UserDataSync implements vscode.Disposable {
 		if (this.pushTimer) {
 			clearTimeout(this.pushTimer);
 		}
+		if (this.restoreTimer) {
+			clearTimeout(this.restoreTimer);
+		}
 		this.disposables.forEach((d) => d.dispose());
+	}
+
+	/**
+	 * Runs {@link maybeRestore} at each delay in RESTORE_CHECK_DELAYS_MS.
+	 * Re-armed by maybeRestore itself while no synced bundle has been found,
+	 * giving Settings Sync time to deliver remote data before we push local.
+	 */
+	private scheduleRestoreCheck(): void {
+		if (this.restoreTimer) {
+			return;
+		}
+		const delay = UserDataSync.RESTORE_CHECK_DELAYS_MS[this.restoreCheckIndex];
+		if (delay === undefined) {
+			this.restoreCheckIndex = 0;
+			return;
+		}
+		this.restoreTimer = setTimeout(() => {
+			this.restoreTimer = undefined;
+			this.restoreCheckIndex++;
+			void this.maybeRestore();
+		}, delay);
 	}
 
 	private get enabled(): boolean {
@@ -148,7 +182,18 @@ export class UserDataSync implements vscode.Disposable {
 	private async maybeRestore(): Promise<void> {
 		const synced = this.parseBundle(this.context.globalState.get<unknown>(SYNC_KEY));
 		if (!synced) {
-			// Nothing synced yet: push the current local state up
+			// No synced bundle yet. While checks remain, wait for an inbound
+			// bundle instead of pushing — pushing now could overwrite remote
+			// data that simply hasn't arrived yet.
+			if (this.restoreCheckIndex < UserDataSync.RESTORE_CHECK_DELAYS_MS.length) {
+				this.scheduleRestoreCheck();
+				return;
+			}
+			// All checks exhausted: nothing was ever synced. Push local state —
+			// unless it's empty, which would only clobber a bundle in flight.
+			if (Object.keys(this.collectFiles()).length === 0) {
+				return;
+			}
 			const bundle = this.buildBundle();
 			if (bundle !== undefined) {
 				this.lastFilesJson = bundle.filesJson;
