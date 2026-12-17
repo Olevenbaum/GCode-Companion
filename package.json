@@ -228,6 +228,21 @@
 				"command": "gcode.showProgramState",
 				"title": "Show Program State at Cursor",
 				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.editDictionary",
+				"title": "Edit Dictionaries…",
+				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.exportProfile",
+				"title": "Export Profile…",
+				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.importProfile",
+				"title": "Import Profile…",
+				"category": "G-Code Companion"
 			}
 		],
 		"menus": {
@@ -284,6 +299,15 @@
 				},
 				{
 					"command": "gcode.showProgramState"
+				},
+				{
+					"command": "gcode.editDictionary"
+				},
+				{
+					"command": "gcode.exportProfile"
+				},
+				{
+					"command": "gcode.importProfile"
 				}
 			]
 		},

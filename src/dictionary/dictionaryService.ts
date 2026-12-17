@@ -382,6 +382,77 @@ export class DictionaryService implements vscode.Disposable {
 	}
 
 	// ------------------------------------------------------------------
+	// Editable dictionary targets (for the dictionary editor)
+	// ------------------------------------------------------------------
+
+	/**
+	 * All user-editable dictionary JSON files: the flat user dictionaries
+	 * plus every code file inside user profile folders (bundled files are
+	 * extension-owned and excluded). Meta files (manufacturer.json /
+	 * machine.json) are excluded — they aren't code dictionaries.
+	 */
+	editableTargets(): { id: string; label: string; file: string }[] {
+		const targets: { id: string; label: string; file: string }[] = [];
+		const seen = new Set<string>();
+		const push = (file: string, label: string) => {
+			const resolved = path.resolve(file);
+			if (!seen.has(resolved.toLowerCase()) && fs.existsSync(path.dirname(resolved))) {
+				seen.add(resolved.toLowerCase());
+				targets.push({ id: resolved, label, file: resolved });
+			}
+		};
+
+		push(this.globalDictionaryPath(), "Global dictionary");
+		const wsDict = this.workspaceDictionaryPath();
+		if (path.resolve(wsDict) !== path.resolve(this.globalDictionaryPath())) {
+			push(wsDict, "Workspace dictionary");
+		}
+
+		const roots: { dir: string; scope: string }[] = [
+			{ dir: this.globalProfileRoot(), scope: "global" },
+			{ dir: this.workspaceProfileRoot(), scope: "workspace" },
+		];
+		const metaNames = ["manufacturer.json", "machine.json"];
+		const scannedRoots = new Set<string>();
+		for (const { dir: base, scope } of roots) {
+			const baseKey = path.resolve(base).toLowerCase();
+			if (scannedRoots.has(baseKey)) {
+				continue; // same root already scanned
+			}
+			scannedRoots.add(baseKey);
+			for (const kind of ["general", "manufacturers", "machines"]) {
+				const kindDir = path.join(base, kind);
+				if (!fs.existsSync(kindDir)) {
+					continue;
+				}
+				if (kind === "general") {
+					for (const f of fs.readdirSync(kindDir)) {
+						if (f.toLowerCase().endsWith(".json")) {
+							push(path.join(kindDir, f), `General codes (${scope}) — ${f}`);
+						}
+					}
+					continue;
+				}
+				for (const folder of fs.readdirSync(kindDir)) {
+					const profileDir = path.join(kindDir, folder);
+					if (!fs.statSync(profileDir).isDirectory()) {
+						continue;
+					}
+					for (const f of fs.readdirSync(profileDir)) {
+						if (f.toLowerCase().endsWith(".json") && !metaNames.includes(f.toLowerCase())) {
+							push(
+								path.join(profileDir, f),
+								`${kind === "machines" ? "Machine" : "Manufacturer"} profile ${folder} (${scope}) — ${f}`,
+							);
+						}
+					}
+				}
+			}
+		}
+		return targets;
+	}
+
+	// ------------------------------------------------------------------
 	// Per-file profile overrides (.vscode/gcode.json)
 	// ------------------------------------------------------------------
 

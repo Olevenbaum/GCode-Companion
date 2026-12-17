@@ -3,6 +3,8 @@ import * as fs from "fs";
 import * as path from "path";
 import { DictionaryService } from "./dictionary/dictionaryService";
 import { DictionaryView } from "./webview/dictionaryView";
+import { DictionaryEditorView } from "./webview/dictionaryEditor";
+import { exportProfile, importProfile } from "./commands/profileTransfer";
 import { showProfilePicker, showProfileScopePicker } from "./statusBar/profilePicker";
 import { ProfileStatusBarItem } from "./statusBar/profileStatusBar";
 import { GcodeCompletionProvider, TRIGGER_CHARACTERS } from "./completion/gcodeCompletionProvider";
@@ -24,6 +26,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	context.subscriptions.push(dictionary);
 
 	const dictionaryView = new DictionaryView(dictionary);
+	const dictionaryEditor = new DictionaryEditorView(dictionary);
 	const statusBar = new ProfileStatusBarItem(dictionary);
 	const diagnostics = new GcodeDiagnostics(dictionary);
 	const modalStatusBar = new ModalStatusBarItem();
@@ -51,6 +54,9 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("gcode.selectProfile", () => showProfilePicker(dictionary, "workspace")),
 		vscode.commands.registerCommand("gcode.selectDefaultProfile", () => showProfilePicker(dictionary, "global")),
 		vscode.commands.registerCommand("gcode.showDictionary", () => dictionaryView.show()),
+		vscode.commands.registerCommand("gcode.editDictionary", () => dictionaryEditor.show()),
+		vscode.commands.registerCommand("gcode.exportProfile", () => exportProfile(dictionary)),
+		vscode.commands.registerCommand("gcode.importProfile", () => importProfile(dictionary)),
 		vscode.commands.registerCommand("gcode.refreshDictionaries", () => dictionary.rescanBundled()),
 		vscode.commands.registerCommand("gcode.validateDictionaries", () =>
 			validateDictionaries(context, dictionary),
