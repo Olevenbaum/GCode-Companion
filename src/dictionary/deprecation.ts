@@ -33,11 +33,11 @@ function ownVersion(): string {
 
 export function legacyFileStage(version?: string): LegacyFileStage {
 	const v = version ?? ownVersion();
-	const minor = parseInt(v.split(".")[1] ?? "0", 10);
-	if (minor >= 9) {
+	const [major = 0, minor = 0] = v.split(".").map((n) => parseInt(n, 10) || 0);
+	if (major >= 2 || minor >= 9) {
 		return 3;
 	}
-	if (minor >= 8) {
+	if (major >= 2 || minor >= 8) {
 		return 2;
 	}
 	return 1;
