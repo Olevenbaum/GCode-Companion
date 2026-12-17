@@ -329,6 +329,11 @@
 					"default": "",
 					"description": "Path to a workspace-specific dictionary file (JSON object). Leave empty to use <workspace>/.vscode/gcode-dictionary.json."
 				},
+				"gcode.syncUserData": {
+					"type": "boolean",
+					"default": false,
+					"description": "Sync your personal dictionaries and profiles across devices via VS Code Settings Sync. Covers the user dictionary root (~/.gcode by default, see gcode.userDictionaryPath). Requires Settings Sync to be enabled; workspace files are not synced (they live with the project)."
+				},
 				"gcode.warnUndeclaredVariables": {
 					"type": "boolean",
 					"default": true,

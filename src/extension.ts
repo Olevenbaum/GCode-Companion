@@ -5,6 +5,7 @@ import { DictionaryService } from "./dictionary/dictionaryService";
 import { DictionaryView } from "./webview/dictionaryView";
 import { DictionaryEditorView } from "./webview/dictionaryEditor";
 import { exportProfile, importProfile } from "./commands/profileTransfer";
+import { UserDataSync } from "./dictionary/userDataSync";
 import { showProfilePicker, showProfileScopePicker } from "./statusBar/profilePicker";
 import { ProfileStatusBarItem } from "./statusBar/profileStatusBar";
 import { GcodeCompletionProvider, TRIGGER_CHARACTERS } from "./completion/gcodeCompletionProvider";
@@ -30,7 +31,8 @@ export function activate(context: vscode.ExtensionContext): void {
 	const statusBar = new ProfileStatusBarItem(dictionary);
 	const diagnostics = new GcodeDiagnostics(dictionary);
 	const modalStatusBar = new ModalStatusBarItem();
-	context.subscriptions.push(statusBar, diagnostics, modalStatusBar);
+	const userDataSync = new UserDataSync(context, dictionary);
+	context.subscriptions.push(statusBar, diagnostics, modalStatusBar, userDataSync);
 
 	// Language features
 	context.subscriptions.push(
