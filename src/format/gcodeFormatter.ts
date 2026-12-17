@@ -210,20 +210,28 @@ function formatCodePart(raw: string, opts: FormatOptions): string {
 	const headStr = head.join(" ");
 	let result = headStr;
 	let firstParam = true;
+	let prevText = "";
 	for (const { text: unit, hardSpace } of units) {
 		if (result === "") {
 			result = unit;
+			prevText = unit;
 			firstParam = false;
 			continue;
 		}
-		const gap = hardSpace
-			? " "
-			: firstParam && head.length > 0
-				? opts.spaceAfterCode
-					? " "
-					: ""
-				: sep;
+		// Brackets hug their neighbors: ][, ]], [[ never get separated,
+		// so nested/subscripted expressions like X[#1][#2] stay intact.
+		const bracketGlue = /[\[\]]$/.test(prevText) && /^[\[\]]/.test(unit);
+		const gap = bracketGlue
+			? ""
+			: hardSpace
+				? " "
+				: firstParam && head.length > 0
+					? opts.spaceAfterCode
+						? " "
+						: ""
+					: sep;
 		result += gap + unit;
+		prevText = unit;
 		firstParam = false;
 	}
 	return result;

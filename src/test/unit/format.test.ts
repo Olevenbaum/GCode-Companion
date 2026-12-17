@@ -67,6 +67,12 @@ describe("formatGcode", () => {
 		assert.strictEqual(formatGcode("g1   x [ #500 - 1 ]   f500", base).trim(), "G1 X[ #500 - 1 ] F500");
 	});
 
+	it("never separates adjacent brackets in spaced mode", () => {
+		assert.strictEqual(formatGcode("G1 X[#1][#2] Y[#3]", base).trim(), "G1 X[#1][#2] Y[#3]");
+		assert.strictEqual(formatGcode("#500=[#1][#2]", base).trim(), "#500 = [#1][#2]");
+		assert.strictEqual(formatGcode("#500=[[#1]+[#2]]", base).trim(), "#500 = [[#1] + [#2]]");
+	});
+
 	it("keeps a space before checksums in compact mode", () => {
 		assert.strictEqual(formatGcode("G1 X#500 F#100 *33", compact).trim(), "G1 X#500F#100 *33");
 	});
