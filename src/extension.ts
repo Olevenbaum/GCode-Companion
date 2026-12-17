@@ -7,6 +7,7 @@ import { DictionaryEditorView } from "./webview/dictionaryEditor";
 import { exportProfile, importProfile } from "./commands/profileTransfer";
 import { UserDataSync } from "./dictionary/userDataSync";
 import { collectLegacyFiles } from "./dictionary/validate";
+import { legacyFileStage } from "./dictionary/deprecation";
 import { showProfilePicker, showProfileScopePicker } from "./statusBar/profilePicker";
 import { ProfileStatusBarItem } from "./statusBar/profileStatusBar";
 import { GcodeCompletionProvider, TRIGGER_CHARACTERS } from "./completion/gcodeCompletionProvider";
@@ -36,7 +37,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	context.subscriptions.push(statusBar, diagnostics, modalStatusBar, userDataSync);
 
 	// Deprecation notice: profile dictionaries must be split into
-	// <letter>-codes.json files (warnings only for now)
+	// <letter>-codes.json files; severity follows the release stage
 	const legacyFiles = new Set(collectLegacyFiles(dictionary.globalProfileRoot()));
 	if (dictionary.workspaceProfileRoot() !== dictionary.globalProfileRoot()) {
 		for (const f of collectLegacyFiles(dictionary.workspaceProfileRoot())) {
@@ -44,8 +45,15 @@ export function activate(context: vscode.ExtensionContext): void {
 		}
 	}
 	if (legacyFiles.size > 0) {
+		const stage = legacyFileStage();
+		const detail =
+			stage >= 3
+				? "these files are no longer loaded — rename them to g-codes.json / m-codes.json / t-codes.json"
+				: stage >= 2
+					? "these files now fail dictionary validation — please split them into g-codes.json / m-codes.json / t-codes.json"
+					: "please split them into g-codes.json / m-codes.json / t-codes.json — run \"Validate Dictionaries\" for details";
 		void vscode.window.showWarningMessage(
-			`G-Code Companion: ${legacyFiles.size} dictionary file(s) use the deprecated single-file layout (e.g. codes.json). Please split them into g-codes.json / m-codes.json / t-codes.json — run "Validate Dictionaries" for details.`,
+			`G-Code Companion: ${legacyFiles.size} dictionary file(s) use the deprecated single-file layout (e.g. codes.json); ${detail}.`,
 		);
 	}
 
@@ -74,7 +82,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("gcode.editDictionary", () => dictionaryEditor.show()),
 		vscode.commands.registerCommand("gcode.exportProfile", () => exportProfile(dictionary)),
 		vscode.commands.registerCommand("gcode.importProfile", () => importProfile(dictionary)),
-		vscode.commands.registerCommand("gcode.refreshDictionaries", () => dictionary.rescanBundled()),
+		vscode.commands.registerCommand("gcode.refreshDictionaries", () => dictionary.rescanAll()),
 		vscode.commands.registerCommand("gcode.validateDictionaries", () =>
 			validateDictionaries(context, dictionary),
 		),

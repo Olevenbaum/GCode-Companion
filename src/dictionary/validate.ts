@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import { legacyFileStage } from "./deprecation";
 
 /**
  * Shared dictionary validation, used by the unit tests (CI) and the
@@ -18,13 +19,6 @@ const META_FILE_NAMES = new Set(["manufacturer.json", "machine.json"]);
 /** Profile dictionary files must be named <letter>-codes.json (g/m/t). */
 const LETTER_CODE_FILE = /^([gmt])\-codes\.json$/i;
 const PROFILE_DIR_NAMES = new Set(["general", "manufacturers", "machines"]);
-/**
- * Deprecation staging: profile dictionary files that are not named
- * <letter>-codes.json currently produce *warnings*. Flip this to true in a
- * later release to turn them into errors, and finally remove the mixed-file
- * loading in loader.ts once the warning period has passed.
- */
-export const LEGACY_FILES_ARE_ERRORS = false;
 
 export interface FileIssues {
 	file: string;
@@ -280,7 +274,7 @@ export function validateDictionaryRoot(
 			const letterMatch = LETTER_CODE_FILE.exec(base);
 			if (!letterMatch) {
 				const msg = `"${base}" — profile dictionaries must be split per letter: use g-codes.json, m-codes.json and/or t-codes.json (codes.json and other names are deprecated)`;
-				if (LEGACY_FILES_ARE_ERRORS) {
+				if (legacyFileStage() >= 2) {
 					errors.push(msg);
 				} else {
 					warnings.push(msg);

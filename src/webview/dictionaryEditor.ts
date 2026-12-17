@@ -136,7 +136,7 @@ export class DictionaryEditorView {
 		}
 		try {
 			upsertDictionaryEntry(target.file, code, value);
-			this.service.rescanBundled();
+			this.service.rescanAll();
 			this.post({ type: "result", ok: true, message: `Saved ${code}.` });
 			this.postEntries(target.id);
 		} catch (e) {
@@ -159,7 +159,7 @@ export class DictionaryEditorView {
 			return;
 		}
 		upsertDictionaryEntry(target.file, code, null);
-		this.service.rescanBundled();
+		this.service.rescanAll();
 		this.post({ type: "result", ok: true, message: `Deleted ${code}.` });
 		this.postEntries(target.id);
 	}
@@ -182,7 +182,7 @@ export class DictionaryEditorView {
 			return;
 		}
 		writeDictionaryFile(file, {});
-		this.service.rescanBundled();
+		this.service.rescanAll();
 		this.post({ type: "result", ok: true, message: `Created ${fileName}.` });
 		this.post({ type: "targets", targets: this.targets() });
 	}
@@ -243,7 +243,7 @@ export class DictionaryEditorView {
 			writeDictionaryFile(target.file, imported);
 			this.post({ type: "result", ok: true, message: `Replaced file with ${Object.keys(imported).length} entries.` });
 		}
-		this.service.rescanBundled();
+		this.service.rescanAll();
 		this.postEntries(target.id);
 	}
 

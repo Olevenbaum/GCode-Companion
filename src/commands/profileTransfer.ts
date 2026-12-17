@@ -120,6 +120,6 @@ export async function importProfile(dictionary: DictionaryService): Promise<void
 		fs.rmSync(dest, { recursive: true, force: true });
 	}
 	copyDir(src, dest);
-	dictionary.rescanBundled();
+	dictionary.rescanAll();
 	void vscode.window.showInformationMessage(`G-Code Companion: imported profile "${meta.id}" (${scope.label.toLowerCase()}).`);
 }

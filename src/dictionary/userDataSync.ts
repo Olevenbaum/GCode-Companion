@@ -192,7 +192,7 @@ export class UserDataSync implements vscode.Disposable {
 			fs.mkdirSync(path.dirname(target), { recursive: true });
 			fs.writeFileSync(target, content, "utf8");
 		}
-		this.service.rescanBundled();
+		this.service.rescanAll();
 		void vscode.window.showInformationMessage("G-Code Companion: dictionary data restored from sync.");
 	}
 }

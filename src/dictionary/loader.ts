@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { CodeVariant } from './types';
+import { legacyFileStage } from './deprecation';
 
 /** Object form of a dictionary entry. */
 export interface CodeSpec {
@@ -51,14 +52,18 @@ export function parseCodeSpec(value: string | CodeSpec | undefined): ParsedCode 
 /**
  * Reads every *.json file in `dir` except files named `excludeNames`,
  * parses each as a RawDictionary and merges them (later files win).
+ * Since deprecation stage 3 (extension >= 1.9.0) only <letter>-codes.json
+ * files are loaded — legacy names like codes.json are ignored.
  */
 export function loadCodeFiles(dir: string, excludeNames: string[] = []): RawDictionary {
     const result: RawDictionary = {};
     if (!fs.existsSync(dir)) {
         return result;
     }
+    const strictNames = legacyFileStage() >= 3;
     const files = fs.readdirSync(dir)
         .filter(f => f.toLowerCase().endsWith('.json') && !excludeNames.includes(f.toLowerCase()))
+        .filter(f => !strictNames || /^[gmt]\-codes\.json$/i.test(f))
         .sort();
     for (const file of files) {
         try {
@@ -87,7 +92,3 @@ export function loadCodeFile(file: string): RawDictionary {
     }
 }
 
-/** Normalizes a raw dictionary value to a plain description string. */
-export function describeValue(value: string | { description?: string }): string {
-    return parseCodeSpec(value).description;
-}

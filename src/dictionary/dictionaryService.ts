@@ -39,8 +39,8 @@ export class DictionaryService implements vscode.Disposable {
 	readonly onDidChange = this.onDidChangeEmitter.event;
 
 	private registry: DictionaryRegistry;
-	private prefixCache: CodeEntry[] | undefined;
-	private suffixCache: CodeEntry[] | undefined;
+	private generalCache: CodeEntry[] | undefined;
+	private userFileCache: CodeEntry[] | undefined;
 	private readonly profileCache = new Map<string, CodeEntry[]>();
 	private inlineEntries: CodeEntry[] = [];
 	private inlineDocUri: string | undefined;
@@ -333,13 +333,13 @@ export class DictionaryService implements vscode.Disposable {
 			profileEntries = this.buildProfileEntries(ref);
 			this.profileCache.set(key, profileEntries);
 		}
-		if (!this.prefixCache) {
-			this.prefixCache = this.buildPrefixEntries();
+		if (!this.generalCache) {
+			this.generalCache = this.buildGeneralEntries();
 		}
-		if (!this.suffixCache) {
-			this.suffixCache = this.buildSuffixEntries();
+		if (!this.userFileCache) {
+			this.userFileCache = this.buildUserFileEntries();
 		}
-		return [...this.prefixCache, ...profileEntries, ...this.suffixCache, ...this.inlineEntries];
+		return [...this.generalCache, ...profileEntries, ...this.userFileCache, ...this.inlineEntries];
 	}
 
 	lookup(code: string, doc?: vscode.TextDocument): CodeEntry | undefined {
@@ -567,14 +567,14 @@ export class DictionaryService implements vscode.Disposable {
 
 	/** Re-read user dictionary files and refresh providers. */
 	refresh(): void {
-		this.prefixCache = undefined;
-		this.suffixCache = undefined;
+		this.generalCache = undefined;
+		this.userFileCache = undefined;
 		this.profileCache.clear();
 		this.onDidChangeEmitter.fire();
 	}
 
 	/** Re-scan all dictionaries (bundled + user profiles). */
-	rescanBundled(): void {
+	rescanAll(): void {
 		this.rescan();
 	}
 
@@ -583,22 +583,22 @@ export class DictionaryService implements vscode.Disposable {
 	// ------------------------------------------------------------------
 
 	private invalidate(): void {
-		this.prefixCache = undefined;
-		this.suffixCache = undefined;
+		this.generalCache = undefined;
+		this.userFileCache = undefined;
 		this.profileCache.clear();
 		this.onDidChangeEmitter.fire();
 	}
 
 	private refreshFiles(): void {
 		// flat user files changed: invalidate; profile registry untouched
-		this.suffixCache = undefined;
+		this.userFileCache = undefined;
 		this.onDidChangeEmitter.fire();
 	}
 
 	private rescan(): void {
 		this.registry = this.scanAll();
-		this.prefixCache = undefined;
-		this.suffixCache = undefined;
+		this.generalCache = undefined;
+		this.userFileCache = undefined;
 		this.profileCache.clear();
 		this.onDidChangeEmitter.fire();
 	}
@@ -743,7 +743,7 @@ export class DictionaryService implements vscode.Disposable {
 	}
 
 	/** General codes (bundled, then user-global, then user-workspace layers). */
-	private buildPrefixEntries(): CodeEntry[] {
+	private buildGeneralEntries(): CodeEntry[] {
 		const entries: CodeEntry[] = [];
 		this.pushLayers(entries, this.registry.generalLayers, "general");
 		return entries;
@@ -774,7 +774,7 @@ export class DictionaryService implements vscode.Disposable {
 	}
 
 	/** Flat user dictionary files (global, then workspace). */
-	private buildSuffixEntries(): CodeEntry[] {
+	private buildUserFileEntries(): CodeEntry[] {
 		const entries: CodeEntry[] = [];
 		this.pushRaw(entries, loadCodeFile(this.globalDictionaryPath()), "user-global", this.globalDictionaryPath());
 		const wsPath = this.workspaceDictionaryPath();
