@@ -11,6 +11,7 @@
  * machine simulation.
  */
 
+/** Snapshot of the modal state a controller would hold at a point in the program. */
 export interface ModalState {
 	/** G20/G21 */
 	units?: "mm" | "inch";
@@ -53,6 +54,11 @@ function normalizeWord(raw: string): string {
 	return `${letter.toUpperCase()}${parseInt(intPart, 10)}${decPart !== undefined ? `.${decPart}` : ""}`;
 }
 
+/**
+ * Incrementally tracks modal state while scanning a document. Feed it one
+ * masked line at a time via {@link processLine}; afterwards query
+ * {@link stateAtLine}/{@link stateBeforeLine} for the state at any line.
+ */
 export class ModalTracker {
 	private state: ModalState = {};
 	/** Snapshot of the state after each processed line (0-based). */

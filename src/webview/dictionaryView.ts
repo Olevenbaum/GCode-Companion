@@ -132,6 +132,11 @@ function mdInline(s: string): string {
 		.replace(/\n/g, "<br>");
 }
 
+/**
+ * Side-panel webview that browses all dictionary entries across the
+ * general/manufacturer/machine/user/inline layers, with search, filters
+ * and per-layer sort/grouping controls persisted to settings.
+ */
 export class DictionaryView {
 	private panel: vscode.WebviewPanel | undefined;
 

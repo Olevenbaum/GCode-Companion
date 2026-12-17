@@ -24,6 +24,11 @@ import { addLineNumbers, removeLineNumbers } from "./commands/lineNumbers";
 import { applyProgramMarkers } from "./commands/programMarkers";
 import { validateDictionaries } from "./commands/validateDictionaries";
 
+/**
+ * Extension entry point: builds the dictionary service, registers all
+ * providers/commands/status-bar items, and pushes everything onto
+ * `context.subscriptions` for teardown.
+ */
 export function activate(context: vscode.ExtensionContext): void {
 	const dictionary = new DictionaryService(context);
 	context.subscriptions.push(dictionary);
@@ -137,6 +142,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	);
 }
 
+/** Extension teardown — all disposables are already on `context.subscriptions`. */
 export function deactivate(): void {
 	/* nothing to clean up beyond subscriptions */
 }

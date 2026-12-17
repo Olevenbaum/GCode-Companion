@@ -112,6 +112,7 @@ async function scaffold(
 	return submit;
 }
 
+/** Interactive flow to create a new manufacturer profile (user or workspace root). */
 export async function createManufacturerProfile(service: DictionaryService): Promise<void> {
 	const name = await askName(
 		"G-Code Companion: New manufacturer profile",
@@ -127,6 +128,7 @@ export async function createManufacturerProfile(service: DictionaryService): Pro
 	await scaffold(service, "manufacturer", name, undefined, scope);
 }
 
+/** Interactive flow to create a new machine profile, optionally under a manufacturer. */
 export async function createMachineProfile(service: DictionaryService): Promise<void> {
 	// distinguish cancel from "no manufacturer": re-check via a sentinel
 	const manufacturers = service.manufacturers();

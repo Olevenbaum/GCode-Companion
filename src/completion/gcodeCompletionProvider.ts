@@ -4,6 +4,7 @@ import { CodeEntry, CodeVariant } from "../dictionary/types";
 import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
 import { parseParamValues, selectVariant, selectorLabel, selectorParams } from "../dictionary/variantSelection";
 
+/** Characters that can start or continue a completable G-code token. */
 export const TRIGGER_CHARACTERS = ["G", "M", "T", "g", "m", "t", "#", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 interface KeywordSpec {
@@ -59,6 +60,12 @@ const PARAM_TOKEN = new RegExp(`([A-FH-LN-SU-Z])[ \\t]*[-+]?${PARAM_VALUE}`, "g"
 const VARIABLE_TAIL = /#([\d.]*)$/;
 const VARIABLE_ASSIGN = /#(\d+(?:\.\d+)?)\s*=/g;
 
+/**
+ * Completion provider for G/M/T codes, macro keywords and `#` variables.
+ * Entries are deduplicated by code keeping the most specific dictionary
+ * layer; parameter-value completions and variant-aware snippets are
+ * generated from the entry's `variants`/`selector` metadata.
+ */
 export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 	constructor(private readonly dictionary: DictionaryService) {}
 

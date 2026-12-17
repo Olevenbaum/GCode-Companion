@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import type { LineTerminatorSpec, ProfileFormat } from "../dictionary/types";
 import type { DictionaryService } from "../dictionary/dictionaryService";
 
+/** Formatting behavior knobs resolved from settings plus the active profile. */
 export interface FormatOptions {
 	/** "spaced" -> X10 Y20, "compact" -> X10Y20 (letter+value always fused) */
 	parameterSpacing: "compact" | "spaced";
@@ -432,6 +433,10 @@ export function formatGcode(text: string, opts: FormatOptions): string {
 	return out;
 }
 
+/**
+ * VS Code formatting provider that reads `gcode.format.*` settings and the
+ * active profile's `format` block, then delegates to {@link formatGcode}.
+ */
 export class GcodeFormattingProvider implements vscode.DocumentFormattingEditProvider {
 	constructor(private readonly dictionary: DictionaryService) {}
 

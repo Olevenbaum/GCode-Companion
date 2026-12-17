@@ -9,6 +9,7 @@ const REPO = "GCode-Companion";
 const API = "https://api.github.com";
 const KIND_DIRS = { manufacturer: "manufacturers", machine: "machines" } as const;
 
+/** A custom profile folder that can be submitted upstream as a pull request. */
 export interface ProfileToSubmit {
 	kind: "manufacturer" | "machine";
 	id: string;

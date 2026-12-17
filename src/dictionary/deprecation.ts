@@ -31,6 +31,10 @@ function ownVersion(): string {
 	return cachedVersion;
 }
 
+/**
+ * Resolves the deprecation stage for a version string (defaults to the
+ * running extension's own version). See {@link LegacyFileStage}.
+ */
 export function legacyFileStage(version?: string): LegacyFileStage {
 	const v = version ?? ownVersion();
 	const [major = 0, minor = 0] = v.split(".").map((n) => parseInt(n, 10) || 0);

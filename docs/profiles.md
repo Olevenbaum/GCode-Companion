@@ -8,19 +8,20 @@ machine-specific codes on top of their manufacturer.
 ## Choosing a profile
 
 Click the `Companion: …` item in the status bar, or run
-`G-Code Companion: Select Machine Profile` (workspace) / `G-Code Companion: Select Default Machine Profile (Global)`.
+`G-Code Companion: Select Machine Profile…` — it first asks for the
+**scope**, then for the profile:
 
-- The **workspace** choice is remembered per project and overrides the global default.
-- The **global default** is stored in the `gcode.machineProfile` setting.
-- Pick _Use global default_ in the workspace picker to clear the override.
+- **This file only** — per-file override, stored in
+  `<workspace>/.vscode/gcode.json` (only offered when a G-code file inside
+  a workspace is active; same as `G-Code Companion: Select File Profile`)
+- **This workspace** — remembered per project in `.vscode/gcode.json`'s
+  `workspace` key; overrides the global default
+- **Global default** — stored in the `gcode.machineProfile` setting
+  (same as `G-Code Companion: Select Default Machine Profile (Global)`)
 
-### Per-file profiles
-
-For files that need a different machine than the rest of the workspace, run
-`G-Code Companion: Select File Profile` with the file open. The choice is stored
-in `<workspace>/.vscode/gcode.json` keyed by the file's path — it follows the file
-when you rename or move it, and is removed if the file is deleted. The status bar
-shows `(this file)` when a file override is active.
+Precedence: file > workspace > global. Pick _Use global default_ /
+workspace default options to clear an override. The status bar shows
+`(this file)` or `(workspace)` when an override is active.
 
 ## Your own machine profiles
 
@@ -52,6 +53,9 @@ Each root supports the same structure as the bundled dictionaries:
   flat dictionary files → inline comments.
 - Commands `G-Code Companion: Open User Profiles Folder` / `Open Workspace Profiles Folder`
   reveal these directories in your file manager.
+- `G-Code Companion: Export Profile…` copies a custom profile folder
+  anywhere (share or back it up); `G-Code Companion: Import Profile…`
+  installs a profile folder into the global or workspace root.
 - Or let the extension scaffold them: `G-Code Companion: New Manufacturer Profile` /
   `New Machine Profile` ask for a name (and manufacturer for machines) and create
   the folder with `manufacturer.json`/`machine.json` + `g-codes.json`/`m-codes.json` templates.

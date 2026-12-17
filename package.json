@@ -341,7 +341,7 @@
 				"gcode.machineProfile": {
 					"type": "string",
 					"default": "none",
-					"description": "Default machine profile used for autocomplete, hover and the dictionary. Values: 'none', 'manufacturer:<id>', 'machine:<id>' (ids are folder names in the extension's dictionaries/ directory). Can be overridden per workspace from the status bar."
+					"description": "Default machine profile used for autocomplete, hover and the dictionary. Values: 'none', 'manufacturer:<id>', 'machine:<id>' (ids are folder names in the extension's dictionaries/ directory). Can be overridden per workspace or per file from the status bar."
 				},
 				"gcode.userDictionaryPath": {
 					"type": "string",

@@ -1,5 +1,7 @@
+/** Kind of machine profile a selection refers to. */
 export type ProfileKind = 'none' | 'manufacturer' | 'machine';
 
+/** Identifies the selected profile: a manufacturer or machine profile, or none. */
 export interface ProfileRef {
     kind: ProfileKind;
     /** manufacturer or machine id; undefined for kind 'none' */
@@ -30,6 +32,7 @@ export interface ProfileFormat {
     lineTerminator?: string | LineTerminatorSpec;
 }
 
+/** Per-kind overrides for `ProfileFormat.lineTerminator`. */
 export interface LineTerminatorSpec {
     /** terminator for code-only lines; fallback for comment/mixed when unset */
     code?: string;
@@ -39,6 +42,7 @@ export interface LineTerminatorSpec {
     mixed?: string | LineTerminatorMixed;
 }
 
+/** Placement options for the line terminator on mixed code+comment lines. */
 export interface LineTerminatorMixed {
     /** the terminator text (defaults to `code`) */
     char?: string;
@@ -46,6 +50,7 @@ export interface LineTerminatorMixed {
     placement?: "beforeComment" | "endOfLine";
 }
 
+/** A manufacturer/family profile parsed from `manufacturer.json`. */
 export interface ManufacturerProfile {
     kind: 'manufacturer';
     id: string;
@@ -54,6 +59,7 @@ export interface ManufacturerProfile {
     format?: ProfileFormat;
 }
 
+/** A machine profile parsed from `machine.json`, optionally under a manufacturer. */
 export interface MachineProfile {
     kind: 'machine';
     id: string;
@@ -64,8 +70,10 @@ export interface MachineProfile {
     format?: ProfileFormat;
 }
 
+/** Any selectable profile. */
 export type Profile = ManufacturerProfile | MachineProfile;
 
+/** Which dictionary layer a code definition came from. */
 export type EntrySource =
     | 'general'
     | 'manufacturer'
@@ -96,6 +104,7 @@ export interface CodeVariant {
     parameterDocs?: Record<string, string>;
 }
 
+/** A normalized dictionary entry ready for completion, hover and lookups. */
 export interface CodeEntry {
     /** normalized code, e.g. "G1" */
     code: string;

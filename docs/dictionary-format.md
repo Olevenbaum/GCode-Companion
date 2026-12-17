@@ -145,11 +145,14 @@ hover and powers the dictionary view's `"group"` sort
 }
 ```
 
-`group` is the modal group number: `0` = non-modal, `1` = motion, `2` = plane
-selection, `3` = distance mode, `4` = cutter compensation, `5` = feed rate mode,
-`6` = units, `8` = tool length offset, `9` = canned cycle return, `10` = canned
-cycle, `12` = coordinate system, `13` = path control, `14` = spindle speed,
-`16` = coordinate rotation. M-codes have no modal groups.
+`group` is the modal group number (see `src/dictionary/modalGroups.ts` for the
+canonical list): `0` = non-modal, `1` = motion, `2` = plane selection,
+`3` = distance mode, `4` = cutter compensation, `5` = feed rate mode,
+`6` = units, `7` = lathe diameter/radius, `8` = tool length offset,
+`9` = canned cycle return, `10` = canned cycle, `11` = scaling,
+`12` = coordinate system, `13` = path control, `14` = spindle speed mode,
+`15` = polar coordinates, `16` = coordinate rotation, `22` = mirror image.
+M-codes have no modal groups.
 
 ## Inline definitions
 

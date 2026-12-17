@@ -8,6 +8,7 @@ const SCOPE_LABELS = {
 	global: "global default",
 } as const;
 
+/** Status bar item showing the active machine profile and its scope (file/workspace/global). */
 export class ProfileStatusBarItem implements vscode.Disposable {
 	private readonly item: vscode.StatusBarItem;
 	private readonly subscriptions: vscode.Disposable[] = [];

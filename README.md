@@ -59,11 +59,12 @@ your `#variables`.
   the cursor (motion mode, units, positioning, work offset, feed rate…);
   `G-Code Companion: Show Program State at Cursor` opens the full detail.
 - ⚠️ **Diagnostics** — warning squiggles for `#`-variables used before assignment,
-  malformed syntax (bad `N` sequence numbers, `G`/`M`/`T` codes missing their
-  number, stray `#`, non-integer variant-selector values like `P02`,
-  `GOTO` without a sequence number or targeting an undefined `N` line),
-  undocumented parameter letters and selector values matching no variant
-  (`gcode.warnUnknownParameters`), and per-line `*nn` checksum mismatches.
+  malformed syntax (bad `N` sequence numbers, duplicate `N` sequence numbers,
+  `G`/`M`/`T` codes missing their number, stray `#`, non-integer
+  variant-selector values like `P02`, `GOTO` without a sequence number or
+  targeting an undefined `N` line), undocumented parameter letters and
+  selector values matching no variant (`gcode.warnUnknownParameters`), and
+  per-line `*nn` checksum mismatches.
 - 🔢 **Line numbering** — `G-Code Companion: Add Line Numbers` inserts `N` sequence
   numbers (every line or tool-changes only, custom start/increment);
   `Remove Line Numbers` strips them again.
@@ -76,7 +77,9 @@ your `#variables`.
 - 🧹 **Formatter** — `G-Code Companion: Format Document` (or _Format on Save_):
   normalizes spacing in both directions (fused `X10Y20` ↔ spaced `X10 Y20`),
   uppercases codes, trims trailing whitespace, hugs `;` to the last parameter
-  and aligns the comment text into a column.
+  and aligns the comment text into a column. Profiles can also declare a
+  `format.lineTerminator` (e.g. Fanuc's `;` end-of-block marker, with
+  separate handling for comment lines).
 - 🤫 **Quiet-editor command** — one click disables VS Code's color picker and
   word-based suggestions for G-code files (see below).
 
@@ -96,8 +99,8 @@ To revert, delete the two keys or set them back to `true`.
 ## Choosing a machine profile
 
 Click the `Companion: …` item in the status bar, or run
-`G-Code Companion: Select Machine Profile` — the choice is per workspace (or
-global via `gcode.machineProfile`). A per-file override is available too.
+`G-Code Companion: Select Machine Profile…` — first pick the scope
+(**this file / this workspace / global default**), then the profile.
 Full details: **[docs/profiles.md](https://github.com/Olevenbaum/GCode-Companion/blob/main/docs/profiles.md)**.
 
 ## Customizing the dictionary

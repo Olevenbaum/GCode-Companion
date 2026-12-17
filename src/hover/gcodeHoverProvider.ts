@@ -6,6 +6,10 @@ import { modalGroupLabel } from "../dictionary/modalGroups";
 
 const CODE_AT = /[GMTgmt]\d*(\.\d+)?/g;
 
+/**
+ * Hover provider for G/M/T codes. Picks the variant matching the line's
+ * parameter values and renders the winning dictionary layer via `lookup()`.
+ */
 export class GcodeHoverProvider implements vscode.HoverProvider {
 	constructor(private readonly dictionary: DictionaryService) {}
 
