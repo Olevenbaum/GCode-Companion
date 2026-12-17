@@ -54,8 +54,8 @@ function groupHeading(group: number): string {
 
 /**
  * Renders a table of entries. In "group" mode, entries are sorted by modal
- * group and each group gets an h5 header; entries without a group trail
- * at the end without a header.
+ * group and each group gets a collapsible header; entries without a group
+ * trail at the end in a plain table.
  */
 function entriesTable(items: CodeEntry[], sort: SortMode, row: (e: CodeEntry) => string): string {
 	const sorted = [...items].sort(sort === "group" ? byGroupThenCode : byCode);
@@ -64,28 +64,28 @@ function entriesTable(items: CodeEntry[], sort: SortMode, row: (e: CodeEntry) =>
 	}
 	let out = "";
 	let current: number | undefined;
-	let inTable = false;
-	const close = () => {
-		if (inTable) {
-			out += "</table>";
-			inTable = false;
+	let rows: string[] = [];
+	const flush = () => {
+		if (rows.length === 0) {
+			return;
 		}
+		if (current === undefined) {
+			out += "<table>" + rows.join("") + "</table>";
+		} else {
+			out += `<details class="mg" data-group="${current}" open><summary><h5>${escapeHtml(
+				groupHeading(current),
+			)}</h5> <span class="count">${rows.length}</span></summary><table>${rows.join("")}</table></details>`;
+		}
+		rows = [];
 	};
 	for (const e of sorted) {
 		if (e.group !== current) {
-			close();
+			flush();
 			current = e.group;
-			if (current !== undefined) {
-				out += `<h5>${escapeHtml(groupHeading(current))}</h5>`;
-			}
 		}
-		if (!inTable) {
-			out += "<table>";
-			inTable = true;
-		}
-		out += row(e);
+		rows.push(row(e));
 	}
-	close();
+	flush();
 	return out;
 }
 
@@ -232,7 +232,9 @@ export class DictionaryView {
     details > summary::-webkit-details-marker { display: none; }
     details > summary::before { content: "\\25B8"; display: inline-block; width: 14px; color: var(--vscode-descriptionForeground); transition: transform .1s; }
     details[open] > summary::before { transform: rotate(90deg); }
-    details > summary h2, details > summary h3, details > summary h4 { display: inline; margin: 0; }
+    details > summary h2, details > summary h3, details > summary h4, details > summary h5 { display: inline; margin: 0; }
+    details.mg { margin: 2px 0; }
+    details.mg > summary { padding: 2px 0; }
     details > summary .count { font-weight: 400; opacity: .7; }
     .count { font-weight: 400; opacity: .7; }
     .src { font-size: 10px; opacity: .55; border: 1px solid var(--vscode-panel-border); border-radius: 3px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
