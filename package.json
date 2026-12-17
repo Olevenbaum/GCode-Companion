@@ -220,6 +220,11 @@
 				"category": "G-Code Companion"
 			},
 			{
+				"command": "gcode.validateDictionaries",
+				"title": "Validate Dictionaries",
+				"category": "G-Code Companion"
+			},
+			{
 				"command": "gcode.showProgramState",
 				"title": "Show Program State at Cursor",
 				"category": "G-Code Companion"
@@ -273,6 +278,9 @@
 				},
 				{
 					"command": "gcode.refreshDictionaries"
+				},
+				{
+					"command": "gcode.validateDictionaries"
 				},
 				{
 					"command": "gcode.showProgramState"

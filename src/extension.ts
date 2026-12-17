@@ -17,6 +17,7 @@ import { ModalStatusBarItem, formatStateMarkdown } from "./semantic/modalStatusB
 import { disableEditorNoise } from "./commands/quietEditor";
 import { addLineNumbers, removeLineNumbers } from "./commands/lineNumbers";
 import { applyProgramMarkers } from "./commands/programMarkers";
+import { validateDictionaries } from "./commands/validateDictionaries";
 
 export function activate(context: vscode.ExtensionContext): void {
 	const dictionary = new DictionaryService(context);
@@ -51,6 +52,9 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("gcode.selectDefaultProfile", () => showProfilePicker(dictionary, "global")),
 		vscode.commands.registerCommand("gcode.showDictionary", () => dictionaryView.show()),
 		vscode.commands.registerCommand("gcode.refreshDictionaries", () => dictionary.rescanBundled()),
+		vscode.commands.registerCommand("gcode.validateDictionaries", () =>
+			validateDictionaries(context, dictionary),
+		),
 		vscode.commands.registerCommand("gcode.openUserDictionary", async () => {
 			const file = dictionary.globalDictionaryPath();
 			await openDictionaryFile(file, "{}");
