@@ -173,5 +173,13 @@ describe("formatGcode", () => {
 			assert.ok(out.includes("inner line\n"), out);
 			assert.ok(out.trimEnd().endsWith("G1 X10;"), out);
 		});
+
+		it("handles CRLF input without leaving \\r before the terminator", () => {
+			const opts = { ...base, lineTerminator: ";" };
+			const out = formatGcode("(note);\r\nG1 X10\r\n", opts);
+			assert.strictEqual(out, "(note);\r\nG1 X10;\r\n");
+			// idempotent: a second pass must not grow or corrupt further
+			assert.strictEqual(formatGcode(out, opts), out);
+		});
 	});
 });

@@ -341,7 +341,11 @@ function applyLineTerminator(line: string, term: ResolvedTerminator): string {
 
 /** Formats a whole g-code document. */
 export function formatGcode(text: string, opts: FormatOptions): string {
-	const lines = text.split("\n");
+	// Normalize line endings: split on either, then rejoin with the dominant
+	// one so a CRLF file doesn't get \r left at end of line (which broke the
+	// lineTerminator endsWith checks and produced "\r;" phantom lines).
+	const eol = text.includes("\r\n") ? "\r\n" : "\n";
+	const lines = text.split(/\r?\n/);
 	const depths = blockCommentDepths(text);
 	const parsed = lines.map((line, idx) => {
 		const trimmedEnd = opts.trimTrailingWhitespace ? line.replace(/[ \t]+$/, "") : line;
@@ -426,9 +430,9 @@ export function formatGcode(text: string, opts: FormatOptions): string {
 		}
 	}
 
-	let out = result.join("\n");
-	if (out.length > 0 && !out.endsWith("\n")) {
-		out += "\n";
+	let out = result.join(eol);
+	if (out.length > 0 && !out.endsWith(eol)) {
+		out += eol;
 	}
 	return out;
 }
