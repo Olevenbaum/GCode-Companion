@@ -126,8 +126,16 @@ dictionaries/
   general/*.json                  # always loaded
   manufacturers/<id>/
     manufacturer.json             # { "id": "...", "label": "..." }
-    g-codes.json / m-codes.json   # any *.json except the meta file
+    g-codes.json / m-codes.json   # <letter>-codes.json files
   machines/<id>/
     machine.json                  # { "id": "...", "label": "...", "manufacturer": "<id>" }
     g-codes.json / m-codes.json
 ```
+
+> **Deprecation notice:** profile dictionary files must be named
+> `<letter>-codes.json` (`g-`, `m-` or `t-`). The old single `codes.json`
+> layout still works but produces a warning on activation and in
+> `G-Code Companion: Validate Dictionaries`; it will become an error in a
+> future release. Each `*-codes.json` file may only contain codes of its
+> letter. The flat user dictionary files (`dictionary.json`,
+> `gcode-dictionary.json`) are unaffected — they are a separate feature.

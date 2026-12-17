@@ -6,6 +6,7 @@ import { DictionaryView } from "./webview/dictionaryView";
 import { DictionaryEditorView } from "./webview/dictionaryEditor";
 import { exportProfile, importProfile } from "./commands/profileTransfer";
 import { UserDataSync } from "./dictionary/userDataSync";
+import { collectLegacyFiles } from "./dictionary/validate";
 import { showProfilePicker, showProfileScopePicker } from "./statusBar/profilePicker";
 import { ProfileStatusBarItem } from "./statusBar/profileStatusBar";
 import { GcodeCompletionProvider, TRIGGER_CHARACTERS } from "./completion/gcodeCompletionProvider";
@@ -33,6 +34,20 @@ export function activate(context: vscode.ExtensionContext): void {
 	const modalStatusBar = new ModalStatusBarItem();
 	const userDataSync = new UserDataSync(context, dictionary);
 	context.subscriptions.push(statusBar, diagnostics, modalStatusBar, userDataSync);
+
+	// Deprecation notice: profile dictionaries must be split into
+	// <letter>-codes.json files (warnings only for now)
+	const legacyFiles = new Set(collectLegacyFiles(dictionary.globalProfileRoot()));
+	if (dictionary.workspaceProfileRoot() !== dictionary.globalProfileRoot()) {
+		for (const f of collectLegacyFiles(dictionary.workspaceProfileRoot())) {
+			legacyFiles.add(f);
+		}
+	}
+	if (legacyFiles.size > 0) {
+		void vscode.window.showWarningMessage(
+			`G-Code Companion: ${legacyFiles.size} dictionary file(s) use the deprecated single-file layout (e.g. codes.json). Please split them into g-codes.json / m-codes.json / t-codes.json — run "Validate Dictionaries" for details.`,
+		);
+	}
 
 	// Language features
 	context.subscriptions.push(

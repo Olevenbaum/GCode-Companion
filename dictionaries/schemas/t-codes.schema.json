@@ -1,0 +1,83 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://github.com/Olevenbaum/GCode-Companion/blob/main/dictionaries/schemas/t-codes.schema.json",
+    "title": "G-Code Companion T-codes dictionary file",
+    "description": "Top-level object mapping T code words (T1, T104, ...) to a description string or a full entry object. Only T codes are allowed in this file.",
+    "type": "object",
+    "propertyNames": {
+        "pattern": "^T\\d"
+    },
+    "additionalProperties": {
+        "oneOf": [
+            {
+                "type": "string"
+            },
+            {
+                "type": "object",
+                "required": [
+                    "description"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                    "description": {
+                        "type": "string"
+                    },
+                    "group": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 22
+                    },
+                    "parameters": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "variants": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "label": {
+                                    "type": "string"
+                                },
+                                "parameters": {
+                                    "type": "string"
+                                },
+                                "snippet": {
+                                    "type": "string"
+                                },
+                                "selector": {
+                                    "type": "object",
+                                    "required": [
+                                        "param",
+                                        "value"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "param": {
+                                            "type": "string"
+                                        },
+                                        "value": {
+                                            "type": [
+                                                "string",
+                                                "number"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "parameterDocs": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

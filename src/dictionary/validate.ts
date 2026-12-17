@@ -15,10 +15,21 @@ const META_KEYS = new Set(["id", "label", "manufacturer", "format"]);
 const FORMAT_KEYS = new Set(["programStart", "programEnd", "allowMultipleMCodes", "lineTerminator"]);
 const TERMINATOR_MIXED_KEYS = new Set(["char", "placement"]);
 const META_FILE_NAMES = new Set(["manufacturer.json", "machine.json"]);
+/** Profile dictionary files must be named <letter>-codes.json (g/m/t). */
+const LETTER_CODE_FILE = /^([gmt])\-codes\.json$/i;
+const PROFILE_DIR_NAMES = new Set(["general", "manufacturers", "machines"]);
+/**
+ * Deprecation staging: profile dictionary files that are not named
+ * <letter>-codes.json currently produce *warnings*. Flip this to true in a
+ * later release to turn them into errors, and finally remove the mixed-file
+ * loading in loader.ts once the warning period has passed.
+ */
+export const LEGACY_FILES_ARE_ERRORS = false;
 
 export interface FileIssues {
 	file: string;
 	errors: string[];
+	warnings: string[];
 }
 
 function checkStringMap(v: unknown, where: string, errors: string[]): void {
@@ -253,9 +264,46 @@ export function validateDictionaryRoot(
 
 	for (const file of jsonFiles(root)) {
 		fileCount++;
+		const rel = path.relative(root, file);
 		const errors = validateJsonFile(file);
-		if (errors.length > 0) {
-			issues.push({ file, errors });
+		const warnings: string[] = [];
+
+		// Per-letter file naming + content check for profile dictionaries
+		// (files under general/, manufacturers/, machines/). Flat dictionary
+		// files at the root are a separate feature and exempt.
+		const isProfileFile =
+			rel.split(path.sep).length > 1 &&
+			PROFILE_DIR_NAMES.has(rel.split(path.sep)[0].toLowerCase()) &&
+			!META_FILE_NAMES.has(path.basename(file).toLowerCase());
+		if (isProfileFile) {
+			const base = path.basename(file);
+			const letterMatch = LETTER_CODE_FILE.exec(base);
+			if (!letterMatch) {
+				const msg = `"${base}" — profile dictionaries must be split per letter: use g-codes.json, m-codes.json and/or t-codes.json (codes.json and other names are deprecated)`;
+				if (LEGACY_FILES_ARE_ERRORS) {
+					errors.push(msg);
+				} else {
+					warnings.push(msg);
+				}
+			} else {
+				// <letter>-codes.json must only contain codes of that letter
+				const letter = letterMatch[1].toUpperCase();
+				try {
+					const data = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>;
+					const wrong = Object.keys(data).filter((k) => !k.toUpperCase().startsWith(letter));
+					if (wrong.length > 0) {
+						warnings.push(
+							`${wrong.length} entr${wrong.length === 1 ? "y does" : "ies do"} not start with ${letter} (${wrong.slice(0, 5).join(", ")}${wrong.length > 5 ? ", …" : ""}) — move them to the matching *-codes.json file`,
+						);
+					}
+				} catch {
+					// JSON error already reported by validateJsonFile
+				}
+			}
+		}
+
+		if (errors.length > 0 || warnings.length > 0) {
+			issues.push({ file, errors, warnings });
 		}
 		// machine meta: manufacturer link must resolve
 		if (path.basename(file).toLowerCase() === "machine.json" && allManufacturers.size > 0) {
@@ -265,6 +313,7 @@ export function validateDictionaryRoot(
 					issues.push({
 						file,
 						errors: [`"manufacturer": "${data.manufacturer}" does not match any known manufacturer id`],
+						warnings: [],
 					});
 				}
 			} catch {
@@ -289,9 +338,35 @@ export function validateDictionaryRoot(
 				issues.push({
 					file: profileDir,
 					errors: [`missing ${metaName} — profile folders need a meta file to be recognized`],
+					warnings: [],
 				});
 			}
 		}
 	}
 	return { issues, fileCount };
+}
+
+/**
+ * Lists profile dictionary files whose names don't follow the
+ * <letter>-codes.json convention (codes.json and friends). Used for the
+ * deprecation warning shown to users with legacy profiles.
+ */
+export function collectLegacyFiles(root: string): string[] {
+	const legacy: string[] = [];
+	if (!fs.existsSync(root)) {
+		return legacy;
+	}
+	for (const file of jsonFiles(root)) {
+		const rel = path.relative(root, file);
+		const parts = rel.split(path.sep);
+		if (parts.length <= 1 || !PROFILE_DIR_NAMES.has(parts[0].toLowerCase())) {
+			continue;
+		}
+		const base = path.basename(file);
+		if (META_FILE_NAMES.has(base.toLowerCase()) || LETTER_CODE_FILE.test(base)) {
+			continue;
+		}
+		legacy.push(rel);
+	}
+	return legacy;
 }

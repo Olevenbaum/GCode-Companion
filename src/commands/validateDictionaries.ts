@@ -34,6 +34,7 @@ export async function validateDictionaries(
 
 	let fileCount = 0;
 	let errorCount = 0;
+	let warningCount = 0;
 	const targets: { label: string; root?: string; file?: string }[] = [
 		{ label: "Bundled dictionaries", root: bundledRoot },
 		{ label: "User dictionaries & profiles (global)", root: globalRoot },
@@ -63,28 +64,42 @@ export async function validateDictionaries(
 		}
 		const { issues, fileCount: n } = validateDictionaryRoot(t.root!, knownManufacturers);
 		fileCount += n;
-		if (issues.length > 0) {
+		const flagged = issues.filter((i) => i.errors.length > 0 || i.warnings.length > 0);
+		if (flagged.length > 0) {
 			channel.appendLine(`${t.label}:`);
-			for (const issue of issues) {
+			for (const issue of flagged) {
 				errorCount += issue.errors.length;
+				warningCount += issue.warnings.length;
 				channel.appendLine(`  ${issue.file}`);
 				for (const e of issue.errors) {
-					channel.appendLine(`    - ${e}`);
+					channel.appendLine(`    ERROR: ${e}`);
+				}
+				for (const w of issue.warnings) {
+					channel.appendLine(`    warning: ${w}`);
 				}
 			}
 		}
 	}
 
 	channel.appendLine(
-		`\nChecked ${fileCount} file(s): ${errorCount === 0 ? "no problems found" : `${errorCount} problem(s)`}.`,
+		`\nChecked ${fileCount} file(s): ${errorCount === 0 ? "no errors" : `${errorCount} error(s)`}, ${warningCount} warning(s).`,
 	);
-	if (errorCount === 0) {
+	if (errorCount === 0 && warningCount === 0) {
 		void vscode.window.showInformationMessage(
 			`G-Code Companion: all ${fileCount} dictionary files are valid.`,
 		);
+	} else if (errorCount === 0) {
+		void vscode.window.showWarningMessage(
+			`G-Code Companion: ${warningCount} dictionary warning(s) in ${fileCount} file(s) — see the output panel.`,
+			"Show Output",
+		).then((choice) => {
+			if (choice === "Show Output") {
+				channel?.show(true);
+			}
+		});
 	} else {
 		void vscode.window.showWarningMessage(
-			`G-Code Companion: ${errorCount} dictionary problem(s) in ${fileCount} file(s) — see the output panel.`,
+			`G-Code Companion: ${errorCount} error(s) and ${warningCount} warning(s) across ${fileCount} file(s) — see the output panel.`,
 			"Show Output",
 		).then((choice) => {
 			if (choice === "Show Output") {

@@ -124,6 +124,30 @@
 				"url": "https://json-schema.org/draft-07/schema"
 			},
 			{
+				"fileMatch": "**/g-codes.json",
+				"url": "./dictionaries/schemas/g-codes.schema.json"
+			},
+			{
+				"fileMatch": "**/m-codes.json",
+				"url": "./dictionaries/schemas/m-codes.schema.json"
+			},
+			{
+				"fileMatch": "**/t-codes.json",
+				"url": "./dictionaries/schemas/t-codes.schema.json"
+			},
+			{
+				"fileMatch": "**/codes.json",
+				"url": "./dictionaries/schemas/codes.schema.json"
+			},
+			{
+				"fileMatch": "**/dictionary.json",
+				"url": "./dictionaries/schemas/codes.schema.json"
+			},
+			{
+				"fileMatch": "**/gcode-dictionary.json",
+				"url": "./dictionaries/schemas/codes.schema.json"
+			},
+			{
 				"fileMatch": "dictionaries/**/*.json",
 				"url": "./dictionaries/schemas/codes.schema.json"
 			}
