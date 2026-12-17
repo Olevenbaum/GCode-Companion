@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { randomUUID } from "crypto";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { CodeEntry } from "../dictionary/types";
 import { MODAL_GROUPS } from "../dictionary/modalGroups";
@@ -146,8 +147,20 @@ export class DictionaryView {
 			"gcodeDictionary",
 			"G-Code Companion Dictionary",
 			vscode.ViewColumn.Beside,
-			{ enableScripts: false },
+			{ enableScripts: true },
 		);
+		this.panel.webview.onDidReceiveMessage((msg) => {
+			if (msg?.type === "setConfig" && typeof msg.key === "string" && typeof msg.value === "string") {
+				void vscode.workspace
+					.getConfiguration("gcode")
+					.update(`dictionaryView.${msg.key}`, msg.value, vscode.ConfigurationTarget.Workspace)
+					.then(() => {
+						if (this.panel) {
+							this.panel.webview.html = this.render();
+						}
+					});
+			}
+		});
 		this.panel.webview.html = this.render();
 		this.panel.onDidDispose(() => {
 			this.panel = undefined;
@@ -173,11 +186,34 @@ export class DictionaryView {
 		const wsPath = escapeHtml(this.service.workspaceDictionaryPath());
 		const globalProfiles = escapeHtml(this.service.globalProfileRoot());
 		const wsProfiles = escapeHtml(this.service.workspaceProfileRoot());
+		const nonce = randomUUID();
+
+		const letters = [...new Set(entries.map((e) => letterOf(e.code)))].sort((a, b) => {
+			const ia = LETTER_ORDER.indexOf(a);
+			const ib = LETTER_ORDER.indexOf(b);
+			if (ia !== -1 || ib !== -1) {
+				return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+			}
+			return a.localeCompare(b);
+		});
+		const sourcesPresent = SOURCE_ORDER.filter((s) => entries.some((e) => e.source === s));
+		const groupsPresent = [...new Set(entries.map((e) => e.group).filter((g): g is number => g !== undefined))].sort(
+			(a, b) => a - b,
+		);
+
+		const letterOptions = letters.map((l) => `<option value="${l}">${l}</option>`).join("");
+		const sourceOptions = sourcesPresent
+			.map((s) => `<option value="${s}">${escapeHtml(SOURCE_LABELS[s])}</option>`)
+			.join("");
+		const groupOptions = groupsPresent
+			.map((g) => `<option value="${g}">${escapeHtml(groupHeading(g))}</option>`)
+			.join("");
 
 		return `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
 <style>
     body { font-family: var(--vscode-font-family); color: var(--vscode-foreground);
            background: var(--vscode-editor-background); padding: 16px 24px; font-size: 13px; }
@@ -201,6 +237,11 @@ export class DictionaryView {
     .params { color: var(--vscode-descriptionForeground); font-size: 12px; margin-top: 2px; }
     .meta { color: var(--vscode-descriptionForeground); font-size: 12px; margin-bottom: 8px; }
     code { font-family: var(--vscode-editor-font-family); }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 4px; }
+    .filters input[type="search"] { flex: 1 1 220px; padding: 4px 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); border-radius: 3px; }
+    .filters select { padding: 3px 6px; background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, transparent); border-radius: 3px; }
+    .filters .count { color: var(--vscode-descriptionForeground); font-size: 12px; }
+    tr.entry-row.hidden { display: none; }
 </style>
 </head>
 <body>
@@ -209,12 +250,77 @@ export class DictionaryView {
     Active profile: <strong>${escapeHtml(label)}</strong>${overridden ? " (workspace override)" : ""}
     &middot; ${shown} entries &middot; Reopen this view or run "G-Code Companion: Reload Dictionaries" after editing files.
 </p>
+<div class="filters">
+    <input id="f-q" type="search" placeholder="Search codes, descriptions, parameters…" aria-label="Search dictionary">
+    <select id="f-letter" aria-label="Filter by letter"><option value="">All letters</option>${letterOptions}</select>
+    <select id="f-source" aria-label="Filter by source"><option value="">All sources</option>${sourceOptions}</select>
+    <select id="f-group" aria-label="Filter by modal group"><option value="">All groups</option>${groupOptions}<option value="none">(no group)</option></select>
+    <select id="f-sort" aria-label="Sort order">
+        <option value="alpha"${sort === "alpha" ? " selected" : ""}>Sort: alphabetical</option>
+        <option value="group"${sort === "group" ? " selected" : ""}>Sort: modal group</option>
+    </select>
+    <select id="f-scope" aria-label="Scope">
+        <option value="all"${scope === "all" ? " selected" : ""}>Show: all layers</option>
+        <option value="effective"${scope === "effective" ? " selected" : ""}>Show: effective only</option>
+    </select>
+    <span class="count" id="f-count"></span>
+</div>
 ${body}
 <p class="meta">
     Flat dictionary files: <code>${globalPath}</code> &middot; <code>${wsPath}</code><br>
     Custom profiles: <code>${globalProfiles}</code> ({manufacturers,machines,general}/&lt;id&gt;/) &middot;
     <code>${wsProfiles}</code>
 </p>
+<script nonce="${nonce}">
+(function () {
+    var q = document.getElementById('f-q');
+    var fl = document.getElementById('f-letter');
+    var fs = document.getElementById('f-source');
+    var fg = document.getElementById('f-group');
+    var fsort = document.getElementById('f-sort');
+    var fscope = document.getElementById('f-scope');
+    var count = document.getElementById('f-count');
+    var rows = Array.prototype.slice.call(document.querySelectorAll('tr.entry-row'));
+    var details = Array.prototype.slice.call(document.querySelectorAll('details'));
+
+    function apply() {
+        var term = q.value.trim().toLowerCase();
+        var letter = fl.value;
+        var source = fs.value;
+        var group = fg.value;
+        var visible = 0;
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            var d = r.dataset;
+            var ok = (!term || d.search.indexOf(term) !== -1)
+                && (!letter || d.letter === letter)
+                && (!source || d.source === source)
+                && (!group || (group === 'none' ? d.group === 'none' : d.group === group));
+            r.classList.toggle('hidden', !ok);
+            if (ok) { visible++; }
+        }
+        for (var j = 0; j < details.length; j++) {
+            var det = details[j];
+            det.style.display = det.querySelector('tr.entry-row:not(.hidden)') ? '' : 'none';
+        }
+        count.textContent = visible + ' of ' + rows.length + ' shown';
+    }
+
+    function post(key, el) {
+        el.addEventListener('change', function () {
+            acquireVsCodeApi().postMessage({ type: 'setConfig', key: key, value: el.value });
+        });
+    }
+    post('sort', fsort);
+    post('scope', fscope);
+
+    q.addEventListener('input', apply);
+    fl.addEventListener('change', apply);
+    fs.addEventListener('change', apply);
+    fg.addEventListener('change', apply);
+    apply();
+})();
+</script>
 </body>
 </html>`;
 	}
@@ -284,6 +390,9 @@ ${body}
 	}
 
 	private row(e: CodeEntry, showSource = false): string {
+		const paramDocs = e.parameters
+			? Object.values(e.parameters).join(" ")
+			: "";
 		const params = e.parameters
 			? `<div class="params">${Object.entries(e.parameters)
 					.map(([l, d]) => `<b>${escapeHtml(l)}</b>&nbsp;${mdInline(d)}`)
@@ -292,6 +401,7 @@ ${body}
 		const src = showSource
 			? ` <span class="src" title="${escapeHtml(SOURCE_LABELS[e.source])} — ${escapeHtml(e.origin)}">${SOURCE_SHORT[e.source]}</span>`
 			: "";
-		return `<tr><td class="code">${escapeHtml(e.code)}</td><td>${mdInline(e.description)}${src}${params}</td></tr>`;
+		const searchBlob = `${e.code} ${e.description} ${paramDocs} ${e.origin}`.toLowerCase();
+		return `<tr class="entry-row" data-letter="${letterOf(e.code)}" data-source="${e.source}" data-group="${e.group ?? "none"}" data-search="${escapeHtml(searchBlob)}"><td class="code">${escapeHtml(e.code)}</td><td>${mdInline(e.description)}${src}${params}</td></tr>`;
 	}
 }
