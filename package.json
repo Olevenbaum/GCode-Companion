@@ -218,6 +218,11 @@
 				"command": "gcode.refreshDictionaries",
 				"title": "Reload Dictionaries",
 				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.showProgramState",
+				"title": "Show Program State at Cursor",
+				"category": "G-Code Companion"
 			}
 		],
 		"menus": {
@@ -268,6 +273,9 @@
 				},
 				{
 					"command": "gcode.refreshDictionaries"
+				},
+				{
+					"command": "gcode.showProgramState"
 				}
 			]
 		},

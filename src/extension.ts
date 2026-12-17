@@ -13,6 +13,7 @@ import { createMachineProfile, createManufacturerProfile } from "./profileFactor
 import { pickCustomProfileAndSubmit } from "./github/prSubmit";
 import { GcodeDiagnostics } from "./diagnostics/gcodeDiagnostics";
 import { GcodeFormattingProvider } from "./format/gcodeFormatter";
+import { ModalStatusBarItem, formatStateMarkdown } from "./semantic/modalStatusBar";
 import { disableEditorNoise } from "./commands/quietEditor";
 import { addLineNumbers, removeLineNumbers } from "./commands/lineNumbers";
 import { applyProgramMarkers } from "./commands/programMarkers";
@@ -24,7 +25,8 @@ export function activate(context: vscode.ExtensionContext): void {
 	const dictionaryView = new DictionaryView(dictionary);
 	const statusBar = new ProfileStatusBarItem(dictionary);
 	const diagnostics = new GcodeDiagnostics(dictionary);
-	context.subscriptions.push(statusBar, diagnostics);
+	const modalStatusBar = new ModalStatusBarItem();
+	context.subscriptions.push(statusBar, diagnostics, modalStatusBar);
 
 	// Language features
 	context.subscriptions.push(
@@ -73,6 +75,20 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("gcode.addLineNumbers", () => addLineNumbers()),
 		vscode.commands.registerCommand("gcode.removeLineNumbers", () => removeLineNumbers()),
 		vscode.commands.registerCommand("gcode.applyProgramMarkers", () => applyProgramMarkers(dictionary)),
+		vscode.commands.registerCommand("gcode.showProgramState", async () => {
+			const at = modalStatusBar.activeState();
+			if (!at) {
+				vscode.window.showInformationMessage(
+					"G-Code Companion: Open a G-code file to see the program state at the cursor.",
+				);
+				return;
+			}
+			const doc = await vscode.workspace.openTextDocument({
+				content: formatStateMarkdown(at.state, at.line),
+				language: "markdown",
+			});
+			await vscode.window.showTextDocument(doc, { preview: true });
+		}),
 		vscode.commands.registerCommand("gcode.openUserProfilesFolder", () =>
 			revealFolder(dictionary.globalProfileRoot()),
 		),
