@@ -1,4 +1,6 @@
 import * as vscode from "vscode";
+import { DictionaryService } from "../dictionary/dictionaryService";
+import { resolveLineTerminator } from "../format/gcodeFormatter";
 
 interface Declaration {
 	/** offset of the '#N' token in the document */
@@ -17,6 +19,8 @@ interface Declaration {
  * line directly above it.
  */
 export class GcodeVariableHoverProvider implements vscode.HoverProvider {
+	constructor(private readonly dictionary: DictionaryService) {}
+
 	provideHover(
 		document: vscode.TextDocument,
 		position: vscode.Position,
@@ -111,7 +115,14 @@ export class GcodeVariableHoverProvider implements vscode.HoverProvider {
 		}
 		// comment-only line directly above
 		if (lineIndex > 0) {
-			const above = document.lineAt(lineIndex - 1).text.trim();
+			let above = document.lineAt(lineIndex - 1).text.trim();
+			// Profiles may append a line terminator to comment-only lines
+			// (e.g. ";"), which would otherwise break the ()-comment match.
+			const term = resolveLineTerminator(this.dictionary.profileFormat(document).lineTerminator);
+			const commentTerm = term?.comment ?? "";
+			if (commentTerm && above.endsWith(commentTerm)) {
+				above = above.slice(0, -commentTerm.length).trimEnd();
+			}
 			if (above.startsWith(";")) {
 				const c = above.slice(1).trim();
 				if (c) {

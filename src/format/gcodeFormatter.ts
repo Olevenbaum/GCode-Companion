@@ -274,7 +274,7 @@ function blockCommentDepths(text: string): number[] {
 	return depths;
 }
 
-interface ResolvedTerminator {
+export interface ResolvedTerminator {
 	code: string;
 	comment: string;
 	mixedChar: string;
@@ -282,7 +282,7 @@ interface ResolvedTerminator {
 }
 
 /** Normalizes the profile's lineTerminator (string or object) into per-kind values. */
-function resolveLineTerminator(spec: ProfileFormat["lineTerminator"]): ResolvedTerminator | undefined {
+export function resolveLineTerminator(spec: ProfileFormat["lineTerminator"]): ResolvedTerminator | undefined {
 	if (spec === undefined) {
 		return undefined;
 	}

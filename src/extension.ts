@@ -70,7 +70,7 @@ export function activate(context: vscode.ExtensionContext): void {
 			...TRIGGER_CHARACTERS,
 		),
 		vscode.languages.registerHoverProvider({ language: "gcode" }, new GcodeHoverProvider(dictionary)),
-		vscode.languages.registerHoverProvider({ language: "gcode" }, new GcodeVariableHoverProvider()),
+		vscode.languages.registerHoverProvider({ language: "gcode" }, new GcodeVariableHoverProvider(dictionary)),
 		vscode.languages.registerRenameProvider({ language: "gcode" }, new GcodeRenameProvider()),
 		vscode.languages.registerDocumentFormattingEditProvider(
 			{ language: "gcode" },
