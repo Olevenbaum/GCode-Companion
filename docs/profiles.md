@@ -123,6 +123,29 @@ as the default for the other kinds; an object sets each kind separately:
 An existing terminator is not duplicated, `%` program markers and lines inside
 `(...)` block comments are left alone, and empty strings disable that kind.
 
+## Hiding program-state stats
+
+`manufacturer.json` / `machine.json` accept an optional `"hiddenStats"` array
+listing program-state stat ids to hide in the Program State view — useful for
+machines where a stat is meaningless (e.g. no tool changer → `"tool"`). Machine
+profiles union their list with their manufacturer's, and user profiles merge
+over bundled ones like codes do.
+
+```json
+{
+    "id": "laser-cladding",
+    "label": "Laser cladding cell",
+    "hiddenStats": ["tool", "cutterComp"]
+}
+```
+
+Valid stat ids: `activeCodes`, `motion`, `positioning`, `units`, `plane`, `wcs`,
+`feedMode`, `feedRate`, `spindle`, `spindleSpeed`, `cutterComp`, `cannedCycle`,
+`cannedReturn`, `tool`. Two workspace settings apply on top:
+`gcode.programState.showMotionCodes` (show G0–G3 in the active-codes grid,
+default off) and `gcode.programState.hideUnsetStats` (hide rows showing "—",
+default off).
+
 ## Bundled dictionary layout (for extension developers)
 
 ```

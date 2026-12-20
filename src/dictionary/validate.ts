@@ -12,7 +12,7 @@ const CODE_KEY = /^[A-Z]\d+(\.\d+)?$/;
 const ENTRY_KEYS = new Set(["description", "group", "parameters", "variants", "counters"]);
 const VARIANT_KEYS = new Set(["label", "parameters", "snippet", "selector", "parameterDocs"]);
 const SELECTOR_KEYS = new Set(["param", "value"]);
-const META_KEYS = new Set(["id", "label", "manufacturer", "format"]);
+const META_KEYS = new Set(["id", "label", "manufacturer", "format", "hiddenStats"]);
 const FORMAT_KEYS = new Set(["programStart", "programEnd", "allowMultipleMCodes", "lineTerminator"]);
 const TERMINATOR_MIXED_KEYS = new Set(["char", "placement"]);
 const META_FILE_NAMES = new Set(["manufacturer.json", "machine.json"]);
@@ -192,6 +192,14 @@ export function validateMetaData(data: unknown): string[] {
 					}
 				}
 			}
+		}
+	}
+	if (meta.hiddenStats !== undefined) {
+		if (
+			!Array.isArray(meta.hiddenStats) ||
+			meta.hiddenStats.some((s) => typeof s !== "string" || s === "")
+		) {
+			errors.push(`"hiddenStats" must be an array of non-empty stat id strings`);
 		}
 	}
 	return errors;

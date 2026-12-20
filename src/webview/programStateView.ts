@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import { randomUUID } from "crypto";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { ModalTrackerCache } from "../semantic/modalTrackers";
-import { stateDetailRows } from "../semantic/modalStatusBar";
+import { programStateFilters, visibleStateStats } from "../semantic/modalStatusBar";
 
 /** Payload pushed to the webview whenever the cursor/document state changes. */
 interface StateMessage {
@@ -83,15 +83,19 @@ export class ProgramStateViewProvider
 		}
 		const line = editor.selection.active.line;
 		const state = tracker.stateAtLine(line);
+		const filters = programStateFilters(this.dictionary, doc);
 		// Motion codes (modal group 1) stay active technically but read as
-		// one-line codes to users — keep them out of the button grid.
+		// one-line codes to users — hidden unless showMotionCodes is on.
 		const codes = (state.activeCodes ?? [])
-			.filter((c) => this.dictionary.modalCodeInfo(c, doc)?.group !== 1)
-			.map((c) => ({
+			.map((c) => ({ code: c, info: this.dictionary.modalCodeInfo(c, doc) }))
+			.filter(({ info }) => filters.showMotionCodes || info?.group !== 1)
+			.map(({ code: c }) => ({
 				code: c,
 				title: this.dictionary.lookup(c, doc)?.description ?? "",
 			}));
-		const stats = stateDetailRows(state).filter(([label]) => label !== "Active modal codes");
+		const stats = visibleStateStats(state, filters)
+			.filter((r) => r.id !== "activeCodes")
+			.map((r) => [r.label, r.text] as [string, string]);
 		view.webview.postMessage({
 			type: "state",
 			hasDoc: true,

@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { resolveLineTerminator } from "../format/gcodeFormatter";
+import { ModalTrackerCache } from "../semantic/modalTrackers";
 
 interface Declaration {
 	/** offset of the '#N' token in the document */
@@ -19,7 +20,10 @@ interface Declaration {
  * line directly above it.
  */
 export class GcodeVariableHoverProvider implements vscode.HoverProvider {
-	constructor(private readonly dictionary: DictionaryService) {}
+	constructor(
+		private readonly dictionary: DictionaryService,
+		private readonly trackerCache?: ModalTrackerCache,
+	) {}
 
 	provideHover(
 		document: vscode.TextDocument,
@@ -32,11 +36,18 @@ export class GcodeVariableHoverProvider implements vscode.HoverProvider {
 		}
 		const name = document.getText(range);
 		const decl = this.findDeclaration(document, name, document.offsetAt(range.start));
+		const unit = this.unitsAt(document, position.line);
 
 		const md = new vscode.MarkdownString();
 		md.appendMarkdown(`**${name}**\n\n`);
 		if (decl) {
-			md.appendMarkdown(`Assigned: \`${decl.expr}\` (line ${decl.line + 1})\n\n`);
+			let assigned = `\`${decl.expr}\``;
+			if (unit) {
+				assigned = /^[+-]?\d+(\.\d+)?$/.test(decl.expr)
+					? `\`${decl.expr} ${unit}\``
+					: `\`${decl.expr}\` (${unit})`;
+			}
+			md.appendMarkdown(`Assigned: ${assigned} (line ${decl.line + 1})\n\n`);
 			if (decl.comment) {
 				md.appendMarkdown(`${decl.comment}\n\n`);
 			} else {
@@ -46,6 +57,12 @@ export class GcodeVariableHoverProvider implements vscode.HoverProvider {
 			md.appendMarkdown(`*No assignment found in this file.*\n\n`);
 		}
 		return new vscode.Hover(md);
+	}
+
+	/** Active units ("mm"/"in") at the hovered line, if G20/G21 was seen. */
+	private unitsAt(document: vscode.TextDocument, line: number): string | undefined {
+		const units = this.trackerCache?.trackerFor(document)?.stateAtLine(line).units;
+		return units === "mm" ? "mm" : units === "inch" ? "in" : undefined;
 	}
 
 	/** Finds the declaration nearest before the use, falling back to the first one. */

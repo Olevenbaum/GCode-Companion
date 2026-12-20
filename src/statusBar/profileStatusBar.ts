@@ -32,9 +32,9 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 		}
 		const { label, scope } = this.service.activeProfile(doc);
 		const scopeText = scope === "global" ? "" : ` (${SCOPE_LABELS[scope]})`;
-		this.item.text = `$(tools) Companion: ${label}${scopeText}`;
+		this.item.text = `$(tools) Profile: ${label}${scopeText}`;
 		this.item.tooltip = new vscode.MarkdownString(
-			`**G-Code Companion machine profile**\n\n` +
+			`**Machine profile**\n\n` +
 				`Active: ${label} *(${SCOPE_LABELS[scope]})*\n\n` +
 				`Click to choose where the profile applies ` +
 				`(this file, this workspace, or the global default).`,

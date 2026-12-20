@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { DictionaryService } from "../dictionary/dictionaryService";
 import { ModalState } from "./modalModel";
 import { ModalTrackerCache } from "./modalTrackers";
 
@@ -15,7 +16,7 @@ export class ModalStatusBarItem implements vscode.Disposable {
 	constructor(private readonly cache: ModalTrackerCache) {
 		this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 90);
 		this.item.command = "gcode.showProgramState";
-		this.item.tooltip = "G-code program state at cursor (best-effort)";
+		this.item.tooltip = "Program state at cursor (best-effort)";
 		this.item.hide();
 
 		this.disposables.push(
@@ -70,24 +71,8 @@ export class ModalStatusBarItem implements vscode.Disposable {
 			return;
 		}
 		this.item.text = `$(pulse) ${label}`;
-		this.item.tooltip = stateTooltip(editor.selection.active.line, state);
 		this.item.show();
 	}
-}
-
-/**
- * Rich hover bubble shown above the status bar item: the full program
- * state at the cursor as a markdown list. Updates on every cursor move.
- */
-function stateTooltip(line: number, s: ModalState): vscode.MarkdownString {
-	const md = new vscode.MarkdownString(`**G-code program state** — line ${line + 1}\n\n`);
-	for (const [k, v] of stateDetailRows(s)) {
-		md.appendMarkdown(`- **${k}:** ${v}\n`);
-	}
-	md.appendMarkdown(
-		"\n_Best-effort — subprograms are not followed and macro expressions are not evaluated._",
-	);
-	return md;
 }
 
 function formatStateShort(s: ModalState): string {
@@ -117,25 +102,91 @@ function formatNum(n: number): string {
 	return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(4)));
 }
 
-/**
- * All tracked settings as `[label, display value]` pairs, shared by the
- * status-bar hover bubble, the output panel and the Program State view.
- */
-export function stateDetailRows(s: ModalState): [string, string][] {
-	return [
-		["Active modal codes", s.activeCodes?.length ? s.activeCodes.join(" · ") : "—"],
-		["Motion mode", s.motion ?? "— (none / cancelled)"],
-		["Positioning", s.distanceMode ?? "—"],
-		["Units", s.units ?? "—"],
-		["Plane", s.plane ?? "—"],
-		["Work offset", s.wcs ?? "—"],
-		["Feed mode", s.feedMode ?? "—"],
-		["Feed rate", s.feedRate !== undefined ? String(s.feedRate) : "—"],
-		["Spindle", s.spindle ?? "—"],
-		["Spindle speed", s.spindleSpeed !== undefined ? String(s.spindleSpeed) : "—"],
-		["Cutter compensation", s.cutterComp ?? "—"],
-		["Canned cycle", s.cannedCycle ?? "— (none)"],
-		["Cycle return", s.cannedReturn ?? "—"],
-		["Tool", s.tool !== undefined ? String(s.tool) : "—"],
-	];
+/** One tracked program-state setting with a stable id (usable in profiles). */
+export interface StateStat {
+	id: string;
+	label: string;
+	/** resolved display value; undefined when the setting is not active */
+	get(s: ModalState): string | undefined;
+	/** text shown for unset values (default "—") */
+	unsetText?: string;
+}
+
+/** All tracked settings, in display order. Ids are used by profile hiddenStats. */
+export const STATE_STATS: StateStat[] = [
+	{
+		id: "activeCodes",
+		label: "Active modal codes",
+		get: (s) => (s.activeCodes?.length ? s.activeCodes.join(" · ") : undefined),
+	},
+	{ id: "motion", label: "Motion mode", get: (s) => s.motion, unsetText: "— (none / cancelled)" },
+	{ id: "positioning", label: "Positioning", get: (s) => s.distanceMode },
+	{ id: "units", label: "Units", get: (s) => s.units },
+	{ id: "plane", label: "Plane", get: (s) => s.plane },
+	{ id: "wcs", label: "Work offset", get: (s) => s.wcs },
+	{ id: "feedMode", label: "Feed mode", get: (s) => s.feedMode },
+	{
+		id: "feedRate",
+		label: "Feed rate",
+		get: (s) => (s.feedRate !== undefined ? String(s.feedRate) : undefined),
+	},
+	{ id: "spindle", label: "Spindle", get: (s) => s.spindle },
+	{
+		id: "spindleSpeed",
+		label: "Spindle speed",
+		get: (s) => (s.spindleSpeed !== undefined ? String(s.spindleSpeed) : undefined),
+	},
+	{ id: "cutterComp", label: "Cutter compensation", get: (s) => s.cutterComp },
+	{ id: "cannedCycle", label: "Canned cycle", get: (s) => s.cannedCycle, unsetText: "— (none)" },
+	{ id: "cannedReturn", label: "Cycle return", get: (s) => s.cannedReturn },
+	{ id: "tool", label: "Tool", get: (s) => (s.tool !== undefined ? String(s.tool) : undefined) },
+];
+
+/** A resolved stat row ready for display. */
+export interface StateStatRow {
+	id: string;
+	label: string;
+	text: string;
+	/** false when the underlying setting has no value ("—" rows) */
+	isSet: boolean;
+}
+
+/** Resolves every tracked setting against a state snapshot. */
+export function stateStats(s: ModalState): StateStatRow[] {
+	return STATE_STATS.map((st) => {
+		const v = st.get(s);
+		return { id: st.id, label: st.label, text: v ?? st.unsetText ?? "—", isSet: v !== undefined };
+	});
+}
+
+export interface ProgramStateFilters {
+	/** stat ids hidden for the document's profile (machine.json/manufacturer.json) */
+	hiddenStats: ReadonlySet<string>;
+	/** gcode.programState.hideUnsetStats */
+	hideUnset: boolean;
+	/** gcode.programState.showMotionCodes — motion codes are modal but read as one-line codes */
+	showMotionCodes: boolean;
+}
+
+/** Resolves the user's stat-visibility settings for a document's profile. */
+export function programStateFilters(
+	service: DictionaryService,
+	doc?: vscode.TextDocument,
+): ProgramStateFilters {
+	const cfg = vscode.workspace.getConfiguration("gcode");
+	return {
+		hiddenStats: new Set(service.profileHiddenStats(doc)),
+		hideUnset: cfg.get<boolean>("programState.hideUnsetStats", false),
+		showMotionCodes: cfg.get<boolean>("programState.showMotionCodes", false),
+	};
+}
+
+/** State stat rows after applying profile exclusions and the unset filter. */
+export function visibleStateStats(
+	s: ModalState,
+	filters: ProgramStateFilters,
+): StateStatRow[] {
+	return stateStats(s).filter(
+		(r) => !filters.hiddenStats.has(r.id) && (!filters.hideUnset || r.isSet),
+	);
 }

@@ -413,6 +413,16 @@
 					"default": "alpha",
 					"description": "How codes are ordered inside each Dictionary view section. 'group' sorts by modal group number and adds group headers; codes without group info trail at the end."
 				},
+				"gcode.programState.showMotionCodes": {
+					"type": "boolean",
+					"default": false,
+					"description": "Show motion codes (G0–G3) in the Program State active-codes grid. They are technically modal but usually read as one-line codes, so they are hidden by default."
+				},
+				"gcode.programState.hideUnsetStats": {
+					"type": "boolean",
+					"default": false,
+					"description": "Hide Program State rows whose value is not set (shown as \"—\"), e.g. on a mill without canned cycles."
+				},
 				"gcode.lineNumbering.start": {
 					"type": "number",
 					"default": 10,

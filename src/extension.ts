@@ -18,7 +18,7 @@ import { createMachineProfile, createManufacturerProfile } from "./profileFactor
 import { pickCustomProfileAndSubmit } from "./github/prSubmit";
 import { GcodeDiagnostics } from "./diagnostics/gcodeDiagnostics";
 import { GcodeFormattingProvider } from "./format/gcodeFormatter";
-import { ModalStatusBarItem, stateDetailRows } from "./semantic/modalStatusBar";
+import { ModalStatusBarItem, programStateFilters, visibleStateStats } from "./semantic/modalStatusBar";
 import { ModalTrackerCache } from "./semantic/modalTrackers";
 import { ProgramStateViewProvider } from "./webview/programStateView";
 import { disableEditorNoise } from "./commands/quietEditor";
@@ -87,7 +87,10 @@ export function activate(context: vscode.ExtensionContext): void {
 			...TRIGGER_CHARACTERS,
 		),
 		vscode.languages.registerHoverProvider({ language: "gcode" }, new GcodeHoverProvider(dictionary)),
-		vscode.languages.registerHoverProvider({ language: "gcode" }, new GcodeVariableHoverProvider(dictionary)),
+		vscode.languages.registerHoverProvider(
+			{ language: "gcode" },
+			new GcodeVariableHoverProvider(dictionary, trackerCache),
+		),
 		vscode.languages.registerRenameProvider({ language: "gcode" }, new GcodeRenameProvider()),
 		vscode.languages.registerDocumentFormattingEditProvider(
 			{ language: "gcode" },
@@ -146,9 +149,11 @@ export function activate(context: vscode.ExtensionContext): void {
 			channel.appendLine(
 				"Best-effort interpretation — subprograms are not followed and macro expressions are not evaluated.",
 			);
+			const doc = vscode.window.activeTextEditor?.document;
+			const filters = programStateFilters(dictionary, doc);
 			channel.appendLine("");
-			for (const [label, value] of stateDetailRows(at.state)) {
-				channel.appendLine(`${label}: ${value}`);
+			for (const row of visibleStateStats(at.state, filters)) {
+				channel.appendLine(`${row.label}: ${row.text}`);
 			}
 			channel.show(true);
 		}),

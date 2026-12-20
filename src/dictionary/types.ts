@@ -57,6 +57,12 @@ export interface ManufacturerProfile {
     label: string;
     /** merged format settings from all layers of this profile */
     format?: ProfileFormat;
+    /**
+     * Program-state stat ids hidden in the Program State view for this
+     * profile, e.g. ["tool"] for machines without a tool changer. Ids are
+     * the STATE_STATS ids in src/semantic/modalStatusBar.ts.
+     */
+    hiddenStats?: string[];
 }
 
 /** A machine profile parsed from `machine.json`, optionally under a manufacturer. */
@@ -68,6 +74,11 @@ export interface MachineProfile {
     manufacturer?: string;
     /** merged format settings from all layers of this profile */
     format?: ProfileFormat;
+    /**
+     * Program-state stat ids hidden in the Program State view; unioned
+     * with the manufacturer profile's list (see ManufacturerProfile).
+     */
+    hiddenStats?: string[];
 }
 
 /** Any selectable profile. */

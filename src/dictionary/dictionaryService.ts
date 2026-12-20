@@ -265,6 +265,26 @@ export class DictionaryService implements vscode.Disposable {
 		return {};
 	}
 
+	/**
+	 * Program-state stat ids hidden for the active profile. Machine
+	 * profiles union their own list with their manufacturer's.
+	 */
+	profileHiddenStats(doc?: vscode.TextDocument): string[] {
+		const { ref } = this.activeProfile(doc ?? this.activeGcodeDocument());
+		if (ref.kind === "manufacturer") {
+			return this.findProfile("manufacturer", ref.id!)?.profile.hiddenStats ?? [];
+		}
+		if (ref.kind === "machine") {
+			const mach = this.findProfile("machine", ref.id!);
+			const mfrId = (mach?.profile as MachineProfile | undefined)?.manufacturer;
+			const mfrStats = mfrId
+				? this.findProfile("manufacturer", mfrId)?.profile.hiddenStats
+				: undefined;
+			return [...new Set([...(mfrStats ?? []), ...(mach?.profile.hiddenStats ?? [])])];
+		}
+		return [];
+	}
+
 	profileRefString(ref: ProfileRef): string {
 		return ref.kind === "none" ? "none" : `${ref.kind}:${ref.id}`;
 	}
@@ -700,7 +720,13 @@ export class DictionaryService implements vscode.Disposable {
 			if (!fs.existsSync(metaFile)) {
 				continue;
 			}
-			let meta: { id?: string; label?: string; manufacturer?: string; format?: ProfileFormat };
+			let meta: {
+				id?: string;
+				label?: string;
+				manufacturer?: string;
+				format?: ProfileFormat;
+				hiddenStats?: string[];
+			};
 			try {
 				meta = JSON.parse(fs.readFileSync(metaFile, "utf8"));
 			} catch (e) {
@@ -726,6 +752,16 @@ export class DictionaryService implements vscode.Disposable {
 			// "format" settings merge across layers; later (user) layers win
 			if (meta.format && typeof meta.format === "object") {
 				entry.profile.format = { ...entry.profile.format, ...meta.format };
+			}
+			// "hiddenStats" union across layers (manufacturer + machine + user overrides)
+			if (Array.isArray(meta.hiddenStats)) {
+				const merged = new Set(entry.profile.hiddenStats ?? []);
+				for (const s of meta.hiddenStats) {
+					if (typeof s === "string") {
+						merged.add(s);
+					}
+				}
+				entry.profile.hiddenStats = [...merged];
 			}
 
 			const codes = loadCodeFiles(profileDir, META_FILES);
