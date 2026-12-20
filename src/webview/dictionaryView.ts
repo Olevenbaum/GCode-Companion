@@ -139,6 +139,8 @@ function mdInline(s: string): string {
  */
 export class DictionaryView {
 	private panel: vscode.WebviewPanel | undefined;
+	/** Code to scroll to / highlight on the next render (set by revealCode). */
+	private revealTarget: string | undefined;
 
 	constructor(private readonly service: DictionaryService) {}
 
@@ -172,6 +174,16 @@ export class DictionaryView {
 		});
 	}
 
+	/**
+	 * Opens (or focuses) the dictionary view and scrolls to the entry for
+	 * `code`, briefly highlighting its row. The filter bar is reset for the
+	 * reveal so the row is guaranteed visible; settings are untouched.
+	 */
+	revealCode(code: string): void {
+		this.revealTarget = code;
+		this.show();
+	}
+
 	private render(): string {
 		const { label, ref, overridden } = this.service.activeProfile();
 		const entries = this.service.entries();
@@ -192,6 +204,8 @@ export class DictionaryView {
 		const globalProfiles = escapeHtml(this.service.globalProfileRoot());
 		const wsProfiles = escapeHtml(this.service.workspaceProfileRoot());
 		const nonce = randomUUID();
+		const reveal = this.revealTarget;
+		this.revealTarget = undefined;
 
 		const letters = [...new Set(entries.map((e) => letterOf(e.code)))].sort((a, b) => {
 			const ia = LETTER_ORDER.indexOf(a);
@@ -249,6 +263,11 @@ export class DictionaryView {
     .filters select { padding: 3px 6px; background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, transparent); border-radius: 3px; }
     .filters .count { color: var(--vscode-descriptionForeground); font-size: 12px; }
     tr.entry-row.hidden { display: none; }
+    tr.entry-row.reveal td { animation: gcode-reveal 2.5s ease-out; }
+    @keyframes gcode-reveal {
+        0% { background: var(--vscode-editor-findMatchHighlightBackground); }
+        100% { background: transparent; }
+    }
 </style>
 </head>
 <body>
@@ -326,6 +345,20 @@ ${body}
     fs.addEventListener('change', apply);
     fg.addEventListener('change', apply);
     apply();
+
+    var revealCode = ${JSON.stringify(reveal ?? null)};
+    if (revealCode) {
+        q.value = ''; fl.value = ''; fs.value = ''; fg.value = ''; apply();
+        for (var i = 0; i < rows.length; i++) {
+            var cell = rows[i].querySelector('td.code');
+            if (cell && cell.textContent.trim() === revealCode) {
+                rows[i].scrollIntoView({ block: 'center' });
+                rows[i].classList.add('reveal');
+                setTimeout(function () { rows[i].classList.remove('reveal'); }, 2600);
+                break;
+            }
+        }
+    }
 })();
 </script>
 </body>

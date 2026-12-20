@@ -57,9 +57,10 @@ your `#variables`.
   dictionaries and profiles through VS Code Settings Sync.
 - 📊 **Program state** — a status-bar item shows the best-effort modal state at
   the cursor (motion mode, units, positioning, work offset, feed rate…) with a
-  detailed hover bubble; a **Program State** view in the Explorer sidebar and
-  `G-Code Companion: Show Program State at Cursor` (output panel) show the
-  full detail.
+  detailed hover bubble; a **Program State** webview in the Explorer sidebar
+  shows active codes as clickable buttons (opening the dictionary entry) plus
+  the remaining stats, and `G-Code Companion: Show Program State at Cursor`
+  writes the full detail to the output panel.
 - ⚠️ **Diagnostics** — warning squiggles for `#`-variables used before assignment,
   malformed syntax (bad `N` sequence numbers, duplicate `N` sequence numbers,
   `G`/`M`/`T` codes missing their number, stray `#`, non-integer
