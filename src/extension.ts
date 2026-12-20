@@ -19,6 +19,8 @@ import { pickCustomProfileAndSubmit } from "./github/prSubmit";
 import { GcodeDiagnostics } from "./diagnostics/gcodeDiagnostics";
 import { GcodeFormattingProvider } from "./format/gcodeFormatter";
 import { ModalStatusBarItem, stateDetailRows } from "./semantic/modalStatusBar";
+import { ModalTrackerCache } from "./semantic/modalTrackers";
+import { ProgramStateViewProvider } from "./views/programStateView";
 import { disableEditorNoise } from "./commands/quietEditor";
 import { addLineNumbers, removeLineNumbers } from "./commands/lineNumbers";
 import { applyProgramMarkers } from "./commands/programMarkers";
@@ -38,9 +40,21 @@ export function activate(context: vscode.ExtensionContext): void {
 	const dictionaryEditor = new DictionaryEditorView(dictionary);
 	const statusBar = new ProfileStatusBarItem(dictionary);
 	const diagnostics = new GcodeDiagnostics(dictionary);
-	const modalStatusBar = new ModalStatusBarItem(dictionary);
+	const trackerCache = new ModalTrackerCache((code, doc) =>
+		dictionary.modalCodeInfo(code, doc),
+	);
+	const modalStatusBar = new ModalStatusBarItem(trackerCache);
+	const programStateView = new ProgramStateViewProvider(trackerCache);
 	const userDataSync = new UserDataSync(context, dictionary);
-	context.subscriptions.push(statusBar, diagnostics, modalStatusBar, userDataSync);
+	context.subscriptions.push(
+		trackerCache,
+		statusBar,
+		diagnostics,
+		modalStatusBar,
+		programStateView,
+		userDataSync,
+		vscode.window.registerTreeDataProvider("gcode.programState", programStateView),
+	);
 
 	// Deprecation notice: profile dictionaries must be split into
 	// <letter>-codes.json files; severity follows the release stage

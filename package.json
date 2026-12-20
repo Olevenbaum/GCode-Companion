@@ -335,6 +335,14 @@
 				}
 			]
 		},
+		"views": {
+			"explorer": [
+				{
+					"id": "gcode.programState",
+					"name": "Program State"
+				}
+			]
+		},
 		"configuration": {
 			"title": "G-Code Companion",
 			"properties": {

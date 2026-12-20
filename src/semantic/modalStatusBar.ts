@@ -1,51 +1,37 @@
 import * as vscode from "vscode";
-import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
-import { DictionaryService } from "../dictionary/dictionaryService";
-import { ModalState, ModalTracker, trackDocument } from "./modalModel";
-
-interface CachedTracker {
-	version: number;
-	tracker: ModalTracker;
-}
-
-const REBUILD_DEBOUNCE_MS = 300;
+import { ModalState } from "./modalModel";
+import { ModalTrackerCache } from "./modalTrackers";
 
 /**
  * Status bar item showing the best-effort modal state at the cursor
- * (motion mode, units, positioning, work offset, feed rate). Clicking it
- * runs `gcode.showProgramState` for the full state detail.
+ * (motion mode, units, positioning, work offset, feed rate). Hovering it
+ * shows the full state bubble; clicking runs `gcode.showProgramState`
+ * for the output-panel detail.
  */
 export class ModalStatusBarItem implements vscode.Disposable {
 	private readonly item: vscode.StatusBarItem;
-	private readonly trackers = new Map<string, CachedTracker>();
-	private rebuildTimer: NodeJS.Timeout | undefined;
 	private readonly disposables: vscode.Disposable[] = [];
 
-	constructor(private readonly dictionary: DictionaryService) {
+	constructor(private readonly cache: ModalTrackerCache) {
 		this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 90);
 		this.item.command = "gcode.showProgramState";
 		this.item.tooltip = "G-code program state at cursor (best-effort)";
 		this.item.hide();
 
 		this.disposables.push(
+			cache.onDidRebuild(() => this.refresh()),
 			vscode.window.onDidChangeActiveTextEditor(() => this.refresh()),
 			vscode.window.onDidChangeTextEditorSelection(() => this.refresh()),
 			vscode.workspace.onDidChangeTextDocument((e) => {
 				if (e.document.languageId === "gcode") {
-					this.scheduleRebuild(e.document);
+					this.cache.scheduleRebuild(e.document);
 				}
-			}),
-			vscode.workspace.onDidCloseTextDocument((doc) => {
-				this.trackers.delete(doc.uri.toString());
 			}),
 		);
 		this.refresh();
 	}
 
 	dispose(): void {
-		if (this.rebuildTimer) {
-			clearTimeout(this.rebuildTimer);
-		}
 		this.item.dispose();
 		this.disposables.forEach((d) => d.dispose());
 	}
@@ -57,35 +43,12 @@ export class ModalStatusBarItem implements vscode.Disposable {
 		if (!editor || !doc || doc.languageId !== "gcode") {
 			return undefined;
 		}
-		const tracker = this.trackerFor(doc);
+		const tracker = this.cache.trackerFor(doc);
 		if (!tracker) {
 			return undefined;
 		}
 		const line = editor.selection.active.line;
 		return { state: tracker.stateAtLine(line), line };
-	}
-
-	private trackerFor(doc: vscode.TextDocument): ModalTracker | undefined {
-		const key = doc.uri.toString();
-		const cached = this.trackers.get(key);
-		if (cached && cached.version === doc.version) {
-			return cached.tracker;
-		}
-		const tracker = trackDocument(doc.getText(), maskCommentsAndStrings, (code) =>
-			this.dictionary.modalCodeInfo(code, doc),
-		);
-		this.trackers.set(key, { version: doc.version, tracker });
-		return tracker;
-	}
-
-	private scheduleRebuild(doc: vscode.TextDocument): void {
-		if (this.rebuildTimer) {
-			clearTimeout(this.rebuildTimer);
-		}
-		this.rebuildTimer = setTimeout(() => {
-			this.trackers.delete(doc.uri.toString());
-			this.refresh();
-		}, REBUILD_DEBOUNCE_MS);
 	}
 
 	private refresh(): void {
@@ -95,7 +58,7 @@ export class ModalStatusBarItem implements vscode.Disposable {
 			this.item.hide();
 			return;
 		}
-		const tracker = this.trackerFor(doc);
+		const tracker = this.cache.trackerFor(doc);
 		if (!tracker) {
 			this.item.hide();
 			return;
@@ -155,8 +118,8 @@ function formatNum(n: number): string {
 }
 
 /**
- * All tracked settings as `[label, display value]` pairs, for the
- * "show program state" quick pick.
+ * All tracked settings as `[label, display value]` pairs, shared by the
+ * status-bar hover bubble, the output panel and the Program State view.
  */
 export function stateDetailRows(s: ModalState): [string, string][] {
 	return [
