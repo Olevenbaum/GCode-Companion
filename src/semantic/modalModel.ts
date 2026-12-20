@@ -33,7 +33,7 @@ export interface ModalState {
 	spindleSpeed?: number;
 	/** G40/G41/G42/G41.1/G42.1 */
 	cutterComp?: string;
-	/** G68/G68.x coordinate rotation, cleared by G69 */
+	/** G68/G68.x coordinate rotation, cleared by G69/G69.x */
 	coordinateRotation?: string;
 	/** active canned cycle G73–G89, undefined when cancelled (G80) */
 	cannedCycle?: string;
@@ -201,9 +201,6 @@ export class ModalTracker {
 			case "G42.1":
 				this.state.cutterComp = code;
 				break;
-			case "G69":
-				this.state.coordinateRotation = undefined;
-				break;
 			case "G98":
 			case "G99":
 				this.state.cannedReturn = code;
@@ -226,6 +223,9 @@ export class ModalTracker {
 					this.state.cannedCycle = code;
 				} else if (/^G68(\.\d+)?$/.test(code)) {
 					this.state.coordinateRotation = code;
+				} else if (/^G69(\.\d+)?$/.test(code)) {
+					// G69 and control-specific variants like G69.1 (Mitsubishi)
+					this.state.coordinateRotation = undefined;
 				}
 				break;
 		}

@@ -222,6 +222,8 @@ describe("checkModalState", () => {
 		const msgs = collectModal("G68.2 P1 I0 J90 K0\nG1 X10 F100\nM30");
 		assert.strictEqual(msgs.filter((m) => m.includes("Coordinate rotation G68.2")).length, 1);
 		assert.strictEqual(collectModal("G68.2 P1 I0 J90 K0\nG69\nM30").length, 0);
+		// Control-specific cancel variants (e.g. Mitsubishi G69.1) count too
+		assert.strictEqual(collectModal("G68.2 P1 I0 J90 K0\nG69.1\nM30").length, 0);
 	});
 
 	it("warns once on motion without any feed rate", () => {

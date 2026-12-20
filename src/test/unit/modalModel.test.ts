@@ -63,6 +63,14 @@ describe("ModalTracker", () => {
 		assert.strictEqual(t.stateAtLine(1).tool, 3);
 	});
 
+	it("tracks coordinate rotation and G69/G69.x cancel", () => {
+		const t = track(["G68.2 P1 I0 J90 K0", "G69.1", "G68 P1", "G69"]);
+		assert.strictEqual(t.stateAtLine(0).coordinateRotation, "G68.2");
+		assert.strictEqual(t.stateAtLine(1).coordinateRotation, undefined);
+		assert.strictEqual(t.stateAtLine(2).coordinateRotation, "G68");
+		assert.strictEqual(t.stateAtLine(3).coordinateRotation, undefined);
+	});
+
 	it("ignores tokens inside comments", () => {
 		const t = trackDocument("G21 ; G91 comment\n(G90) G1 X1", maskCommentsAndStrings);
 		const s = t.stateAtLine(1);

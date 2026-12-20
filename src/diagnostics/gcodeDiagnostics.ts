@@ -134,29 +134,40 @@ export class GcodeDiagnostics implements vscode.Disposable {
 
 		const masked = maskCommentsAndStrings(doc.getText());
 		const diagnostics: vscode.Diagnostic[] = [];
-		const warn = (start: number, end: number, message: string) => {
+		const report = (
+			start: number,
+			end: number,
+			message: string,
+			severity: vscode.DiagnosticSeverity,
+		) => {
 			diagnostics.push(
 				new vscode.Diagnostic(
 					new vscode.Range(doc.positionAt(start), doc.positionAt(end)),
 					message,
-					vscode.DiagnosticSeverity.Warning,
+					severity,
 				),
 			);
 		};
+		// Concrete syntax/structure problems are errors; heuristic
+		// modal-state findings stay warnings.
+		const error = (start: number, end: number, message: string) =>
+			report(start, end, message, vscode.DiagnosticSeverity.Error);
+		const warn = (start: number, end: number, message: string) =>
+			report(start, end, message, vscode.DiagnosticSeverity.Warning);
 
 		if (warnVars) {
-			this.checkVariables(masked, warn);
+			this.checkVariables(masked, error);
 		}
 		if (warnSyntax) {
-			this.checkSyntax(masked, warn);
-			this.checkSelectors(masked, warn, doc);
-			this.checkLineStructure(masked, warn, this.dictionary.profileFormat?.(doc).allowMultipleMCodes === true, doc);
+			this.checkSyntax(masked, error);
+			this.checkSelectors(masked, error, doc);
+			this.checkLineStructure(masked, error, this.dictionary.profileFormat?.(doc).allowMultipleMCodes === true, doc);
 		}
 		if (warnParams) {
-			this.checkParameters(masked, warn, doc);
+			this.checkParameters(masked, error, doc);
 		}
 		if (validateSums) {
-			this.checkChecksums(doc, masked, warn);
+			this.checkChecksums(doc, masked, error);
 		}
 		if (warnModal) {
 			checkModalState(masked, warn, (code) => this.dictionary.modalCodeInfo(code, doc));
