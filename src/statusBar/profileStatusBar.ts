@@ -26,8 +26,11 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 
 	private update(): void {
 		const doc = vscode.window.activeTextEditor?.document;
-		const gcodeDoc = doc?.languageId === "gcode" ? doc : undefined;
-		const { label, scope } = this.service.activeProfile(gcodeDoc);
+		if (!doc || doc.languageId !== "gcode") {
+			this.item.hide();
+			return;
+		}
+		const { label, scope } = this.service.activeProfile(doc);
 		const scopeText = scope === "global" ? "" : ` (${SCOPE_LABELS[scope]})`;
 		this.item.text = `$(tools) Companion: ${label}${scopeText}`;
 		this.item.tooltip = new vscode.MarkdownString(
@@ -36,6 +39,7 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 				`Click to choose where the profile applies ` +
 				`(this file, this workspace, or the global default).`,
 		);
+		this.item.show();
 	}
 
 	dispose(): void {

@@ -72,6 +72,15 @@ describe("parseCodeSpec", () => {
 		assert.strictEqual(spec.group, 1);
 		assert.strictEqual(parseCodeSpec({ description: "No group" }).group, undefined);
 	});
+
+	it("passes through counter codes, ignoring non-strings", () => {
+		const spec = parseCodeSpec({
+			description: "Cutter comp left",
+			counters: ["G40", 42 as unknown as string],
+		});
+		assert.deepStrictEqual(spec.counters, ["G40"]);
+		assert.strictEqual(parseCodeSpec({ description: "No counters" }).counters, undefined);
+	});
 });
 
 describe("variantSelection", () => {

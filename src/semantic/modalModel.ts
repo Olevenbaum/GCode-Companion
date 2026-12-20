@@ -39,6 +39,23 @@ export interface ModalState {
 	cannedReturn?: string;
 	/** last T value seen */
 	tool?: number;
+	/**
+	 * Codes currently holding a modal effect, sorted for display — e.g.
+	 * `G0 · G21 · G90 · G54 · G94 · M3`. A code leaves this set when a
+	 * same-group code replaces it or when a code listed in its dictionary
+	 * `counters` attribute executes.
+	 */
+	activeCodes?: string[];
+}
+
+/**
+ * Modal bookkeeping for one dictionary code, supplied by the dictionary
+ * service: its modal `group` (same group replaces) and `counters` — codes
+ * that cancel this code's modal effect.
+ */
+export interface ModalCodeInfo {
+	group?: number;
+	counters?: readonly string[];
 }
 
 const CODE_WORD = /(?<![A-Za-z])[GMT]\d+(?:\.\d+)?/g;
@@ -63,6 +80,14 @@ export class ModalTracker {
 	private state: ModalState = {};
 	/** Snapshot of the state after each processed line (0-based). */
 	private readonly states: ModalState[] = [];
+	/** Codes currently holding a modal effect, in first-seen order. */
+	private readonly activeCodes = new Map<string, ModalCodeInfo>();
+
+	/**
+	 * @param codeInfo optional dictionary lookup returning a code's modal
+	 * group and counter codes; without it `activeCodes` stays empty.
+	 */
+	constructor(private readonly codeInfo?: (code: string) => ModalCodeInfo | undefined) {}
 
 	/** Number of lines processed so far. */
 	get lineCount(): number {
@@ -99,7 +124,16 @@ export class ModalTracker {
 				this.applyParam(t.param, t.value!);
 			}
 		}
-		this.states.push({ ...this.state });
+		this.states.push({ ...this.state, activeCodes: this.snapshotActiveCodes() });
+	}
+
+	private snapshotActiveCodes(): string[] | undefined {
+		if (this.activeCodes.size === 0) {
+			return undefined;
+		}
+		return [...this.activeCodes.keys()].sort((a, b) =>
+			a.localeCompare(b, undefined, { numeric: true }),
+		);
 	}
 
 	/**
@@ -185,6 +219,35 @@ export class ModalTracker {
 				}
 				break;
 		}
+		this.updateActiveCodes(code);
+	}
+
+	/**
+	 * Maintains the set of codes holding a modal effect: executing a code
+	 * removes every active code that lists it in `counters` (e.g. M5 stops
+	 * the spindle started by M3), then — if the executed code is itself
+	 * modal — replaces any active code in the same group.
+	 */
+	private updateActiveCodes(code: string): void {
+		const info = this.codeInfo?.(code);
+		for (const [active, ai] of this.activeCodes) {
+			if (ai.counters?.includes(code)) {
+				this.activeCodes.delete(active);
+			}
+		}
+		const group = info?.group ?? 0;
+		if (group <= 0 && !info?.counters?.length) {
+			return;
+		}
+		if (group > 0) {
+			for (const [active, ai] of this.activeCodes) {
+				if ((ai.group ?? 0) === group) {
+					this.activeCodes.delete(active);
+				}
+			}
+		}
+		this.activeCodes.delete(code);
+		this.activeCodes.set(code, info ?? {});
 	}
 
 	private applyParam(letter: string, value: number): void {
@@ -206,8 +269,12 @@ export class ModalTracker {
  * Builds a tracker for a whole document text. Lines are masked for
  * comments/strings first so tokens inside them are ignored.
  */
-export function trackDocument(text: string, mask: (t: string) => string): ModalTracker {
-	const tracker = new ModalTracker();
+export function trackDocument(
+	text: string,
+	mask: (t: string) => string,
+	codeInfo?: (code: string) => ModalCodeInfo | undefined,
+): ModalTracker {
+	const tracker = new ModalTracker(codeInfo);
 	for (const line of mask(text).split("\n")) {
 		tracker.processLine(line);
 	}

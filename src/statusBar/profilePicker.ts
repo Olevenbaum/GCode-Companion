@@ -104,7 +104,9 @@ export async function showProfilePicker(service: DictionaryService, target: Pick
 		const ref = { kind: "manufacturer" as const, id: m.id };
 		items.push({
 			label: `$(organization) ${m.label}`,
-			description: service.profileIsCustom(ref) ? "Custom manufacturer profile (yours)" : "Manufacturer profile",
+			description: service.profileIsCustom(ref)
+				? "Manufacturer — custom profile (yours)"
+				: "Manufacturer — bundled profile",
 			detail: `Loads general codes plus all codes defined for ${m.label}`,
 			ref,
 		});
@@ -116,7 +118,9 @@ export async function showProfilePicker(service: DictionaryService, target: Pick
 			const ref = { kind: "machine" as const, id: m.id };
 			items.push({
 				label: `$(device-desktop) ${m.label}`,
-				description: service.profileIsCustom(ref) ? "Custom machine profile (yours)" : "Machine profile",
+				description: service.profileIsCustom(ref)
+					? "Machine — custom profile (yours)"
+					: "Machine — bundled profile",
 				detail: m.manufacturer
 					? `Loads general + ${mfrLabel(m.manufacturer)} + machine-specific codes`
 					: "Loads general + machine-specific codes",

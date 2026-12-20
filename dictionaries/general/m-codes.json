@@ -1,9 +1,13 @@
 {
     "M0": "Program stop (requires operator input to continue)",
     "M1": "Optional stop (only if optional-stop switch is on)",
-    "M2": "Program end (reset modal state, rewind on some controls)",
+    "M2": {
+        "description": "Program end (reset modal state, rewind on some controls)",
+        "counters": ["M3", "M4", "M5", "M7", "M8", "M9", "M30"]
+    },
     "M3": {
         "description": "Spindle start, clockwise",
+        "counters": ["M4", "M5", "M2", "M30"],
         "parameters": {
             "S": "Spindle speed (RPM)",
             "P": "Additional spindle parameter (control-specific)"
@@ -11,21 +15,34 @@
     },
     "M4": {
         "description": "Spindle start, counter-clockwise",
+        "counters": ["M3", "M5", "M2", "M30"],
         "parameters": {
             "S": "Spindle speed (RPM)",
             "P": "Additional spindle parameter (control-specific)"
         }
     },
-    "M5": "Spindle stop",
+    "M5": {
+        "description": "Spindle stop",
+        "counters": ["M3", "M4"]
+    },
     "M6": {
         "description": "Tool change",
         "parameters": {
             "T": "Tool number to load"
         }
     },
-    "M7": "Mist / spray coolant on",
-    "M8": "Flood coolant on",
-    "M9": "Coolant off (all coolant)",
+    "M7": {
+        "description": "Mist / spray coolant on",
+        "counters": ["M9", "M2", "M30"]
+    },
+    "M8": {
+        "description": "Flood coolant on",
+        "counters": ["M9", "M2", "M30"]
+    },
+    "M9": {
+        "description": "Coolant off (all coolant)",
+        "counters": ["M7", "M8", "M2", "M30"]
+    },
     "M10": "Clamp / brake on (machine-specific)",
     "M11": "Clamp / brake off (machine-specific)",
     "M19": {
@@ -42,7 +59,10 @@
             "S": "Spindle speed (RPM)"
         }
     },
-    "M30": "Program end and rewind to start (pallet exchange on equipped machines)",
+    "M30": {
+        "description": "Program end and rewind to start (pallet exchange on equipped machines)",
+        "counters": ["M3", "M4", "M5", "M7", "M8", "M9", "M2"]
+    },
     "M48": "Enable feed and/or spindle speed override",
     "M49": "Disable feed and/or spindle speed override",
     "M50": {

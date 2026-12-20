@@ -14,6 +14,7 @@
                 "properties": {
                     "description": { "type": "string" },
                     "group": { "type": "integer", "minimum": 0, "maximum": 22 },
+                    "counters": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z]\\d+(\\.\\d+)?$" } },
                     "parameters": {
                         "type": "object",
                         "additionalProperties": { "type": "string" }

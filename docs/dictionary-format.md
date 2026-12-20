@@ -154,6 +154,28 @@ canonical list): `0` = non-modal, `1` = motion, `2` = plane selection,
 `15` = polar coordinates, `16` = coordinate rotation, `22` = mirror image.
 M-codes have no modal groups.
 
+## Counter codes
+
+Entries can also declare **`counters`** — a list of code words that cancel this
+code's modal effect:
+
+```json
+"M3": {
+	"description": "Spindle start, clockwise",
+	"counters": ["M4", "M5", "M2", "M30"]
+}
+```
+
+The program-state tracker (`ModalTracker`, feeding the status bar and the
+*Show Program State* popup) uses `group` and `counters` together to compute the
+set of modal codes that are still active at the cursor: a same-group code
+replaces the previous one, and executing a code listed in another code's
+`counters` removes it. This matters most for codes *without* a shared modal
+group — spindle (M3/M4/M5), coolant (M7/M8/M9) and program end (M2/M30) — where
+`group` alone cannot express the cancellation. `counters` declared in any
+dictionary layer are unioned, so a user override that omits them does not drop
+the bundled ones.
+
 ## Inline definitions
 
 You can document codes inline — they apply to the current file and override

@@ -9,7 +9,7 @@ import { legacyFileStage } from "./deprecation";
  */
 
 const CODE_KEY = /^[A-Z]\d+(\.\d+)?$/;
-const ENTRY_KEYS = new Set(["description", "group", "parameters", "variants"]);
+const ENTRY_KEYS = new Set(["description", "group", "parameters", "variants", "counters"]);
 const VARIANT_KEYS = new Set(["label", "parameters", "snippet", "selector", "parameterDocs"]);
 const SELECTOR_KEYS = new Set(["param", "value"]);
 const META_KEYS = new Set(["id", "label", "manufacturer", "format"]);
@@ -63,6 +63,14 @@ function checkEntry(key: string, value: unknown, where: string, errors: string[]
 	}
 	if (e.parameters !== undefined) {
 		checkStringMap(e.parameters, `${where}.parameters`, errors);
+	}
+	if (e.counters !== undefined) {
+		if (
+			!Array.isArray(e.counters) ||
+			e.counters.some((c) => typeof c !== "string" || !CODE_KEY.test(c))
+		) {
+			errors.push(`${where}: "counters" must be an array of code words (e.g. ["G40"])`);
+		}
 	}
 	if (e.variants !== undefined) {
 		if (!Array.isArray(e.variants)) {

@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { ModalTracker, trackDocument } from "../../semantic/modalModel";
+import { ModalCodeInfo, ModalTracker, trackDocument } from "../../semantic/modalModel";
 import { maskCommentsAndStrings } from "../../diagnostics/gcodeDiagnostics";
 
 function track(lines: string[]): ModalTracker {
@@ -88,5 +88,66 @@ describe("ModalTracker", () => {
 		const t = track(["N10G21", "M30T2"]);
 		assert.strictEqual(t.stateAtLine(0).units, "mm");
 		assert.strictEqual(t.stateAtLine(1).tool, 2);
+	});
+});
+
+describe("ModalTracker activeCodes", () => {
+	const INFO: Record<string, ModalCodeInfo> = {
+		G20: { group: 6 },
+		G21: { group: 6 },
+		G90: { group: 3 },
+		G91: { group: 3 },
+		G0: { group: 1 },
+		G1: { group: 1 },
+		G40: { group: 4, counters: ["G41", "G42"] },
+		G41: { group: 4, counters: ["G40"] },
+		G42: { group: 4, counters: ["G40"] },
+		G80: { group: 10 },
+		G81: { group: 10, counters: ["G80"] },
+		G83: { group: 10, counters: ["G80"] },
+		M3: { counters: ["M4", "M5", "M2", "M30"] },
+		M4: { counters: ["M3", "M5", "M2", "M30"] },
+		M5: { counters: ["M3", "M4"] },
+		M7: { counters: ["M9", "M2", "M30"] },
+		M8: { counters: ["M9", "M2", "M30"] },
+		M9: { counters: ["M7", "M8", "M2", "M30"] },
+	};
+	const info = (code: string) => INFO[code];
+
+	function trackInfo(lines: string[]): ModalTracker {
+		const t = new ModalTracker(info);
+		for (const l of lines) {
+			t.processLine(l);
+		}
+		return t;
+	}
+
+	it("stays empty without dictionary info", () => {
+		const t = track(["G21 G1", "M3"]);
+		assert.strictEqual(t.stateAtLine(1).activeCodes, undefined);
+	});
+
+	it("replaces same-group codes and sorts the active set", () => {
+		const t = trackInfo(["G21 G90 G1", "G91 G0", "G41 D1"]);
+		assert.deepStrictEqual(t.stateAtLine(0).activeCodes, ["G1", "G21", "G90"]);
+		assert.deepStrictEqual(t.stateAtLine(1).activeCodes, ["G0", "G21", "G91"]);
+		assert.deepStrictEqual(t.stateAtLine(2).activeCodes, ["G0", "G21", "G41", "G91"]);
+	});
+
+	it("counters remove active codes across groups (spindle, coolant)", () => {
+		const t = trackInfo(["M3 S1000", "M7 M8", "M5", "M3", "M9"]);
+		assert.deepStrictEqual(t.stateAtLine(0).activeCodes, ["M3"]);
+		assert.deepStrictEqual(t.stateAtLine(1).activeCodes, ["M3", "M7", "M8"]);
+		assert.deepStrictEqual(t.stateAtLine(2).activeCodes, ["M5", "M7", "M8"]);
+		assert.deepStrictEqual(t.stateAtLine(3).activeCodes, ["M3", "M7", "M8"]);
+		// M9 counters M7/M8 (and itself is tracked via its own counters)
+		assert.deepStrictEqual(t.stateAtLine(4).activeCodes, ["M3", "M9"]);
+	});
+
+	it("canned cycles leave the active set on G80", () => {
+		const t = trackInfo(["G81 Z-5 R1 F100", "G83 Z-9 R1 Q1 F50", "G80"]);
+		assert.deepStrictEqual(t.stateAtLine(0).activeCodes, ["G81"]);
+		assert.deepStrictEqual(t.stateAtLine(1).activeCodes, ["G83"]);
+		assert.deepStrictEqual(t.stateAtLine(2).activeCodes, ["G80"]);
 	});
 });

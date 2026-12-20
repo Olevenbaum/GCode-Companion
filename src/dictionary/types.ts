@@ -118,4 +118,11 @@ export interface CodeEntry {
     variants?: CodeVariant[];
     /** modal group number (see MODAL_GROUPS), e.g. 1 = motion */
     group?: number;
+    /**
+     * Codes that cancel this code's modal effect, e.g. G41 lists "G40".
+     * Used by the program-state tracker to decide which modal codes stay
+     * active; mainly needed for codes without a shared modal group
+     * (spindle M3/M4/M5, coolant M7/M8/M9, program end M2/M30).
+     */
+    counters?: string[];
 }

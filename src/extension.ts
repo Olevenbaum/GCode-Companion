@@ -18,7 +18,7 @@ import { createMachineProfile, createManufacturerProfile } from "./profileFactor
 import { pickCustomProfileAndSubmit } from "./github/prSubmit";
 import { GcodeDiagnostics } from "./diagnostics/gcodeDiagnostics";
 import { GcodeFormattingProvider } from "./format/gcodeFormatter";
-import { ModalStatusBarItem, formatStateMarkdown } from "./semantic/modalStatusBar";
+import { ModalStatusBarItem, stateDetailRows } from "./semantic/modalStatusBar";
 import { disableEditorNoise } from "./commands/quietEditor";
 import { addLineNumbers, removeLineNumbers } from "./commands/lineNumbers";
 import { applyProgramMarkers } from "./commands/programMarkers";
@@ -37,7 +37,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	const dictionaryEditor = new DictionaryEditorView(dictionary);
 	const statusBar = new ProfileStatusBarItem(dictionary);
 	const diagnostics = new GcodeDiagnostics(dictionary);
-	const modalStatusBar = new ModalStatusBarItem();
+	const modalStatusBar = new ModalStatusBarItem(dictionary);
 	const userDataSync = new UserDataSync(context, dictionary);
 	context.subscriptions.push(statusBar, diagnostics, modalStatusBar, userDataSync);
 
@@ -115,7 +115,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("gcode.addLineNumbers", () => addLineNumbers()),
 		vscode.commands.registerCommand("gcode.removeLineNumbers", () => removeLineNumbers()),
 		vscode.commands.registerCommand("gcode.applyProgramMarkers", () => applyProgramMarkers(dictionary)),
-		vscode.commands.registerCommand("gcode.showProgramState", async () => {
+		vscode.commands.registerCommand("gcode.showProgramState", () => {
 			const at = modalStatusBar.activeState();
 			if (!at) {
 				vscode.window.showInformationMessage(
@@ -123,11 +123,15 @@ export function activate(context: vscode.ExtensionContext): void {
 				);
 				return;
 			}
-			const doc = await vscode.workspace.openTextDocument({
-				content: formatStateMarkdown(at.state, at.line),
-				language: "markdown",
-			});
-			await vscode.window.showTextDocument(doc, { preview: true });
+			const pick = vscode.window.createQuickPick();
+			pick.title = `G-code program state — line ${at.line + 1}`;
+			pick.placeholder =
+				"Best-effort interpretation — subprograms are not followed and macro expressions are not evaluated.";
+			pick.items = stateDetailRows(at.state).map(([label, value]) => ({
+				label,
+				description: value,
+			}));
+			pick.show();
 		}),
 		vscode.commands.registerCommand("gcode.openUserProfilesFolder", () =>
 			revealFolder(dictionary.globalProfileRoot()),

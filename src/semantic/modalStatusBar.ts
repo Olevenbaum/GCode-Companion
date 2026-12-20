@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
+import { DictionaryService } from "../dictionary/dictionaryService";
 import { ModalState, ModalTracker, trackDocument } from "./modalModel";
 
 interface CachedTracker {
@@ -20,7 +21,7 @@ export class ModalStatusBarItem implements vscode.Disposable {
 	private rebuildTimer: NodeJS.Timeout | undefined;
 	private readonly disposables: vscode.Disposable[] = [];
 
-	constructor() {
+	constructor(private readonly dictionary: DictionaryService) {
 		this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 90);
 		this.item.command = "gcode.showProgramState";
 		this.item.tooltip = "G-code program state at cursor (best-effort)";
@@ -70,7 +71,9 @@ export class ModalStatusBarItem implements vscode.Disposable {
 		if (cached && cached.version === doc.version) {
 			return cached.tracker;
 		}
-		const tracker = trackDocument(doc.getText(), maskCommentsAndStrings);
+		const tracker = trackDocument(doc.getText(), maskCommentsAndStrings, (code) =>
+			this.dictionary.modalCodeInfo(code, doc),
+		);
 		this.trackers.set(key, { version: doc.version, tracker });
 		return tracker;
 	}
@@ -135,9 +138,13 @@ function formatNum(n: number): string {
 	return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(4)));
 }
 
-/** Full state detail as markdown for the "show program state" command. */
-export function formatStateMarkdown(s: ModalState, line: number): string {
-	const rows: [string, string | undefined][] = [
+/**
+ * All tracked settings as `[label, display value]` pairs, for the
+ * "show program state" quick pick.
+ */
+export function stateDetailRows(s: ModalState): [string, string][] {
+	return [
+		["Active modal codes", s.activeCodes?.length ? s.activeCodes.join(" · ") : "—"],
 		["Motion mode", s.motion ?? "— (none / cancelled)"],
 		["Positioning", s.distanceMode ?? "—"],
 		["Units", s.units ?? "—"],
@@ -152,6 +159,4 @@ export function formatStateMarkdown(s: ModalState, line: number): string {
 		["Cycle return", s.cannedReturn ?? "—"],
 		["Tool", s.tool !== undefined ? String(s.tool) : "—"],
 	];
-	const table = rows.map(([k, v]) => `| ${k} | ${v} |`).join("\n");
-	return `### G-code program state (line ${line + 1})\n\n| Setting | Value |\n|---|---|\n${table}\n\n_Best-effort interpretation — subprograms are not followed and macro expressions are not evaluated._`;
 }

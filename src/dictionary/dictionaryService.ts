@@ -354,6 +354,38 @@ export class DictionaryService implements vscode.Disposable {
 		return undefined;
 	}
 
+	/**
+	 * Modal bookkeeping for a code in the given document's effective
+	 * profile: the modal group of the winning entry plus the union of all
+	 * `counters` declared for that code across layers (so a user override
+	 * that omits `counters` cannot silently drop bundled ones). Returns
+	 * undefined when the code carries no modal information.
+	 */
+	modalCodeInfo(
+		code: string,
+		doc?: vscode.TextDocument,
+	): { group?: number; counters?: string[] } | undefined {
+		const normalized = normalizeCode(code);
+		if (!normalized) {
+			return undefined;
+		}
+		let group: number | undefined;
+		const counters = new Set<string>();
+		for (const e of this.entries(doc)) {
+			if (e.code !== normalized) {
+				continue;
+			}
+			if (e.group !== undefined) {
+				group = e.group;
+			}
+			e.counters?.forEach((c) => counters.add(c));
+		}
+		if (group === undefined && counters.size === 0) {
+			return undefined;
+		}
+		return { group, counters: counters.size ? [...counters] : undefined };
+	}
+
 	globalDictionaryPath(): string {
 		const configured = vscode.workspace.getConfiguration("gcode").get<string>("userDictionaryPath", "");
 		return configured || path.join(os.homedir(), ".gcode", "dictionary.json");
@@ -723,6 +755,9 @@ export class DictionaryService implements vscode.Disposable {
 			const code = normalizeCode(key);
 			const spec = parseCodeSpec(value);
 			if (code && spec.description) {
+				const counters = spec.counters
+					?.map((c) => normalizeCode(c))
+					.filter((c): c is string => !!c);
 				entries.push({
 					code,
 					description: spec.description,
@@ -731,6 +766,7 @@ export class DictionaryService implements vscode.Disposable {
 					parameters: spec.parameters,
 					variants: spec.variants,
 					group: spec.group,
+					...(counters?.length ? { counters } : {}),
 				});
 			}
 		}

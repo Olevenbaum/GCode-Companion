@@ -11,6 +11,8 @@ export interface CodeSpec {
     variants?: (string | CodeVariant)[];
     /** modal group number, e.g. 1 = motion */
     group?: number;
+    /** codes that cancel this code's modal effect, e.g. ["G40"] for G41 */
+    counters?: string[];
 }
 
 /** Raw code -> spec map as found in dictionary JSON files. */
@@ -22,6 +24,7 @@ export interface ParsedCode {
     parameters?: Record<string, string>;
     variants?: CodeVariant[];
     group?: number;
+    counters?: string[];
 }
 
 /** Parses a raw dictionary value into description + parameter docs + variants. */
@@ -41,11 +44,15 @@ export function parseCodeSpec(value: string | CodeSpec | undefined): ParsedCode 
                         parameterDocs: v.parameterDocs,
                     })
         : undefined;
+    const counters = Array.isArray(value.counters)
+        ? value.counters.filter((c): c is string => typeof c === 'string')
+        : undefined;
     return {
         description: value.description ?? '',
         parameters: value.parameters,
         variants: variants?.length ? variants : undefined,
         ...(typeof value.group === 'number' ? { group: value.group } : {}),
+        ...(counters?.length ? { counters } : {}),
     };
 }
 
