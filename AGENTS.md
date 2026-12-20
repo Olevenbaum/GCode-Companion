@@ -17,5 +17,9 @@
 - TypeScript, tabs for indentation in `src/`, 4 spaces inside dictionary
   JSON files.
 - Dictionary entries: `code → string | {description, group, parameters,
-  variants}`; profile code files are named `<letter>-codes.json`.
+  variants, counters}`; profile code files are named `<letter>-codes.json`.
+- `npm run package` writes VSIX builds to `release-assets/` (gitignored);
+  don't commit them.
+- Dictionary schema check: `node scripts/validate-dictionaries.mjs`
+  (also runs in CI on dictionary changes).
 - Verify with `npm run compile` and `npm test` before committing.

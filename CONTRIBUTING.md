@@ -26,6 +26,8 @@ Quick rules of thumb:
 
 1. Fork the repository and create a branch.
 2. `npm ci && npm run compile` to build; `npm test` for unit tests.
+   Dictionary changes can be checked locally with
+   `node scripts/validate-dictionaries.mjs`.
 3. Follow the existing TypeScript style (tabs, compact code).
 4. Open a PR describing the change and why.
 

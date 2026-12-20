@@ -5,9 +5,10 @@ import { ModalTrackerCache } from "./modalTrackers";
 
 /**
  * Status bar item showing the best-effort modal state at the cursor
- * (motion mode, units, positioning, work offset, feed rate). Hovering it
- * shows the full state bubble; clicking runs `gcode.showProgramState`
- * for the output-panel detail.
+ * (motion mode, units, positioning, work offset, feed rate). Only visible
+ * in G-code files; clicking runs `gcode.showProgramState` for the
+ * output-panel detail — the full breakdown lives in the Program State
+ * sidebar view.
  */
 export class ModalStatusBarItem implements vscode.Disposable {
 	private readonly item: vscode.StatusBarItem;

@@ -38,8 +38,9 @@ your `#variables`.
     4. Your global dictionary file
     5. Your workspace dictionary file
     6. Inline comments in the file, e.g. `(G1: linear move)`
-- 🖱️ **Machine profile picker** in the status bar (`Companion: …`). General codes only,
-  a manufacturer/family, or a specific machine — per workspace, per file, or globally.
+- 🖱️ **Machine profile picker** in the status bar (`Profile: …`, shown only in
+  G-code files). General codes only, a manufacturer/family, or a specific
+  machine — per workspace, per file, or globally.
 - 🗂️ **Dictionary browser** — `G-Code Companion: Show Dictionary` lists every code,
   grouped by source _and_ split into collapsible G/M/T sections, with search and
   filters for letter, source layer and modal group. `gcode.dictionaryView.scope`
@@ -56,21 +57,22 @@ your `#variables`.
 - 🔄 **Cross-device sync** — `gcode.syncUserData` mirrors your personal
   dictionaries and profiles through VS Code Settings Sync.
 - 📊 **Program state** — a status-bar item shows the best-effort modal state at
-  the cursor (motion mode, units, positioning, work offset, feed rate…) with a
-  detailed hover bubble; a **Program State** webview in the Explorer sidebar
-  shows active codes as clickable buttons (opening the dictionary entry) plus
-  the remaining stats, and `G-Code Companion: Show Program State at Cursor`
-  writes the full detail to the output panel.
-- ⚠️ **Diagnostics** — warning squiggles for `#`-variables used before assignment,
+  the cursor (motion mode, units, positioning, work offset, feed rate…);
+  a **Program State** webview in the Explorer sidebar shows active codes as
+  clickable buttons (opening the dictionary entry) plus the remaining stats,
+  and `G-Code Companion: Show Program State at Cursor` writes the full detail
+  to the output panel. Profiles can hide individual stats via `hiddenStats`.
+- ⚠️ **Diagnostics** — squiggles for `#`-variables used before assignment,
   malformed syntax (bad `N` sequence numbers, duplicate `N` sequence numbers,
   `G`/`M`/`T` codes missing their number, stray `#`, non-integer
   variant-selector values like `P02`, `GOTO` without a sequence number or
   targeting an undefined `N` line), undocumented parameter letters and
-  selector values matching no variant (`gcode.warnUnknownParameters`),
-  per-line `*nn` checksum mismatches, and **modal-state warnings**
-  (`gcode.warnModalState`): motion moves without a feed rate, cutting moves
-  while the spindle is off, and canned cycles / cutter compensation /
-  coordinate rotation still active when the program ends.
+  selector values matching no variant (`gcode.warnUnknownParameters`), and
+  per-line `*nn` checksum mismatches — these concrete problems are reported
+  as **errors**. **Modal-state warnings** (`gcode.warnModalState`, best-effort):
+  motion moves without a feed rate, cutting moves while the spindle is off,
+  and canned cycles / cutter compensation / coordinate rotation still active
+  when the program ends.
 - 🗂️ **Program outline** — the Outline view, breadcrumbs and `Ctrl+Shift+O`
   list program number, `#`-variable assignments, `GOTO` branch targets, tool
   changes, subprogram/macro calls and program end markers.
@@ -109,7 +111,7 @@ To revert, delete the two keys or set them back to `true`.
 
 ## Choosing a machine profile
 
-Click the `Companion: …` item in the status bar, or run
+Click the `Profile: …` item in the status bar, or run
 `G-Code Companion: Select Machine Profile…` — first pick the scope
 (**this file / this workspace / global default**), then the profile.
 Full details: **[docs/profiles.md](https://github.com/Olevenbaum/GCode-Companion/blob/main/docs/profiles.md)**.

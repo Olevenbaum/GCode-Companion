@@ -10,8 +10,9 @@ interface CachedTracker {
 const REBUILD_DEBOUNCE_MS = 300;
 
 /**
- * Shared per-document modal tracker cache. Both the status bar item and
- * the Program State tree view consume it, so each document is interpreted
+ * Shared per-document modal tracker cache. The status bar item, the
+ * Program State sidebar view and the variable hover provider consume it,
+ * so each document is interpreted
  * only once per version. Rebuilds are debounced; {@link onDidRebuild}
  * fires after a document's tracker is dropped so consumers can refresh.
  */

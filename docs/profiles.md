@@ -7,9 +7,9 @@ machine-specific codes on top of their manufacturer.
 
 ## Choosing a profile
 
-Click the `Companion: …` item in the status bar, or run
-`G-Code Companion: Select Machine Profile…` — it first asks for the
-**scope**, then for the profile:
+Click the `Profile: …` item in the status bar (only shown while a G-code
+file is active), or run `G-Code Companion: Select Machine Profile…` — it
+first asks for the **scope**, then for the profile:
 
 - **This file only** — per-file override, stored in
   `<workspace>/.vscode/gcode.json` (only offered when a G-code file inside
@@ -21,7 +21,7 @@ Click the `Companion: …` item in the status bar, or run
 
 Precedence: file > workspace > global. Pick _Use global default_ /
 workspace default options to clear an override. The status bar shows
-`(this file)` or `(workspace)` when an override is active.
+`(this file)` or `(this workspace)` when an override is active.
 
 ## Your own machine profiles
 
@@ -68,7 +68,8 @@ Each root supports the same structure as the bundled dictionaries:
 
 Code entries inside `g-codes.json`/`m-codes.json` (split by letter, like the general dictionaries) use the same format as
 [dictionary files](dictionary-format.md) — plain strings or full objects with
-`description`, `parameters`, `variants`, `selector`, `parameterDocs` and `group`.
+`description`, `parameters`, `variants`, `selector`, `parameterDocs`, `group`
+and `counters`.
 
 ## Profile format settings
 
@@ -93,9 +94,9 @@ the configured start/end lines (idempotent — existing markers aren't duplicate
 
 `format` also accepts `"allowMultipleMCodes": true` for controls that accept
 more than one M code on a single line. When unset (the default), the diagnostics
-warn on any line containing multiple M codes — most controls allow only one.
-The same check warns when a line contains multiple G codes from the same modal
-group (e.g. `G90 G91`), regardless of profile.
+report an error on any line containing multiple M codes — most controls allow
+only one. The same check reports an error when a line contains multiple G codes
+from the same modal group (e.g. `G90 G91`), regardless of profile.
 
 ### `lineTerminator`
 
@@ -161,10 +162,9 @@ dictionaries/
 
 > **Deprecation notice:** profile dictionary files must be named
 > `<letter>-codes.json` (`g-`, `m-` or `t-`). The old single `codes.json`
-> layout still works in 1.7.x but produces a warning on activation and in
-> `G-Code Companion: Validate Dictionaries`; from 1.8.0 it is reported as
-> an error, and from 1.9.0 the files are ignored entirely. The progression
-> is tied to the extension version and advances automatically with each
-> release. Each `*-codes.json` file may only contain codes of its letter.
+> layout produced a warning up to 1.7.x, is reported as an error since
+> 1.8.0, and will be ignored entirely from 1.9.0. The progression is tied
+> to the extension version and advances automatically with each release.
+> Each `*-codes.json` file may only contain codes of its letter.
 > The flat user dictionary files (`dictionary.json`,
 > `gcode-dictionary.json`) are unaffected — they are a separate feature.

@@ -126,7 +126,7 @@ the first variant is shown:
   entry's `parameters` for that variant only.
 
 Selector values are validated by diagnostics: decimals, leading zeros and
-negatives produce a warning (`gcode.warnSyntaxErrors`), and a value matching no
+negatives produce an error (`gcode.warnSyntaxErrors`), and a value matching no
 variant produces `P… does not select a documented variant` under
 `gcode.warnUnknownParameters`.
 
@@ -152,7 +152,8 @@ canonical list): `0` = non-modal, `1` = motion, `2` = plane selection,
 `9` = canned cycle return, `10` = canned cycle, `11` = scaling,
 `12` = coordinate system, `13` = path control, `14` = spindle speed mode,
 `15` = polar coordinates, `16` = coordinate rotation, `22` = mirror image.
-M-codes have no modal groups.
+M-code entries may declare `group` too, but the bundled data relies on
+`counters` instead (e.g. M3/M4/M5 share no group).
 
 ## Counter codes
 
@@ -166,8 +167,9 @@ code's modal effect:
 }
 ```
 
-The program-state tracker (`ModalTracker`, feeding the status bar hover and the
-*Show Program State* output) uses `group` and `counters` together to compute the
+The program-state tracker (`ModalTracker`, feeding the status bar item, the
+Program State sidebar view and the *Show Program State at Cursor* output)
+uses `group` and `counters` together to compute the
 set of modal codes that are still active at the cursor: a same-group code
 replaces the previous one, and executing a code listed in another code's
 `counters` removes it. This matters most for codes *without* a shared modal
