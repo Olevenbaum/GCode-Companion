@@ -91,6 +91,10 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 			md.appendMarkdown(`**Modal group:** ${modalGroupLabel(entry.group)}\n\n`);
 		}
 
+		if (entry.counters?.length) {
+			md.appendMarkdown(`**Cancelled by:** ${entry.counters.join(", ")}\n\n`);
+		}
+
 		if (entry.variants?.length) {
 			md.appendMarkdown("**Variants**\n\n");
 			for (const [i, v] of entry.variants.entries()) {

@@ -137,6 +137,7 @@ export const STATE_STATS: StateStat[] = [
 		get: (s) => (s.spindleSpeed !== undefined ? String(s.spindleSpeed) : undefined),
 	},
 	{ id: "cutterComp", label: "Cutter compensation", get: (s) => s.cutterComp },
+	{ id: "coordinateRotation", label: "Coordinate rotation", get: (s) => s.coordinateRotation },
 	{ id: "cannedCycle", label: "Canned cycle", get: (s) => s.cannedCycle, unsetText: "— (none)" },
 	{ id: "cannedReturn", label: "Cycle return", get: (s) => s.cannedReturn },
 	{ id: "tool", label: "Tool", get: (s) => (s.tool !== undefined ? String(s.tool) : undefined) },

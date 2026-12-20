@@ -66,8 +66,16 @@ your `#variables`.
   `G`/`M`/`T` codes missing their number, stray `#`, non-integer
   variant-selector values like `P02`, `GOTO` without a sequence number or
   targeting an undefined `N` line), undocumented parameter letters and
-  selector values matching no variant (`gcode.warnUnknownParameters`), and
-  per-line `*nn` checksum mismatches.
+  selector values matching no variant (`gcode.warnUnknownParameters`),
+  per-line `*nn` checksum mismatches, and **modal-state warnings**
+  (`gcode.warnModalState`): motion moves without a feed rate, cutting moves
+  while the spindle is off, and canned cycles / cutter compensation /
+  coordinate rotation still active when the program ends.
+- 🗂️ **Program outline** — the Outline view, breadcrumbs and `Ctrl+Shift+O`
+  list program number, `#`-variable assignments, `GOTO` branch targets, tool
+  changes, subprogram/macro calls and program end markers.
+- 🔧 **Recalculate checksums** — `G-Code Companion: Recalculate Checksums`
+  rewrites every `*nn` checksum in the file (XOR of the line).
 - 🔢 **Line numbering** — `G-Code Companion: Add Line Numbers` inserts `N` sequence
   numbers (every line or tool-changes only, custom start/increment);
   `Remove Line Numbers` strips them again.
@@ -133,6 +141,9 @@ defined inline: `( G1 = linear interpolation at feed rate )`.
 | `gcode.warnSyntaxErrors`             | `true`                                      | Warn on bad `N` numbers, missing code numbers, stray `#`, bad selector values |
 | `gcode.warnUnknownParameters`        | `true`                                      | Warn on undocumented parameter letters / unmatched selector values |
 | `gcode.validateChecksums`            | `true`                                      | Validate per-line `*nn` XOR checksums                          |
+| `gcode.warnModalState`               | `true`                                      | Modal-state warnings (feed rate, spindle, uncancelled modals)  |
+| `gcode.programState.showMotionCodes` | `false`                                     | Show G0–G3 in the Program State active-codes grid               |
+| `gcode.programState.hideUnsetStats`  | `false`                                     | Hide Program State rows showing "—"                             |
 | `gcode.dictionaryView.scope`         | `"all"`                                      | Dictionary view: all layers or effective codes only            |
 | `gcode.dictionaryView.sort`          | `"alpha"`                                    | Dictionary view ordering: alphabetical or by modal group        |
 | `gcode.syncUserData`                 | `false`                                      | Sync personal dictionaries/profiles via VS Code Settings Sync   |

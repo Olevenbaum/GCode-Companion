@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { parameterIssues, selectorIssues } from "../dictionary/variantSelection";
 import { modalGroupLabel } from "../dictionary/modalGroups";
+import { checkModalState } from "./modalChecks";
 
 const VARIABLE = /#(\d+(?:\.\d+)?)/g;
 
@@ -98,7 +99,8 @@ export class GcodeDiagnostics implements vscode.Disposable {
 					e.affectsConfiguration("gcode.warnUndeclaredVariables") ||
 					e.affectsConfiguration("gcode.warnSyntaxErrors") ||
 					e.affectsConfiguration("gcode.warnUnknownParameters") ||
-					e.affectsConfiguration("gcode.validateChecksums")
+					e.affectsConfiguration("gcode.validateChecksums") ||
+					e.affectsConfiguration("gcode.warnModalState")
 				) {
 					for (const doc of vscode.workspace.textDocuments) {
 						if (doc.languageId === "gcode") {
@@ -124,7 +126,8 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		const warnSyntax = config.get<boolean>("warnSyntaxErrors", true);
 		const warnParams = config.get<boolean>("warnUnknownParameters", true);
 		const validateSums = config.get<boolean>("validateChecksums", true);
-		if (!warnVars && !warnSyntax && !warnParams && !validateSums) {
+		const warnModal = config.get<boolean>("warnModalState", true);
+		if (!warnVars && !warnSyntax && !warnParams && !validateSums && !warnModal) {
 			this.collection.delete(doc.uri);
 			return;
 		}
@@ -154,6 +157,9 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		}
 		if (validateSums) {
 			this.checkChecksums(doc, masked, warn);
+		}
+		if (warnModal) {
+			checkModalState(masked, warn, (code) => this.dictionary.modalCodeInfo(code, doc));
 		}
 
 		this.collection.set(doc.uri, diagnostics);

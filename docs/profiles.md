@@ -140,8 +140,8 @@ over bundled ones like codes do.
 ```
 
 Valid stat ids: `activeCodes`, `motion`, `positioning`, `units`, `plane`, `wcs`,
-`feedMode`, `feedRate`, `spindle`, `spindleSpeed`, `cutterComp`, `cannedCycle`,
-`cannedReturn`, `tool`. Two workspace settings apply on top:
+`feedMode`, `feedRate`, `spindle`, `spindleSpeed`, `cutterComp`,
+`coordinateRotation`, `cannedCycle`, `cannedReturn`, `tool`. Two workspace settings apply on top:
 `gcode.programState.showMotionCodes` (show G0–G3 in the active-codes grid,
 default off) and `gcode.programState.hideUnsetStats` (hide rows showing "—",
 default off).

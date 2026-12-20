@@ -214,6 +214,11 @@
 				"category": "G-Code Companion"
 			},
 			{
+				"command": "gcode.recalculateChecksums",
+				"title": "Recalculate Checksums",
+				"category": "G-Code Companion"
+			},
+			{
 				"command": "gcode.showDictionary",
 				"title": "Show Dictionary",
 				"category": "G-Code Companion"
@@ -386,6 +391,11 @@
 					"type": "boolean",
 					"default": true,
 					"description": "Validate per-line '*nn' checksums (XOR of the line, Fanuc/RS274 style). Disable if your control uses a different checksum convention."
+				},
+				"gcode.warnModalState": {
+					"type": "boolean",
+					"default": true,
+					"description": "Semantic warnings based on tracked modal state: motion moves without a feed rate, cutting moves while the spindle is off, and canned cycles / cutter compensation / coordinate rotation still active when the program ends. Best-effort — subprograms are not followed and macro expressions are not evaluated."
 				},
 				"gcode.dictionaryView.scope": {
 					"type": "string",

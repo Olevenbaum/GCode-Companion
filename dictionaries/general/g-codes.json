@@ -289,12 +289,19 @@
     "G40": {
         "description": "Tool radius compensation cancel",
         "group": 4,
-        "counters": ["G41", "G41.1", "G42"]
+        "counters": [
+            "G41",
+            "G41.1",
+            "G42",
+            "G42.1"
+        ]
     },
     "G41": {
         "description": "Tool radius compensation, left of path",
         "group": 4,
-        "counters": ["G40"],
+        "counters": [
+            "G40"
+        ],
         "parameters": {
             "D": "Tool diameter/offset register number"
         }
@@ -302,7 +309,9 @@
     "G42": {
         "description": "Tool radius compensation, right of path",
         "group": 4,
-        "counters": ["G40"],
+        "counters": [
+            "G40"
+        ],
         "parameters": {
             "D": "Tool diameter/offset register number"
         }
@@ -310,7 +319,9 @@
     "G41.1": {
         "description": "Tool radius compensation left, D = actual diameter",
         "group": 4,
-        "counters": ["G40"],
+        "counters": [
+            "G40"
+        ],
         "parameters": {
             "D": "Tool diameter value"
         }
@@ -320,12 +331,17 @@
         "group": 4,
         "parameters": {
             "D": "Tool diameter value"
-        }
+        },
+        "counters": [
+            "G40"
+        ]
     },
     "G43": {
         "description": "Tool length compensation + (activate H offset)",
         "group": 8,
-        "counters": ["G49"],
+        "counters": [
+            "G49"
+        ],
         "parameters": {
             "H": "Tool length offset register number",
             "Z": "Z position (with motion)"
@@ -338,19 +354,29 @@
             "I": "X axis offset (lathe)",
             "J": "Y axis offset (lathe)",
             "K": "Z axis offset"
-        }
+        },
+        "counters": [
+            "G49"
+        ]
     },
     "G44": {
         "description": "Tool length compensation - (activate H offset)",
         "group": 8,
         "parameters": {
             "H": "Tool length offset register number"
-        }
+        },
+        "counters": [
+            "G49"
+        ]
     },
     "G49": {
         "description": "Tool length compensation cancel",
         "group": 8,
-        "counters": ["G43"]
+        "counters": [
+            "G43",
+            "G43.1",
+            "G44"
+        ]
     },
     "G50": {
         "description": "Scaling cancel (some controls: max spindle speed with S)",
@@ -557,7 +583,9 @@
     "G73": {
         "description": "Canned cycle: high-speed peck drilling (small retract, chip breaking)",
         "group": 10,
-        "counters": ["G80"],
+        "counters": [
+            "G80"
+        ],
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
@@ -573,7 +601,9 @@
     "G74": {
         "description": "Canned cycle: left-hand (reverse) tapping",
         "group": 10,
-        "counters": ["G80"],
+        "counters": [
+            "G80"
+        ],
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
@@ -588,7 +618,9 @@
     "G76": {
         "description": "Canned cycle: fine boring (spindle orient + shift away from wall)",
         "group": 10,
-        "counters": ["G80"],
+        "counters": [
+            "G80"
+        ],
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
@@ -610,7 +642,9 @@
     "G81": {
         "description": "Canned cycle: simple drilling",
         "group": 10,
-        "counters": ["G80"],
+        "counters": [
+            "G80"
+        ],
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
@@ -642,7 +676,9 @@
     "G82": {
         "description": "Canned cycle: drilling with dwell at bottom",
         "group": 10,
-        "counters": ["G80"],
+        "counters": [
+            "G80"
+        ],
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
@@ -657,7 +693,9 @@
     "G83": {
         "description": "Canned cycle: peck drilling (full retract to R plane each peck)",
         "group": 10,
-        "counters": ["G80"],
+        "counters": [
+            "G80"
+        ],
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
@@ -680,7 +718,9 @@
     "G84": {
         "description": "Canned cycle: tapping, right-hand thread",
         "group": 10,
-        "counters": ["G80"],
+        "counters": [
+            "G80"
+        ],
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
@@ -695,7 +735,9 @@
     "G85": {
         "description": "Canned cycle: boring (feed in, feed out)",
         "group": 10,
-        "counters": ["G80"],
+        "counters": [
+            "G80"
+        ],
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
@@ -710,7 +752,9 @@
     "G86": {
         "description": "Canned cycle: boring with spindle stop and rapid out",
         "group": 10,
-        "counters": ["G80"],
+        "counters": [
+            "G80"
+        ],
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
@@ -725,7 +769,9 @@
     "G87": {
         "description": "Canned cycle: back boring",
         "group": 10,
-        "counters": ["G80"],
+        "counters": [
+            "G80"
+        ],
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
@@ -743,7 +789,9 @@
     "G88": {
         "description": "Canned cycle: boring with manual retract",
         "group": 10,
-        "counters": ["G80"],
+        "counters": [
+            "G80"
+        ],
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",
@@ -758,7 +806,9 @@
     "G89": {
         "description": "Canned cycle: boring with dwell and feed out",
         "group": 10,
-        "counters": ["G80"],
+        "counters": [
+            "G80"
+        ],
         "parameters": {
             "X": "Hole X position",
             "Y": "Hole Y position",

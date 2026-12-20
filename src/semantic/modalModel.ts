@@ -31,8 +31,10 @@ export interface ModalState {
 	spindle?: "CW" | "CCW" | "off";
 	/** last S value seen */
 	spindleSpeed?: number;
-	/** G40/G41/G42 */
+	/** G40/G41/G42/G41.1/G42.1 */
 	cutterComp?: string;
+	/** G68/G68.x coordinate rotation, cleared by G69 */
+	coordinateRotation?: string;
 	/** active canned cycle G73–G89, undefined when cancelled (G80) */
 	cannedCycle?: string;
 	/** G98/G99 canned-cycle return level */
@@ -195,7 +197,12 @@ export class ModalTracker {
 			case "G40":
 			case "G41":
 			case "G42":
+			case "G41.1":
+			case "G42.1":
 				this.state.cutterComp = code;
+				break;
+			case "G69":
+				this.state.coordinateRotation = undefined;
 				break;
 			case "G98":
 			case "G99":
@@ -211,11 +218,14 @@ export class ModalTracker {
 				this.state.spindle = "off";
 				break;
 			default:
-				// Work offsets G54–G59(.1–.3) and canned cycles G73–G89
+				// Work offsets G54–G59(.1–.3), canned cycles G73–G89
+				// and coordinate rotation G68/G68.x
 				if (/^G5[4-9](\.\d)?$/.test(code)) {
 					this.state.wcs = code;
 				} else if (/^G(7[3-9]|8[1-9])$/.test(code)) {
 					this.state.cannedCycle = code;
+				} else if (/^G68(\.\d+)?$/.test(code)) {
+					this.state.coordinateRotation = code;
 				}
 				break;
 		}

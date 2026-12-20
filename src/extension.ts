@@ -14,6 +14,7 @@ import { GcodeCompletionProvider, TRIGGER_CHARACTERS } from "./completion/gcodeC
 import { GcodeHoverProvider } from "./hover/gcodeHoverProvider";
 import { GcodeVariableHoverProvider } from "./hover/gcodeVariableHoverProvider";
 import { GcodeRenameProvider } from "./language/gcodeRenameProvider";
+import { GcodeDocumentSymbolProvider } from "./language/gcodeDocumentSymbolProvider";
 import { createMachineProfile, createManufacturerProfile } from "./profileFactory";
 import { pickCustomProfileAndSubmit } from "./github/prSubmit";
 import { GcodeDiagnostics } from "./diagnostics/gcodeDiagnostics";
@@ -24,6 +25,7 @@ import { ProgramStateViewProvider } from "./webview/programStateView";
 import { disableEditorNoise } from "./commands/quietEditor";
 import { addLineNumbers, removeLineNumbers } from "./commands/lineNumbers";
 import { applyProgramMarkers } from "./commands/programMarkers";
+import { recalculateChecksums } from "./commands/checksums";
 import { validateDictionaries } from "./commands/validateDictionaries";
 import { getOutputChannel } from "./outputChannel";
 
@@ -92,6 +94,10 @@ export function activate(context: vscode.ExtensionContext): void {
 			new GcodeVariableHoverProvider(dictionary, trackerCache),
 		),
 		vscode.languages.registerRenameProvider({ language: "gcode" }, new GcodeRenameProvider()),
+		vscode.languages.registerDocumentSymbolProvider(
+			{ language: "gcode" },
+			new GcodeDocumentSymbolProvider(),
+		),
 		vscode.languages.registerDocumentFormattingEditProvider(
 			{ language: "gcode" },
 			new GcodeFormattingProvider(dictionary),
@@ -135,6 +141,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("gcode.addLineNumbers", () => addLineNumbers()),
 		vscode.commands.registerCommand("gcode.removeLineNumbers", () => removeLineNumbers()),
 		vscode.commands.registerCommand("gcode.applyProgramMarkers", () => applyProgramMarkers(dictionary)),
+		vscode.commands.registerCommand("gcode.recalculateChecksums", () => recalculateChecksums()),
 		vscode.commands.registerCommand("gcode.showProgramState", () => {
 			const at = modalStatusBar.activeState();
 			if (!at) {

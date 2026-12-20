@@ -1,5 +1,6 @@
 import * as assert from "assert";
 import { GcodeDiagnostics, maskCommentsAndStrings } from "../../diagnostics/gcodeDiagnostics";
+import { checkModalState } from "../../diagnostics/modalChecks";
 
 function collect(text: string): string[] {
 	const stubDictionary = {
@@ -173,5 +174,93 @@ describe("checkVariables", () => {
 	it("accepts declare-then-use", () => {
 		const msgs = collect("#500 = 100\nG1 X#500");
 		assert.strictEqual(msgs.filter((m) => m.includes("used before")).length, 0);
+	});
+});
+
+describe("checkModalState", () => {
+	function collectModal(text: string): string[] {
+		const messages: string[] = [];
+		checkModalState(maskCommentsAndStrings(text), (_s, _e, m) => messages.push(m));
+		return messages;
+	}
+
+	it("warns on a canned cycle still active at program end", () => {
+		const msgs = collectModal("G90 G21 M3 S1000\nG81 X10 Z-5 R1 F50\nG1 X20\nM30");
+		assert.strictEqual(msgs.filter((m) => m.includes("Canned cycle G81")).length, 1);
+		assert.ok(msgs[0].includes("G80"), msgs[0]);
+	});
+
+	it("does not warn when the cycle is cancelled with G80", () => {
+		const msgs = collectModal("G81 X10 Z-5 R1 F50\nG80\nM30");
+		assert.strictEqual(msgs.filter((m) => m.includes("Canned cycle")).length, 0);
+	});
+
+	it("warns at EOF when there is no program end", () => {
+		const msgs = collectModal("G81 X10 Z-5 R1 F50\nG1 X20");
+		assert.strictEqual(msgs.filter((m) => m.includes("Canned cycle G81")).length, 1);
+	});
+
+	it("warns per uncancelled cycle code across program ends", () => {
+		const msgs = collectModal("G81 X1 Z-1 R1 F50\nM30\nG82 X2 Z-2 R1 F50\nM30");
+		assert.strictEqual(msgs.filter((m) => m.includes("Canned cycle")).length, 2);
+		// Re-asserting the same still-active code does not warn twice
+		const again = collectModal("G81 X1 Z-1 R1 F50\nM30\nG81 X2 Z-2 R1 F50\nM30");
+		assert.strictEqual(again.filter((m) => m.includes("Canned cycle")).length, 1);
+	});
+
+	it("warns on cutter compensation without G40", () => {
+		const msgs = collectModal("G41 D5\nG1 X10 F100\nM30");
+		assert.strictEqual(msgs.filter((m) => m.includes("Cutter compensation G41")).length, 1);
+	});
+
+	it("does not warn on comp cancelled by G40 or same-group G42", () => {
+		assert.strictEqual(collectModal("G41 D5\nG40\nM30").length, 0);
+		assert.strictEqual(collectModal("G41 D5\nG42 D5\nG40\nM30").length, 0);
+	});
+
+	it("warns on coordinate rotation without G69", () => {
+		const msgs = collectModal("G68.2 P1 I0 J90 K0\nG1 X10 F100\nM30");
+		assert.strictEqual(msgs.filter((m) => m.includes("Coordinate rotation G68.2")).length, 1);
+		assert.strictEqual(collectModal("G68.2 P1 I0 J90 K0\nG69\nM30").length, 0);
+	});
+
+	it("warns once on motion without any feed rate", () => {
+		const msgs = collectModal("G1 X10\nG1 X20\nG1 X30");
+		assert.strictEqual(msgs.filter((m) => m.includes("feed rate")).length, 1);
+	});
+
+	it("does not warn on motion once F is set, or on the F line itself", () => {
+		assert.strictEqual(collectModal("G1 X10 F100\nG1 X20").filter((m) => m.includes("feed rate")).length, 0);
+		assert.strictEqual(collectModal("G1 X10\nF100\nG1 X20").filter((m) => m.includes("feed rate")).length, 1);
+	});
+
+	it("does not warn on rapid moves or inherited G0", () => {
+		const msgs = collectModal("G0 X10\nG0 Y10\nM30");
+		assert.strictEqual(msgs.filter((m) => m.includes("feed rate")).length, 0);
+	});
+
+	it("warns on cutting moves while the spindle is off", () => {
+		const msgs = collectModal("G1 X10 F100\nG1 Y20");
+		assert.strictEqual(msgs.filter((m) => m.includes("spindle is off")).length, 1);
+	});
+
+	it("does not warn when M3/M4 ran earlier or on the same line", () => {
+		assert.strictEqual(collectModal("M3 S1000\nG1 X10 F100").filter((m) => m.includes("spindle")).length, 0);
+		assert.strictEqual(collectModal("G1 X10 F100 M3 S1000").filter((m) => m.includes("spindle")).length, 0);
+	});
+
+	it("warns again after the spindle is stopped and cutting resumes", () => {
+		const msgs = collectModal("M3 S1000\nG1 X10 F100\nM5\nG1 X20");
+		assert.strictEqual(msgs.filter((m) => m.includes("spindle is off")).length, 1);
+	});
+
+	it("exempts non-modal positioning and probing moves", () => {
+		const msgs = collectModal("M3 S1000\nG1 X0 F100\nG28 X10 Y10\nG53 G0 X5\nM30");
+		assert.strictEqual(msgs.filter((m) => m.includes("spindle is off")).length, 0);
+	});
+
+	it("ignores modal codes inside comments", () => {
+		const msgs = collectModal("(G81 X1 Z-1 R1 F50)\n; G41 D5\nM30");
+		assert.strictEqual(msgs.length, 0);
 	});
 });
