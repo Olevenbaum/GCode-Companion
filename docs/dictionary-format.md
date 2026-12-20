@@ -166,8 +166,8 @@ code's modal effect:
 }
 ```
 
-The program-state tracker (`ModalTracker`, feeding the status bar and the
-*Show Program State* popup) uses `group` and `counters` together to compute the
+The program-state tracker (`ModalTracker`, feeding the status bar hover and the
+*Show Program State* output) uses `group` and `counters` together to compute the
 set of modal codes that are still active at the cursor: a same-group code
 replaces the previous one, and executing a code listed in another code's
 `counters` removes it. This matters most for codes *without* a shared modal

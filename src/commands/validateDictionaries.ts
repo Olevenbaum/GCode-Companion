@@ -2,8 +2,7 @@ import * as vscode from "vscode";
 import * as path from "path";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { manufacturerIdsIn, validateDictionaryRoot, validateJsonFile } from "../dictionary/validate";
-
-let channel: vscode.OutputChannel | undefined;
+import { getOutputChannel } from "../outputChannel";
 
 /**
  * Validates all dictionaries the extension knows about: the bundled set,
@@ -14,7 +13,7 @@ export async function validateDictionaries(
 	context: vscode.ExtensionContext,
 	dictionary: DictionaryService,
 ): Promise<void> {
-	channel ??= vscode.window.createOutputChannel("G-Code Companion");
+	const channel = getOutputChannel();
 	channel.clear();
 	channel.show(true);
 

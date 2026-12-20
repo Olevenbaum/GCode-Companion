@@ -107,8 +107,24 @@ export class ModalStatusBarItem implements vscode.Disposable {
 			return;
 		}
 		this.item.text = `$(pulse) ${label}`;
+		this.item.tooltip = stateTooltip(editor.selection.active.line, state);
 		this.item.show();
 	}
+}
+
+/**
+ * Rich hover bubble shown above the status bar item: the full program
+ * state at the cursor as a markdown list. Updates on every cursor move.
+ */
+function stateTooltip(line: number, s: ModalState): vscode.MarkdownString {
+	const md = new vscode.MarkdownString(`**G-code program state** — line ${line + 1}\n\n`);
+	for (const [k, v] of stateDetailRows(s)) {
+		md.appendMarkdown(`- **${k}:** ${v}\n`);
+	}
+	md.appendMarkdown(
+		"\n_Best-effort — subprograms are not followed and macro expressions are not evaluated._",
+	);
+	return md;
 }
 
 function formatStateShort(s: ModalState): string {

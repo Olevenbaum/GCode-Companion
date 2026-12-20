@@ -23,6 +23,7 @@ import { disableEditorNoise } from "./commands/quietEditor";
 import { addLineNumbers, removeLineNumbers } from "./commands/lineNumbers";
 import { applyProgramMarkers } from "./commands/programMarkers";
 import { validateDictionaries } from "./commands/validateDictionaries";
+import { getOutputChannel } from "./outputChannel";
 
 /**
  * Extension entry point: builds the dictionary service, registers all
@@ -123,15 +124,17 @@ export function activate(context: vscode.ExtensionContext): void {
 				);
 				return;
 			}
-			const pick = vscode.window.createQuickPick();
-			pick.title = `G-code program state — line ${at.line + 1}`;
-			pick.placeholder =
-				"Best-effort interpretation — subprograms are not followed and macro expressions are not evaluated.";
-			pick.items = stateDetailRows(at.state).map(([label, value]) => ({
-				label,
-				description: value,
-			}));
-			pick.show();
+			const channel = getOutputChannel();
+			channel.clear();
+			channel.appendLine(`G-code program state — line ${at.line + 1}`);
+			channel.appendLine(
+				"Best-effort interpretation — subprograms are not followed and macro expressions are not evaluated.",
+			);
+			channel.appendLine("");
+			for (const [label, value] of stateDetailRows(at.state)) {
+				channel.appendLine(`${label}: ${value}`);
+			}
+			channel.show(true);
 		}),
 		vscode.commands.registerCommand("gcode.openUserProfilesFolder", () =>
 			revealFolder(dictionary.globalProfileRoot()),
