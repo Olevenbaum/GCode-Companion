@@ -6,3 +6,5 @@ tsconfig.json
 *.ts
 .vscodeignore
 .gitignore
+.devin/
+release-assets/

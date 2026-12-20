@@ -474,7 +474,7 @@
 	"scripts": {
 		"compile": "tsc -p .",
 		"watch": "tsc -watch -p .",
-		"package": "vsce package",
+		"package": "npx --yes @vscode/vsce package --out release-assets/",
 		"pretest": "npm run compile",
 		"test": "mocha --require ./out/test/setup.js \"out/test/unit/**/*.test.js\" --timeout 10000",
 		"pretest:integration": "npm run compile",
