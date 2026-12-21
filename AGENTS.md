@@ -12,6 +12,14 @@
   Do not hand-edit stages; bump thresholds in `deprecation.ts` if the
   schedule changes.
 
+## Working agreement
+
+- Commit and push **feature-sized changes automatically** (new providers,
+  commands, schema changes, diagnostics rules).
+- Leave **small changes and visual tweaks uncommitted** for the user to
+  review first (wording, icons, spacing, tooltip/table styling).
+- Never commit without `npm run compile` + `npm test` green.
+
 ## Conventions
 
 - TypeScript, tabs for indentation in `src/`, 4 spaces inside dictionary
