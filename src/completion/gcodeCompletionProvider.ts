@@ -3,6 +3,7 @@ import { DictionaryService, normalizeCode } from "../dictionary/dictionaryServic
 import { CodeEntry, CodeVariant } from "../dictionary/types";
 import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
 import { parseParamValues, selectVariant, selectorLabel, selectorParams } from "../dictionary/variantSelection";
+import { escapeMarkdown } from "../markdown";
 
 /** Characters that can start or continue a completable G-code token. */
 export const TRIGGER_CHARACTERS = ["G", "M", "T", "g", "m", "t", "#", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
@@ -310,7 +311,7 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 				.join("\n");
 			md.appendMarkdown(`${params}\n\n`);
 		}
-		md.appendMarkdown(`*Source: ${entry.origin}*`);
+		md.appendMarkdown(`*Source: ${escapeMarkdown(entry.origin)}*`);
 		item.documentation = md;
 		item.insertText = new vscode.SnippetString(
 			variant.snippet ?? this.defaultSnippet(variant.parameters ?? ""),
@@ -341,7 +342,7 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		const item = new vscode.CompletionItem(display, vscode.CompletionItemKind.Keyword);
 		item.detail = entry.description;
 		item.documentation = new vscode.MarkdownString(
-			`**${entry.code}** — ${entry.description}\n\n*Source: ${entry.origin}*`,
+			`**${entry.code}** — ${entry.description}\n\n*Source: ${escapeMarkdown(entry.origin)}*`,
 		);
 		item.sortText = `${entry.code[0] === "G" ? "1" : entry.code[0] === "M" ? "2" : "3"}-${entry.code}`;
 		item.filterText = display;

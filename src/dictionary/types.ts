@@ -136,4 +136,8 @@ export interface CodeEntry {
      * (spindle M3/M4/M5, coolant M7/M8/M9, program end M2/M30).
      */
     counters?: string[];
+    /** absolute path of the JSON file this entry was loaded from, if any */
+    sourceFile?: string;
+    /** 1-based line of the code's key inside sourceFile */
+    sourceLine?: number;
 }

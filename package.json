@@ -219,6 +219,16 @@
 				"category": "G-Code Companion"
 			},
 			{
+				"command": "gcode.goToVariableInit",
+				"title": "Go to Variable Initialization",
+				"category": "G-Code Companion"
+			},
+			{
+				"command": "gcode.findVariableReferences",
+				"title": "Find All References",
+				"category": "G-Code Companion"
+			},
+			{
 				"command": "gcode.showDictionary",
 				"title": "Show Dictionary",
 				"category": "G-Code Companion"
@@ -337,6 +347,26 @@
 				},
 				{
 					"command": "gcode.importProfile"
+				},
+				{
+					"command": "gcode.goToVariableInit",
+					"when": "false"
+				},
+				{
+					"command": "gcode.findVariableReferences",
+					"when": "false"
+				}
+			],
+			"editor/context": [
+				{
+					"command": "gcode.goToVariableInit",
+					"when": "gcode.onVariable",
+					"group": "navigation"
+				},
+				{
+					"command": "gcode.findVariableReferences",
+					"when": "gcode.onVariable",
+					"group": "navigation"
 				}
 			]
 		},

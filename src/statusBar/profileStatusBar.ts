@@ -1,11 +1,12 @@
 import * as vscode from "vscode";
 import { DictionaryService } from "../dictionary/dictionaryService";
+import { escapeMarkdown } from "../markdown";
 import { showProfileScopePicker } from "./profilePicker";
 
 const SCOPE_LABELS = {
-	file: "this file",
-	workspace: "this workspace",
-	global: "global default",
+	file: "file",
+	workspace: "workspace",
+	global: "global",
 } as const;
 
 /** Status bar item showing the active machine profile and its scope (file/workspace/global). */
@@ -32,10 +33,12 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 		}
 		const { label, scope } = this.service.activeProfile(doc);
 		const scopeText = scope === "global" ? "" : ` (${SCOPE_LABELS[scope]})`;
-		this.item.text = `$(tools) Profile: ${label}${scopeText}`;
+		this.item.text = `$(library) Profile: ${label}${scopeText}`;
 		this.item.tooltip = new vscode.MarkdownString(
-			`**Machine profile**\n\n` +
-				`Active: ${label} *(${SCOPE_LABELS[scope]})*\n\n` +
+			`**Machine Profile**\n\n` +
+				`| Profile | Scope |\n` +
+				`| --- | --- |\n` +
+				`| ${escapeMarkdown(label)} | ${SCOPE_LABELS[scope]} |\n\n` +
 				`Click to choose where the profile applies ` +
 				`(this file, this workspace, or the global default).`,
 		);

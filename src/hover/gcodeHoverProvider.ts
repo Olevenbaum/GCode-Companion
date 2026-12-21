@@ -2,7 +2,8 @@ import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { CodeEntry, CodeVariant } from "../dictionary/types";
 import { parseParamValues, selectVariant, selectorLabel, selectorParams } from "../dictionary/variantSelection";
-import { modalGroupLabel } from "../dictionary/modalGroups";
+import { MODAL_GROUPS } from "../dictionary/modalGroups";
+import { escapeMarkdown } from "../markdown";
 
 const CODE_AT = /[GMTgmt]\d*(\.\d+)?/g;
 
@@ -88,7 +89,8 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 		}
 
 		if (entry.group !== undefined) {
-			md.appendMarkdown(`**Modal group:** ${modalGroupLabel(entry.group)}\n\n`);
+			const name = MODAL_GROUPS[entry.group] ?? "custom group";
+			md.appendMarkdown(`**Modal group:** \`${entry.group}\` (${name})\n\n`);
 		}
 
 		if (entry.counters?.length) {
@@ -105,7 +107,16 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 			md.appendMarkdown("\n");
 		}
 
-		md.appendMarkdown(`*Source: ${entry.origin}*`);
+		const origin = escapeMarkdown(entry.origin);
+		if (entry.sourceFile && entry.sourceLine !== undefined) {
+			const args = encodeURIComponent(
+				JSON.stringify([{ file: entry.sourceFile, line: entry.sourceLine }]),
+			);
+			md.appendMarkdown(`*Source:* [${origin}](command:gcode.openDictionaryLocation?${args})`);
+			md.isTrusted = true;
+		} else {
+			md.appendMarkdown(`*Source:* ${origin}`);
+		}
 		return md;
 	}
 }

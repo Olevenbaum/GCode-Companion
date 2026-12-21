@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { loadCodeFile, loadCodeFiles, parseCodeSpec, RawDictionary } from "./loader";
+import { CodeLocation, loadCodeFile, loadCodeFiles, parseCodeSpec, RawDictionary } from "./loader";
 import { CodeEntry, EntrySource, MachineProfile, ManufacturerProfile, Profile, ProfileFormat, ProfileRef } from "./types";
 
 const PROFILE_STATE_KEY = "gcode.profile";
@@ -18,6 +18,8 @@ interface ProfileLayer {
 	/** profile directory containing the codes file (only for profile layers) */
 	dir?: string;
 	codes: RawDictionary;
+	/** code key -> file/line, for clickable "Source" links on hover */
+	locations?: Map<string, CodeLocation>;
 }
 
 interface ProfileEntry {
@@ -688,12 +690,14 @@ export class DictionaryService implements vscode.Disposable {
 
 		// general/*.json codes
 		const generalDir = path.join(base, "general");
-		const generalCodes = loadCodeFiles(generalDir);
+		const generalLocations = new Map<string, CodeLocation>();
+		const generalCodes = loadCodeFiles(generalDir, [], generalLocations);
 		if (Object.keys(generalCodes).length > 0) {
 			registry.generalLayers.push({
 				source,
 				origin: source === "bundled" ? "General" : `General${originSuffix}`,
 				codes: generalCodes,
+				locations: generalLocations,
 			});
 		}
 
@@ -764,13 +768,15 @@ export class DictionaryService implements vscode.Disposable {
 				entry.profile.hiddenStats = [...merged];
 			}
 
-			const codes = loadCodeFiles(profileDir, META_FILES);
+			const locations = new Map<string, CodeLocation>();
+			const codes = loadCodeFiles(profileDir, META_FILES, locations);
 			if (Object.keys(codes).length > 0) {
 				entry.layers.push({
 					source,
 					origin: source === "bundled" ? label : `${label}${originSuffix}`,
 					dir: profileDir,
 					codes,
+					locations,
 				});
 			}
 		}
@@ -786,6 +792,7 @@ export class DictionaryService implements vscode.Disposable {
 		raw: RawDictionary,
 		source: EntrySource,
 		origin: string,
+		locations?: Map<string, CodeLocation>,
 	): void {
 		for (const [key, value] of Object.entries(raw)) {
 			const code = normalizeCode(key);
@@ -794,6 +801,7 @@ export class DictionaryService implements vscode.Disposable {
 				const counters = spec.counters
 					?.map((c) => normalizeCode(c))
 					.filter((c): c is string => !!c);
+				const loc = locations?.get(key);
 				entries.push({
 					code,
 					description: spec.description,
@@ -803,6 +811,7 @@ export class DictionaryService implements vscode.Disposable {
 					variants: spec.variants,
 					group: spec.group,
 					...(counters?.length ? { counters } : {}),
+					...(loc ? { sourceFile: loc.file, sourceLine: loc.line } : {}),
 				});
 			}
 		}
@@ -810,7 +819,7 @@ export class DictionaryService implements vscode.Disposable {
 
 	private pushLayers(entries: CodeEntry[], layers: ProfileLayer[], source: EntrySource): void {
 		for (const layer of layers) {
-			this.pushRaw(entries, layer.codes, source, layer.origin);
+			this.pushRaw(entries, layer.codes, source, layer.origin, layer.locations);
 		}
 	}
 
@@ -848,10 +857,18 @@ export class DictionaryService implements vscode.Disposable {
 	/** Flat user dictionary files (global, then workspace). */
 	private buildUserFileEntries(): CodeEntry[] {
 		const entries: CodeEntry[] = [];
-		this.pushRaw(entries, loadCodeFile(this.globalDictionaryPath()), "user-global", this.globalDictionaryPath());
+		const globalLocations = new Map<string, CodeLocation>();
+		this.pushRaw(
+			entries,
+			loadCodeFile(this.globalDictionaryPath(), globalLocations),
+			"user-global",
+			this.globalDictionaryPath(),
+			globalLocations,
+		);
 		const wsPath = this.workspaceDictionaryPath();
 		if (wsPath !== this.globalDictionaryPath()) {
-			this.pushRaw(entries, loadCodeFile(wsPath), "user-workspace", wsPath);
+			const wsLocations = new Map<string, CodeLocation>();
+			this.pushRaw(entries, loadCodeFile(wsPath, wsLocations), "user-workspace", wsPath, wsLocations);
 		}
 		return entries;
 	}

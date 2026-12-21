@@ -15,6 +15,7 @@ import { GcodeHoverProvider } from "./hover/gcodeHoverProvider";
 import { GcodeVariableHoverProvider } from "./hover/gcodeVariableHoverProvider";
 import { GcodeRenameProvider } from "./language/gcodeRenameProvider";
 import { GcodeDocumentSymbolProvider } from "./language/gcodeDocumentSymbolProvider";
+import { registerVariableActions } from "./language/gcodeVariableActions";
 import { createMachineProfile, createManufacturerProfile } from "./profileFactory";
 import { pickCustomProfileAndSubmit } from "./github/prSubmit";
 import { GcodeDiagnostics } from "./diagnostics/gcodeDiagnostics";
@@ -104,6 +105,9 @@ export function activate(context: vscode.ExtensionContext): void {
 		),
 	);
 
+	// #-variable UX: go-to-init, find-references, context menu, Shift+F12
+	registerVariableActions(context);
+
 	// Commands
 	context.subscriptions.push(
 		vscode.commands.registerCommand("gcode.selectProfileScope", () => showProfileScopePicker(dictionary)),
@@ -142,6 +146,22 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("gcode.removeLineNumbers", () => removeLineNumbers()),
 		vscode.commands.registerCommand("gcode.applyProgramMarkers", () => applyProgramMarkers(dictionary)),
 		vscode.commands.registerCommand("gcode.recalculateChecksums", () => recalculateChecksums()),
+		vscode.commands.registerCommand(
+			"gcode.openDictionaryLocation",
+			async (args: { file?: string; line?: number } | { file?: string; line?: number }[]) => {
+				const loc = Array.isArray(args) ? args[0] : args;
+				if (!loc?.file || !fs.existsSync(loc.file)) {
+					return;
+				}
+				const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(loc.file));
+				const editor = await vscode.window.showTextDocument(doc);
+				if (typeof loc.line === "number" && loc.line > 0) {
+					const pos = new vscode.Position(loc.line - 1, 0);
+					editor.selection = new vscode.Selection(pos, pos);
+					editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
+				}
+			},
+		),
 		vscode.commands.registerCommand("gcode.showProgramState", () => {
 			const at = modalStatusBar.activeState();
 			if (!at) {

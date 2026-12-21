@@ -2,6 +2,8 @@ import * as vscode from "vscode";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { resolveLineTerminator } from "../format/gcodeFormatter";
 import { ModalTrackerCache } from "../semantic/modalTrackers";
+import { findVariableDeclarations, variableAt } from "../language/gcodeVariableActions";
+import { escapeMarkdown } from "../markdown";
 
 interface Declaration {
 	/** offset of the '#N' token in the document */
@@ -30,26 +32,26 @@ export class GcodeVariableHoverProvider implements vscode.HoverProvider {
 		position: vscode.Position,
 		token: vscode.CancellationToken,
 	): vscode.ProviderResult<vscode.Hover> {
-		const range = document.getWordRangeAtPosition(position, /#\d+(\.\d+)?/);
-		if (!range) {
+		const hit = variableAt(document, position);
+		if (!hit) {
 			return undefined;
 		}
-		const name = document.getText(range);
-		const decl = this.findDeclaration(document, name, document.offsetAt(range.start));
+		const decl = this.findDeclaration(document, hit.name, document.offsetAt(hit.range.start));
 		const unit = this.unitsAt(document, position.line);
 
 		const md = new vscode.MarkdownString();
-		md.appendMarkdown(`**${name}**\n\n`);
+		md.appendMarkdown(`**${hit.name}**\n\n`);
 		if (decl) {
-			let assigned = `\`${decl.expr}\``;
+			const expr = decl.expr.replace(/`/g, "");
+			let assigned = `\`${expr}\``;
 			if (unit) {
-				assigned = /^[+-]?\d+(\.\d+)?$/.test(decl.expr)
-					? `\`${decl.expr} ${unit}\``
-					: `\`${decl.expr}\` (${unit})`;
+				assigned = /^[+-]?\d+(\.\d+)?$/.test(expr)
+					? `\`${expr} ${unit}\``
+					: `\`${expr}\` (${unit})`;
 			}
-			md.appendMarkdown(`Assigned: ${assigned} (line ${decl.line + 1})\n\n`);
+			md.appendMarkdown(`Assigned: ${assigned}\n\n`);
 			if (decl.comment) {
-				md.appendMarkdown(`${decl.comment}\n\n`);
+				md.appendMarkdown(`${escapeMarkdown(decl.comment)}\n\n`);
 			} else {
 				md.appendMarkdown(`*No description found — add a \`;\` or \`()\` comment on or above the assignment.*\n\n`);
 			}
@@ -71,36 +73,7 @@ export class GcodeVariableHoverProvider implements vscode.HoverProvider {
 		name: string,
 		useOffset: number,
 	): Declaration | undefined {
-		const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-		const assignRe = new RegExp(`${escaped}\\s*=`);
-		const decls: Declaration[] = [];
-
-		for (let i = 0; i < document.lineCount; i++) {
-			const text = document.lineAt(i).text;
-			const m = assignRe.exec(text);
-			if (!m) {
-				continue;
-			}
-			// skip matches inside ; or () comments on the same line
-			const semiIdx = text.indexOf(";");
-			if (semiIdx >= 0 && semiIdx < m.index) {
-				continue;
-			}
-			const openIdx = text.lastIndexOf("(", m.index);
-			const closeIdx = text.lastIndexOf(")", m.index);
-			if (openIdx > closeIdx) {
-				continue;
-			}
-			const after = text.slice(m.index + m[0].length);
-			const exprMatch = /^[ \t]*([^;()]+)/.exec(after);
-			const expr = (exprMatch?.[1] ?? "").trim();
-			decls.push({
-				offset: document.offsetAt(new vscode.Position(i, m.index)),
-				expr,
-				line: i,
-				comment: this.lineComment(text, i, document),
-			});
-		}
+		const decls = findVariableDeclarations(document, name);
 		if (decls.length === 0) {
 			return undefined;
 		}
@@ -112,7 +85,10 @@ export class GcodeVariableHoverProvider implements vscode.HoverProvider {
 				break;
 			}
 		}
-		return best;
+		return {
+			...best,
+			comment: this.lineComment(document.lineAt(best.line).text, best.line, document),
+		};
 	}
 
 	/** Extracts a description from a comment on the line or the line above. */

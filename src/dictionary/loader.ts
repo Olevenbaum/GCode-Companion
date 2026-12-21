@@ -18,6 +18,35 @@ export interface CodeSpec {
 /** Raw code -> spec map as found in dictionary JSON files. */
 export type RawDictionary = Record<string, string | CodeSpec>;
 
+/** Where a code key was found inside a dictionary file. */
+export interface CodeLocation {
+    /** absolute path of the JSON file */
+    file: string;
+    /** 1-based line of the code's top-level key */
+    line: number;
+}
+
+/**
+ * Records the 1-based line of each top-level `"KEY"` in `text`. Code keys
+ * (G81, M104, …) can never collide with parameter keys (single letters) or
+ * JSON-escaped quotes inside string values, so a plain indexOf is safe.
+ * Later files overwrite earlier entries, matching merge order.
+ */
+function recordLocations(
+    text: string,
+    file: string,
+    keys: string[],
+    locations: Map<string, CodeLocation>,
+): void {
+    for (const key of keys) {
+        const idx = text.indexOf(`"${key}"`);
+        if (idx < 0) {
+            continue;
+        }
+        locations.set(key, { file, line: text.slice(0, idx).split("\n").length });
+    }
+}
+
 /** Normalized view of a dictionary value. */
 export interface ParsedCode {
     description: string;
@@ -62,7 +91,11 @@ export function parseCodeSpec(value: string | CodeSpec | undefined): ParsedCode 
  * Since deprecation stage 3 (extension >= 1.9.0) only <letter>-codes.json
  * files are loaded — legacy names like codes.json are ignored.
  */
-export function loadCodeFiles(dir: string, excludeNames: string[] = []): RawDictionary {
+export function loadCodeFiles(
+    dir: string,
+    excludeNames: string[] = [],
+    locations?: Map<string, CodeLocation>,
+): RawDictionary {
     const result: RawDictionary = {};
     if (!fs.existsSync(dir)) {
         return result;
@@ -74,9 +107,14 @@ export function loadCodeFiles(dir: string, excludeNames: string[] = []): RawDict
         .sort();
     for (const file of files) {
         try {
-            const parsed = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+            const filePath = path.join(dir, file);
+            const text = fs.readFileSync(filePath, 'utf8');
+            const parsed = JSON.parse(text);
             if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
                 Object.assign(result, parsed);
+                if (locations) {
+                    recordLocations(text, filePath, Object.keys(parsed), locations);
+                }
             }
         } catch (e) {
             console.warn(`[gcode] Failed to parse dictionary file ${file}:`, e);
@@ -86,13 +124,23 @@ export function loadCodeFiles(dir: string, excludeNames: string[] = []): RawDict
 }
 
 /** Reads a single dictionary file; returns {} when missing or invalid. */
-export function loadCodeFile(file: string): RawDictionary {
+export function loadCodeFile(
+    file: string,
+    locations?: Map<string, CodeLocation>,
+): RawDictionary {
     try {
         if (!fs.existsSync(file)) {
             return {};
         }
-        const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
-        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+        const text = fs.readFileSync(file, 'utf8');
+        const parsed = JSON.parse(text);
+        if (!(parsed && typeof parsed === 'object' && !Array.isArray(parsed))) {
+            return {};
+        }
+        if (locations) {
+            recordLocations(text, file, Object.keys(parsed), locations);
+        }
+        return parsed;
     } catch (e) {
         console.warn(`[gcode] Failed to parse dictionary file ${file}:`, e);
         return {};
