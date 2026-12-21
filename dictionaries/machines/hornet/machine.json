@@ -1,0 +1,8 @@
+{
+	"id": "hornet",
+	"label": "Hornet",
+	"manufacturer": "fanuc",
+	"format": {
+		"lineTerminator": ";"
+	}
+}
