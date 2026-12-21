@@ -1,0 +1,42 @@
+{
+	"M20": {
+		"description": "**Laser on** — Hornet custom code: enables the deposition/machining laser.",
+		"parameters": {}
+	},
+	"M21": {
+		"description": "**Laser off** — Hornet custom code: disables the deposition/machining laser.",
+		"parameters": {}
+	},
+	"M22": {
+		"description": "**Gas on** — Hornet custom code: enables the shielding/process gas.",
+		"parameters": {}
+	},
+	"M23": {
+		"description": "**Gas off** — Hornet custom code: disables the shielding/process gas.",
+		"parameters": {}
+	},
+	"M32": {
+		"description": "**Powder 1 on** — Hornet custom code: enables powder feed line 1.",
+		"parameters": {}
+	},
+	"M33": {
+		"description": "**Powder 1 off** — Hornet custom code: disables powder feed line 1.",
+		"parameters": {}
+	},
+	"M34": {
+		"description": "**Powder 2 on** — Hornet custom code: enables powder feed line 2.",
+		"parameters": {}
+	},
+	"M35": {
+		"description": "**Powder 2 off** — Hornet custom code: disables powder feed line 2.",
+		"parameters": {}
+	},
+	"M40": {
+		"description": "**External laser on** — Hornet custom code: enables the external laser source.",
+		"parameters": {}
+	},
+	"M41": {
+		"description": "**External laser off** — Hornet custom code: disables the external laser source.",
+		"parameters": {}
+	}
+}
