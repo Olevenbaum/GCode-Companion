@@ -14,6 +14,8 @@ export interface ProfileToSubmit {
 	kind: "manufacturer" | "machine";
 	id: string;
 	label: string;
+	/** official display name for the PR; also written into the meta file's "label" when set */
+	displayName?: string;
 	/** local directory containing the profile files */
 	dir: string;
 }
@@ -97,11 +99,12 @@ async function createBranch(token: string, repo: string, baseBranch: string, bra
  * upstream repo when the user has push access) and opens a pull request.
  */
 export async function submitProfileAsPR(profile: ProfileToSubmit): Promise<void> {
+	const displayName = profile.displayName?.trim() || profile.label;
 	try {
 		await vscode.window.withProgress(
 			{
 				location: vscode.ProgressLocation.Notification,
-				title: `G-Code Companion: submitting "${profile.label}" as pull request…`,
+				title: `G-Code Companion: submitting "${displayName}" as pull request…`,
 				cancellable: false,
 			},
 			async (progress) => {
@@ -143,16 +146,33 @@ export async function submitProfileAsPR(profile: ProfileToSubmit): Promise<void>
 				const files = listFiles(profile.dir);
 				const kindDir = KIND_DIRS[profile.kind];
 				const folderName = path.basename(profile.dir);
-				const message = `Add ${profile.kind} profile "${profile.label}"`;
+				const metaName = `${profile.kind === "machine" ? "machine" : "manufacturer"}.json`;
+				const rename =
+					profile.displayName?.trim() && profile.displayName.trim() !== profile.label
+						? profile.displayName.trim()
+						: undefined;
+				const message = `Add ${profile.kind} profile "${displayName}"`;
 				for (let i = 0; i < files.length; i++) {
 					const rel = files[i];
 					progress.report({
 						message: `Uploading ${rel} (${i + 1}/${files.length})…`,
 					});
 					const repoPath = `dictionaries/${kindDir}/${folderName}/${rel}`;
+					let content = fs.readFileSync(path.join(profile.dir, rel));
+					// Rewrite the meta file's label so the submitted profile carries
+					// the official name the user provided.
+					if (rename && rel === metaName) {
+						try {
+							const meta = JSON.parse(content.toString("utf8")) as Record<string, unknown>;
+							meta.label = rename;
+							content = Buffer.from(JSON.stringify(meta, null, "    ") + "\n", "utf8");
+						} catch {
+							// unparseable meta file: upload verbatim, label stays as-is
+						}
+					}
 					await api(token, "PUT", `/repos/${targetRepo}/contents/${repoPath}`, {
 						message,
-						content: fs.readFileSync(path.join(profile.dir, rel)).toString("base64"),
+						content: content.toString("base64"),
 						branch,
 					});
 				}
@@ -160,13 +180,13 @@ export async function submitProfileAsPR(profile: ProfileToSubmit): Promise<void>
 				progress.report({ message: "Opening pull request…" });
 				const fileList = files.map((f) => `- \`dictionaries/${kindDir}/${folderName}/${f}\``).join("\n");
 				const pr = await api<{ html_url: string }>(token, "POST", `/repos/${OWNER}/${REPO}/pulls`, {
-					title: `Add ${profile.kind} profile: ${profile.label}`,
+					title: `Add ${profile.kind} profile: ${displayName}`,
 					head,
 					base: baseBranch,
 					body: [
 						`Adds a new **${profile.kind}** profile, created with G-Code Companion.`,
 						"",
-						`- **Profile**: ${profile.label} (\`${profile.id}\`)`,
+						`- **Profile**: ${displayName} (\`${profile.id}\`)`,
 						`- **Source folder**: \`${profile.dir}\``,
 						"",
 						"### Files",
@@ -243,10 +263,36 @@ export async function pickCustomProfileAndSubmit(service: DictionaryService): Pr
 	if (!dir) {
 		return;
 	}
+	const kind = chosen.ref.kind as "manufacturer" | "machine";
+	const currentLabel = service.profileLabel(chosen.ref);
+
+	// Optional official name — users often pick recognizable nicknames that
+	// don't map to anything upstream; let them submit a proper label instead.
+	const name = await vscode.window.showInputBox({
+		prompt: `Display name for the ${kind} profile in the pull request`,
+		value: currentLabel,
+		placeHolder: "e.g. HAAS VF-2SSYT",
+		ignoreFocusOut: true,
+	});
+	if (name === undefined) {
+		return; // Esc — abort the submission entirely
+	}
+
+	const confirmed = await vscode.window.showWarningMessage(
+		`Submit "${name.trim() || currentLabel}" (${kind} profile) as a pull request to ${OWNER}/${REPO}?\n\n` +
+			`This uploads the profile files to your fork and opens a public pull request.`,
+		{ modal: true },
+		"Submit pull request",
+	);
+	if (confirmed !== "Submit pull request") {
+		return;
+	}
+
 	await submitProfileAsPR({
-		kind: chosen.ref.kind as "manufacturer" | "machine",
+		kind,
 		id: chosen.ref.id!,
-		label: service.profileLabel(chosen.ref),
+		label: currentLabel,
+		displayName: name,
 		dir,
 	});
 }
