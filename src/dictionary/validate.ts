@@ -10,7 +10,9 @@ import { legacyFileStage } from "./deprecation";
 
 const CODE_KEY = /^[A-Z]\d+(\.\d+)?$/;
 const ENTRY_KEYS = new Set(["description", "group", "parameters", "variants", "counters"]);
-const VARIANT_KEYS = new Set(["label", "parameters", "snippet", "selector", "parameterDocs"]);
+const VARIANT_KEYS = new Set(["label", "parameters", "required", "snippet", "selector", "parameterDocs"]);
+const PARAM_SPEC_KEYS = new Set(["description", "type", "required", "allowedValues"]);
+const PARAM_TYPES = new Set(["integer", "number", "string"]);
 const SELECTOR_KEYS = new Set(["param", "value"]);
 const META_KEYS = new Set(["id", "label", "manufacturer", "format", "hiddenStats"]);
 const FORMAT_KEYS = new Set(["programStart", "programEnd", "allowMultipleMCodes", "lineTerminator"]);
@@ -34,6 +36,46 @@ function checkStringMap(v: unknown, where: string, errors: string[]): void {
 	for (const [k, val] of Object.entries(v)) {
 		if (typeof val !== "string") {
 			errors.push(`${where}.${k}: value must be a string`);
+		}
+	}
+}
+
+/** parameters maps allow plain doc strings or full spec objects. */
+function checkParamSpecs(v: unknown, where: string, errors: string[]): void {
+	if (typeof v !== "object" || v === null || Array.isArray(v)) {
+		errors.push(`${where}: must be an object of parameter letter -> doc string or spec`);
+		return;
+	}
+	for (const [k, val] of Object.entries(v)) {
+		const w = `${where}.${k}`;
+		if (typeof val === "string") {
+			continue;
+		}
+		if (typeof val !== "object" || val === null || Array.isArray(val)) {
+			errors.push(`${w}: must be a string or a spec object`);
+			continue;
+		}
+		const s = val as Record<string, unknown>;
+		for (const key of Object.keys(s)) {
+			if (!PARAM_SPEC_KEYS.has(key)) {
+				errors.push(`${w}: unknown key "${key}"`);
+			}
+		}
+		if (s.description !== undefined && typeof s.description !== "string") {
+			errors.push(`${w}.description must be a string`);
+		}
+		if (s.type !== undefined && (typeof s.type !== "string" || !PARAM_TYPES.has(s.type))) {
+			errors.push(`${w}.type must be "integer", "number" or "string"`);
+		}
+		if (s.required !== undefined && typeof s.required !== "boolean") {
+			errors.push(`${w}.required must be a boolean`);
+		}
+		if (
+			s.allowedValues !== undefined &&
+			(!Array.isArray(s.allowedValues) ||
+				s.allowedValues.some((x) => typeof x !== "string" && typeof x !== "number"))
+		) {
+			errors.push(`${w}.allowedValues must be an array of strings or numbers`);
 		}
 	}
 }
@@ -62,7 +104,7 @@ function checkEntry(key: string, value: unknown, where: string, errors: string[]
 		errors.push(`${where}: "group" must be an integer 0-22`);
 	}
 	if (e.parameters !== undefined) {
-		checkStringMap(e.parameters, `${where}.parameters`, errors);
+		checkParamSpecs(e.parameters, `${where}.parameters`, errors);
 	}
 	if (e.counters !== undefined) {
 		if (
@@ -104,6 +146,14 @@ function checkEntry(key: string, value: unknown, where: string, errors: string[]
 						) {
 							errors.push(`${vw}.selector: requires "param" (string) and "value" (string|number)`);
 						}
+					}
+				}
+				if (ve.required !== undefined) {
+					if (
+						!Array.isArray(ve.required) ||
+						ve.required.some((l) => typeof l !== "string" || !/^[A-Za-z]$/.test(l))
+					) {
+						errors.push(`${vw}.required must be an array of parameter letters`);
 					}
 				}
 				if (ve.parameterDocs !== undefined) {

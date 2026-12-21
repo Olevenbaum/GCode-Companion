@@ -82,13 +82,30 @@ parameter autocomplete, hover docs and snippet completions:
 }
 ```
 
-- `parameters`: map of parameter letter → documentation, shown on hover and used
-  for parameter completions after the code. **Markdown is supported.**
+- `parameters`: map of parameter letter → documentation **or a spec object**.
+  The plain string form is shown on hover and used for parameter completions —
+  **Markdown is supported**. The object form adds metadata:
+
+  ```json
+  "parameters": {
+      "P": { "description": "Mode selector", "type": "integer", "allowedValues": [0, 1, 2] },
+      "F": { "description": "Feed rate", "type": "number", "required": true }
+  }
+  ```
+
+  Spec keys: `description` (string, Markdown supported), `type`
+  (`"integer"`, `"number"` or `"string"`), `required` (boolean — missing
+  required parameters produce a diagnostic under `gcode.warnUnknownParameters`)
+  and `allowedValues` (array of strings/numbers, shown in the hover table).
 - `variants`: alternative ways to use the code. `parameters` lists the accepted
   letters; `snippet` is a VS Code snippet (`${1:default}` = tab stop) inserted
   after the code word — omit it to get a generated `X0 Y0 …` skeleton.
   Variants can also be plain strings (label only). See the bundled
   `dictionaries/general/g-codes.json` for full examples.
+  A variant may also declare `required`: an array of parameter letters that
+  must be present **when that variant is active** — it overrides the
+  entry-level `required` flags for that usage, so different selector values
+  can require different parameter sets.
 
 ### Variants selected by a parameter
 
@@ -124,6 +141,14 @@ the first variant is shown:
   carries that value on the line (`P2`, `P2.0` and `P02` all match `2`).
 - `parameterDocs`: optional per-variant parameter documentation, merged over the
   entry's `parameters` for that variant only.
+- `required`: optional array of parameter letters required for this variant
+  (e.g. `"required": ["X", "Y", "Z"]`). Only enforced while the variant is
+  selected; without it, entry-level `required` flags apply.
+
+When a selector value matches a variant that declares its own `parameters`
+letters, diagnostics get strict: a parameter documented for the code but not
+valid for *that* variant produces `… is not a parameter of G… P2 (label)`.
+Variants without a `parameters` string keep the lenient union check.
 
 Selector values are validated by diagnostics: decimals, leading zeros and
 negatives produce an error (`gcode.warnSyntaxErrors`), and a value matching no

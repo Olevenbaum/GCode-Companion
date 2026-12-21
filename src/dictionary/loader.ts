@@ -1,13 +1,13 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { CodeVariant } from './types';
+import { CodeVariant, ParamSpec } from './types';
 import { legacyFileStage } from './deprecation';
 
 /** Object form of a dictionary entry. */
 export interface CodeSpec {
     description?: string;
-    /** parameter letter -> documentation */
-    parameters?: Record<string, string>;
+    /** parameter letter -> documentation, or a full ParamSpec object */
+    parameters?: Record<string, string | ParamSpec>;
     variants?: (string | CodeVariant)[];
     /** modal group number, e.g. 1 = motion */
     group?: number;
@@ -50,10 +50,25 @@ function recordLocations(
 /** Normalized view of a dictionary value. */
 export interface ParsedCode {
     description: string;
-    parameters?: Record<string, string>;
+    parameters?: Record<string, ParamSpec>;
     variants?: CodeVariant[];
     group?: number;
     counters?: string[];
+}
+
+/** Normalizes a raw parameters map: string values become `{description}`. */
+function parseParams(
+    raw: Record<string, string | ParamSpec> | undefined,
+): Record<string, ParamSpec> | undefined {
+    if (!raw) {
+        return undefined;
+    }
+    const out: Record<string, ParamSpec> = {};
+    for (const [letter, v] of Object.entries(raw)) {
+        out[letter.toUpperCase()] =
+            typeof v === 'string' ? { description: v } : { ...v, description: v.description ?? '' };
+    }
+    return out;
 }
 
 /** Parses a raw dictionary value into description + parameter docs + variants. */
@@ -68,6 +83,7 @@ export function parseCodeSpec(value: string | CodeSpec | undefined): ParsedCode 
                   : {
                         label: v.label,
                         parameters: v.parameters,
+                        required: v.required,
                         snippet: v.snippet,
                         selector: v.selector,
                         parameterDocs: v.parameterDocs,
@@ -78,7 +94,7 @@ export function parseCodeSpec(value: string | CodeSpec | undefined): ParsedCode 
         : undefined;
     return {
         description: value.description ?? '',
-        parameters: value.parameters,
+        parameters: parseParams(value.parameters),
         variants: variants?.length ? variants : undefined,
         ...(typeof value.group === 'number' ? { group: value.group } : {}),
         ...(counters?.length ? { counters } : {}),

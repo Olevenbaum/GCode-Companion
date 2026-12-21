@@ -41,14 +41,13 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 		// stretch; an HTML table with width:100% fills the hover box instead.
 		const md = new vscode.MarkdownString(
 			`**Machine Profile**\n\n` +
-				`<table style="width:100%; border-collapse:collapse">` +
+				`<table style="width:100%; min-width:32ch; max-width:70ch; border-collapse:collapse">` +
 				`<tr><th align="left" style="padding:0 12px 2px 0">Profile</th>` +
 				`<th align="left" style="padding:0 0 2px 0">Scope</th></tr>` +
 				`<tr><td style="padding:0 12px 0 0">${escapeHtml(label)}</td>` +
 				`<td>${SCOPE_LABELS[scope]}</td></tr>` +
 				`</table>\n\n` +
-				`Click to choose where the profile applies ` +
-				`(this file, this workspace, or the global default).`,
+				`Choose profile and scope`,
 		);
 		md.supportHtml = true;
 		this.item.tooltip = md;

@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { CodeEntry, CodeVariant } from "../dictionary/types";
 import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
-import { parseParamValues, selectVariant, selectorLabel, selectorParams } from "../dictionary/variantSelection";
+import { effectiveParams, parseParamValues, selectVariant, selectorLabel, selectorParams } from "../dictionary/variantSelection";
 import { escapeMarkdown } from "../markdown";
 
 /** Characters that can start or continue a completable G-code token. */
@@ -236,12 +236,10 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		// the full documented set — no variant is active yet.
 		const selection = selectVariant(entry, values);
 		const variant = selection?.matched ? selection.variant : undefined;
-		const paramDocs = variant?.parameterDocs
-			? { ...entry.parameters, ...variant.parameterDocs }
-			: entry.parameters;
+		const paramDocs = effectiveParams(entry, variant);
 		const letters = variant?.parameters
 			? [...variant.parameters]
-			: Object.keys(paramDocs ?? {});
+			: Object.keys(paramDocs);
 		const offered = new Set(letters);
 		for (const p of selectorParams(entry)) {
 			offered.add(p);
@@ -251,13 +249,13 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			if (used.has(letter)) {
 				continue;
 			}
-			const doc = paramDocs?.[letter];
-			if (!doc) {
+			const spec = paramDocs[letter.toUpperCase()];
+			if (!spec) {
 				continue;
 			}
 			const item = new vscode.CompletionItem(letter, vscode.CompletionItemKind.Field);
 			item.detail = `Parameter for ${entry.code}`;
-			item.documentation = this.paramDocs(entry, letter, doc);
+			item.documentation = this.paramDocs(entry, letter, spec.description);
 			item.insertText = letter;
 			item.filterText = letter;
 			item.sortText = `0-${letter}`;
@@ -302,11 +300,11 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			md.appendMarkdown(`Selected by \`${selectorLabel(variant.selector)}\`\n\n`);
 		}
 		if (variant.parameters) {
-			const docs = { ...entry.parameters, ...variant.parameterDocs };
+			const docs = effectiveParams(entry, variant);
 			const params = [...variant.parameters]
 				.map((l) => {
-					const d = docs[l];
-					return d ? `- **${l}** — ${d}` : `- **${l}**`;
+					const d = docs[l.toUpperCase()];
+					return d ? `- **${l}** — ${d.description}` : `- **${l}**`;
 				})
 				.join("\n");
 			md.appendMarkdown(`${params}\n\n`);

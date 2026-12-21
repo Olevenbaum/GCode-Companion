@@ -31,7 +31,40 @@
                     "parameters": {
                         "type": "object",
                         "additionalProperties": {
-                            "type": "string"
+                            "oneOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "description": {
+                                            "type": "string"
+                                        },
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "integer",
+                                                "number",
+                                                "string"
+                                            ]
+                                        },
+                                        "required": {
+                                            "type": "boolean"
+                                        },
+                                        "allowedValues": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": [
+                                                    "string",
+                                                    "number"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "variants": {
@@ -45,6 +78,13 @@
                                 },
                                 "parameters": {
                                     "type": "string"
+                                },
+                                "required": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z]$"
+                                    }
                                 },
                                 "snippet": {
                                     "type": "string"

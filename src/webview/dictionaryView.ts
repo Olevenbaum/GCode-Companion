@@ -430,12 +430,13 @@ ${body}
 	}
 
 	private row(e: CodeEntry, showSource = false): string {
-		const paramDocs = e.parameters
-			? Object.values(e.parameters).join(" ")
-			: "";
+		const paramList = e.parameters
+			? Object.values(e.parameters).map((p) => p.description)
+			: [];
+		const paramDocs = paramList.join(" ");
 		const params = e.parameters
 			? `<div class="params">${Object.entries(e.parameters)
-					.map(([l, d]) => `<b>${escapeHtml(l)}</b>&nbsp;${mdInline(d)}`)
+					.map(([l, d]) => `<b>${escapeHtml(l)}</b>&nbsp;${mdInline(d.description)}`)
 					.join(" &nbsp;&middot;&nbsp; ")}</div>`
 			: "";
 		const src = showSource

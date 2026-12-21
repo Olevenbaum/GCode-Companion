@@ -17,7 +17,24 @@
                     "counters": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z]\\d+(\\.\\d+)?$" } },
                     "parameters": {
                         "type": "object",
-                        "additionalProperties": { "type": "string" }
+                        "additionalProperties": {
+                            "oneOf": [
+                                { "type": "string" },
+                                {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "description": { "type": "string" },
+                                        "type": { "type": "string", "enum": ["integer", "number", "string"] },
+                                        "required": { "type": "boolean" },
+                                        "allowedValues": {
+                                            "type": "array",
+                                            "items": { "type": ["string", "number"] }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
                     },
                     "variants": {
                         "type": "array",
@@ -27,6 +44,10 @@
                             "properties": {
                                 "label": { "type": "string" },
                                 "parameters": { "type": "string" },
+                                "required": {
+                                    "type": "array",
+                                    "items": { "type": "string", "pattern": "^[A-Za-z]$" }
+                                },
                                 "snippet": { "type": "string" },
                                 "selector": {
                                     "type": "object",

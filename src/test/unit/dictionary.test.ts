@@ -2,6 +2,7 @@ import * as assert from "assert";
 import { normalizeCode, parseProfileRef } from "../../dictionary/dictionaryService";
 import { parseCodeSpec } from "../../dictionary/loader";
 import { parameterIssues, parseParamValues, selectVariant, selectorIssues, selectorLabel, selectorParams } from "../../dictionary/variantSelection";
+import { compareCodes } from "../../dictionary/codeOrder";
 import { CodeEntry } from "../../dictionary/types";
 
 describe("normalizeCode", () => {
@@ -43,7 +44,8 @@ describe("parseCodeSpec", () => {
 			variants: ["Simple", { label: "Peck drill", parameters: "Q" }],
 		});
 		assert.strictEqual(spec.description, "Drill cycle");
-		assert.strictEqual(spec.parameters?.X, "X position");
+		assert.strictEqual(spec.parameters?.X.description, "X position");
+		assert.strictEqual(spec.parameters?.Z.description, "Depth");
 		assert.strictEqual(spec.variants?.length, 2);
 		assert.strictEqual(spec.variants?.[0].label, "Simple");
 		assert.strictEqual(spec.variants?.[1].parameters, "Q");
@@ -81,6 +83,25 @@ describe("parseCodeSpec", () => {
 		assert.deepStrictEqual(spec.counters, ["G40"]);
 		assert.strictEqual(parseCodeSpec({ description: "No counters" }).counters, undefined);
 	});
+
+	it("normalizes rich parameter specs and uppercase letters", () => {
+		const spec = parseCodeSpec({
+			description: "Rich params",
+			parameters: {
+				p: { description: "Mode", type: "integer", required: true, allowedValues: [0, 1, 2] },
+				x: "Plain doc",
+			},
+			variants: [{ label: "V", parameters: "PX", required: ["X", "Y"] }],
+		});
+		assert.deepStrictEqual(spec.parameters?.P, {
+			description: "Mode",
+			type: "integer",
+			required: true,
+			allowedValues: [0, 1, 2],
+		});
+		assert.deepStrictEqual(spec.parameters?.X, { description: "Plain doc" });
+		assert.deepStrictEqual(spec.variants?.[0].required, ["X", "Y"]);
+	});
 });
 
 describe("variantSelection", () => {
@@ -89,7 +110,11 @@ describe("variantSelection", () => {
 		description: "test",
 		source: "general",
 		origin: "test",
-		parameters: { P: "Mode", X: "X pos", Y: "Y pos" },
+		parameters: {
+			P: { description: "Mode" },
+			X: { description: "X pos" },
+			Y: { description: "Y pos" },
+		},
 		variants: [
 			{ label: "First", parameters: "PX", selector: { param: "P", value: 1 } },
 			{ label: "Second", parameters: "PY", selector: { param: "P", value: 2 } },
@@ -158,8 +183,79 @@ describe("variantSelection", () => {
 		assert.strictEqual(parameterIssues("G1 P#2", entry).length, 0); // variable value ok
 	});
 
+	it("parameterIssues flags letters outside the matched variant's set", () => {
+		// P2 selects the "PY" variant — X is documented but not valid there
+		assert.strictEqual(parameterIssues("G1 P2 Y5 X1", entry).length, 1);
+		assert.strictEqual(parameterIssues("G1 P2 Y5", entry).length, 0);
+		// unmatched selector -> no strict check
+		assert.strictEqual(parameterIssues("G1 P9 Y5 X1", entry).length, 1); // only P9 issue
+		// variant without its own parameters string -> no strict check
+		const loose: CodeEntry = {
+			...entry,
+			variants: [{ label: "v", selector: { param: "P", value: 2 } }],
+		};
+		assert.strictEqual(parameterIssues("G1 P2 Y5 X1", loose).length, 0);
+	});
+
 	it("parameterIssues skips entries with no documented params", () => {
 		const bare: CodeEntry = { code: "G4", description: "dwell", source: "general", origin: "t" };
 		assert.strictEqual(parameterIssues("G4 P0.5 S2", bare).length, 0);
+	});
+
+	it("parameterIssues flags missing required parameters", () => {
+		const req: CodeEntry = {
+			code: "G1",
+			description: "test",
+			source: "general",
+			origin: "test",
+			parameters: {
+				F: { description: "Feed", required: true },
+				X: { description: "X pos" },
+			},
+		};
+		assert.strictEqual(parameterIssues("G1 X5", req).length, 1); // F missing
+		assert.strictEqual(parameterIssues("G1 X5 F100", req).length, 0);
+		// required letter not documented anywhere -> no noise
+		const odd: CodeEntry = {
+			...req,
+			parameters: { X: { description: "X", required: true } },
+			variants: [{ label: "v", parameters: "X", required: ["Q"] }],
+		};
+		assert.strictEqual(parameterIssues("G1 X5", odd).length, 0);
+	});
+
+	it("variant required lists override entry-level flags when matched", () => {
+		const v: CodeEntry = {
+			code: "G7",
+			description: "test",
+			source: "general",
+			origin: "test",
+			parameters: {
+				P: { description: "Mode" },
+				X: { description: "X", required: true },
+				Y: { description: "Y" },
+			},
+			variants: [
+				{ label: "A", parameters: "PXY", selector: { param: "P", value: 1 }, required: ["Y"] },
+			],
+		};
+		// P1 selects the variant: only Y required (X flag overridden)
+		assert.strictEqual(parameterIssues("G7 P1", v).length, 1); // Y missing
+		assert.strictEqual(parameterIssues("G7 P1 Y2", v).length, 0);
+		// no selector match -> entry-level flags apply (X required)
+		assert.strictEqual(parameterIssues("G7 X1", v).length, 0);
+		assert.strictEqual(parameterIssues("G7", v).length, 1); // X missing
+	});
+});
+
+describe("compareCodes", () => {
+	it("sorts numerically within a letter, decimals after the base code", () => {
+		const sorted = ["G70", "G69.2", "G69", "G69.1", "G68", "M2", "G9"].sort(compareCodes);
+		assert.deepStrictEqual(sorted, ["G9", "G68", "G69", "G69.1", "G69.2", "G70", "M2"]);
+	});
+
+	it("orders G-codes before M-codes before T-codes", () => {
+		assert.ok(compareCodes("T1", "M2") > 0);
+		assert.ok(compareCodes("G1", "M1") < 0);
 	});
 });

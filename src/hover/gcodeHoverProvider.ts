@@ -1,8 +1,9 @@
 import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { CodeEntry, CodeVariant } from "../dictionary/types";
-import { parseParamValues, selectVariant, selectorLabel, selectorParams } from "../dictionary/variantSelection";
+import { parseParamValues, selectVariant, selectorLabel, selectorParams, effectiveParams, paramRequired } from "../dictionary/variantSelection";
 import { MODAL_GROUPS } from "../dictionary/modalGroups";
+import { compareCodes } from "../dictionary/codeOrder";
 import { escapeMarkdown } from "../markdown";
 
 const CODE_AT = /[GMTgmt]\d*(\.\d+)?/g;
@@ -57,10 +58,8 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 		// Variant-specific docs only apply when a selector value actually
 		// matched on this line — otherwise show the full parameter set.
 		const variant = selection?.matched ? selection.variant : undefined;
-		// Variant docs layer over the entry's parameter docs
-		const paramDocs = variant?.parameterDocs
-			? { ...entry.parameters, ...variant.parameterDocs }
-			: entry.parameters;
+		// Variant docs layer over the entry's parameter specs
+		const paramSpecs = effectiveParams(entry, variant);
 
 		if (variant && selection) {
 			const sel = variant.selector ? ` — selected by \`${selectorLabel(variant.selector)}\`` : "";
@@ -71,19 +70,29 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 		// else all documented parameters
 		const letters = variant?.parameters
 			? [...variant.parameters]
-			: Object.keys(paramDocs ?? {});
-		const documented = letters.filter((l) => paramDocs?.[l]);
+			: Object.keys(paramSpecs);
+		const documented = letters.filter((l) => paramSpecs[l.toUpperCase()]);
 		// Always surface selector params even if the variant omits them
 		for (const p of selectorParams(entry)) {
-			if (!documented.includes(p) && paramDocs?.[p] !== undefined) {
-				documented.push(p);
+			const up = p.toUpperCase();
+			if (!documented.includes(up) && paramSpecs[up]) {
+				documented.push(up);
 			}
 		}
 
 		if (documented.length > 0) {
 			md.appendMarkdown("**Parameters**\n\n");
+			md.appendMarkdown("| Parameter | Required | Type / Values | Description |\n");
+			md.appendMarkdown("| --- | --- | --- | --- |\n");
 			for (const letter of documented) {
-				md.appendMarkdown(`- **${letter}** — ${paramDocs![letter]}\n`);
+				const spec = paramSpecs[letter.toUpperCase()];
+				const required = paramRequired(entry, variant, letter) ? "yes" : "—";
+				const type = spec?.type ?? "—";
+				const values = spec?.allowedValues?.length
+					? ` (${spec.allowedValues.join(", ")})`
+					: "";
+				const desc = (spec?.description ?? "").replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+				md.appendMarkdown(`| **${letter.toUpperCase()}** | ${required} | ${type}${values} | ${desc} |\n`);
 			}
 			md.appendMarkdown("\n");
 		}
@@ -94,7 +103,8 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 		}
 
 		if (entry.counters?.length) {
-			md.appendMarkdown(`**Cancelled by:** ${entry.counters.join(", ")}\n\n`);
+			const sorted = [...entry.counters].sort(compareCodes);
+			md.appendMarkdown(`**Cancelled by:** ${sorted.join(", ")}\n\n`);
 		}
 
 		if (entry.variants?.length) {

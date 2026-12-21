@@ -390,7 +390,10 @@ export class DictionaryEditorView {
         $('f-variants').value = (typeof v === 'object' && v && v.variants) ? JSON.stringify(v.variants, null, 2) : '';
         var p = $('params'); p.innerHTML = '';
         if (typeof v === 'object' && v && v.parameters) {
-            Object.keys(v.parameters).forEach(function (k) { addParamRow(k, v.parameters[k]); });
+            Object.keys(v.parameters).forEach(function (k) {
+                var pv = v.parameters[k];
+                addParamRow(k, typeof pv === 'string' ? pv : (pv && pv.description) || '');
+            });
         }
         if (!$('params').children.length) { addParamRow(); }
         $('form').style.display = 'block';

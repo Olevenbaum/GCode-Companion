@@ -101,12 +101,26 @@ export interface VariantSelector {
     value: string | number;
 }
 
+/** Rich parameter metadata; a plain string in JSON means `{description: string}`. */
+export interface ParamSpec {
+    /** documentation shown in hover/completions */
+    description: string;
+    /** expected value kind, e.g. "integer", "number" */
+    type?: "integer" | "number" | "string";
+    /** whether the parameter must be present (entry level; variants may override via `required`) */
+    required?: boolean;
+    /** documented allowed values, e.g. [0, 1, 2] for a mode selector */
+    allowedValues?: (string | number)[];
+}
+
 /** An alternative parameter set / usage mode for a code. */
 export interface CodeVariant {
     /** short label shown in completions, e.g. "Rotate about Z axis" */
     label?: string;
     /** parameter letters accepted by this variant, e.g. "XYZIJK" */
     parameters?: string;
+    /** letters that must be present when this variant is active; overrides entry-level `required` flags */
+    required?: string[];
     /** VS Code snippet syntax inserted after the code word */
     snippet?: string;
     /** when set, this variant applies only while param == value on the line */
@@ -123,8 +137,8 @@ export interface CodeEntry {
     source: EntrySource;
     /** human-readable origin, e.g. "general", "Marlin firmware", "~/.gcode/dictionary.json" */
     origin: string;
-    /** parameter letter -> documentation, e.g. { "X": "Target X position" } */
-    parameters?: Record<string, string>;
+    /** parameter letter -> spec (description, type, required, allowedValues) */
+    parameters?: Record<string, ParamSpec>;
     /** alternative usages of the code with their own parameter sets */
     variants?: CodeVariant[];
     /** modal group number (see MODAL_GROUPS), e.g. 1 = motion */
