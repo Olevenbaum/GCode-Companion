@@ -1,0 +1,271 @@
+{
+	"G5": {
+		"description": "**AI contour control** — high-precision contouring mode (Fanuc option). `G05 P10xxx Lxxx` calls a high-speed machining cycle; `G05 P0` ends AI contour control.",
+		"parameters": {
+			"P": "Start number of machining cycle to call (P10000–P10999) or 0 to end",
+			"L": "Repeat count of the machining cycle (L1–L999, default 1)"
+		}
+	},
+	"G8": {
+		"description": "**AI contour control on/off** — `G08 P1` enables, `G08 P0` disables.",
+		"parameters": {
+			"P": "1 = AI contour control on, 0 = off"
+		}
+	},
+	"G10": {
+		"description": "**Data setting** — programmable data input. Writes tool compensation or workpiece origin offset values into CNC memory. P always selects the target table entry number.",
+		"group": 0,
+		"parameters": {
+			"L": "Data type: 01/L10 = geometry offset, L11 = wear offset, L12/L13 = geometry/wear offset part 2, L20 = workpiece origin offset",
+			"P": "Target number: compensation number (tool offsets) or workpiece coordinate system number (L20)",
+			"R": "Offset value for tool radius/geometry compensation (mm)",
+			"H": "Tool length compensation number (tool length offset forms)",
+			"D": "Tool radius compensation number (tool radius offset forms)",
+			"X": "Offset value X / workpiece origin offset X",
+			"Y": "Offset value Y / workpiece origin offset Y",
+			"Z": "Offset value Z / workpiece origin offset Z",
+			"Q": "Tool length value / extra axis value"
+		},
+		"variants": [
+			{
+				"label": "Set workpiece origin offset (G54 pair)",
+				"parameters": "LPXYZ",
+				"snippet": "G90 G10 L20 P1 X${1:0} Y${2:0} Z${3:0}"
+			},
+			{
+				"label": "Set tool radius offset",
+				"parameters": "LPR",
+				"snippet": "G10 L10 P${1:1} R${2:0}"
+			}
+		]
+	},
+	"G12.1": {
+		"description": "**Polar coordinate interpolation mode on** — converts Cartesian commands into coordinated linear + rotary axis motion (e.g. groove around the rotating workpiece). Requires the polar coordinate interpolation option.",
+		"group": 15,
+		"parameters": {}
+	},
+	"G13.1": {
+		"description": "**Polar coordinate interpolation cancel** — returns to normal Cartesian motion.",
+		"group": 15,
+		"parameters": {}
+	},
+	"G17.1": {
+		"description": "**Plane selection (program input)** — P selects which plane/face is active for program input and plane-dependent functions.",
+		"group": 2,
+		"parameters": {
+			"P": "Plane number P1–P5 (selects the active face/plane)"
+		}
+	},
+	"G22": {
+		"description": "**Stored stroke check on** — alarms if a move would exceed the stored stroke limit area (parameter-defined).",
+		"parameters": {}
+	},
+	"G23": {
+		"description": "**Stored stroke check off**.",
+		"parameters": {}
+	},
+	"G25": {
+		"description": "**Spindle speed fluctuation detection off**.",
+		"parameters": {}
+	},
+	"G26": {
+		"description": "**Spindle speed fluctuation detection on** — alarms if spindle speed deviates from the commanded value beyond the set tolerance.",
+		"parameters": {}
+	},
+	"G27": {
+		"description": "**Reference position return check** — verifies the tool is at the reference position; alarms otherwise. No motion.",
+		"group": 0,
+		"parameters": {
+			"X": "Check X axis",
+			"Y": "Check Y axis",
+			"Z": "Check Z axis",
+			"A": "Check A axis",
+			"B": "Check B axis",
+			"C": "Check C axis"
+		}
+	},
+	"G28.2": {
+		"description": "**Reference position return without in-position check** — same as G28 but does not wait for the in-position signal.",
+		"group": 0,
+		"parameters": {
+			"X": "Intermediate point X",
+			"Y": "Intermediate point Y",
+			"Z": "Intermediate point Z"
+		}
+	},
+	"G29": {
+		"description": "**Movement from reference position** — moves to the position stored by the last G28 (start point stored at reference return).",
+		"group": 0,
+		"parameters": {
+			"X": "Target X",
+			"Y": "Target Y",
+			"Z": "Target Z"
+		}
+	},
+	"G30.1": {
+		"description": "**Floating reference position return (Fanuc)** — returns via intermediate point to a position shifted by the manual handle from the reference position. (Note: the general dictionary describes a different LinuxCNC meaning.)",
+		"group": 0,
+		"parameters": {
+			"X": "Intermediate point X",
+			"Y": "Intermediate point Y",
+			"Z": "Intermediate point Z"
+		}
+	},
+	"G34": {
+		"description": "**Variable-lead threading (lathe)** — thread with varying lead along the thread length.",
+		"group": 0,
+		"parameters": {
+			"X": "Thread end X",
+			"Z": "Thread end Z",
+			"F": "Lead",
+			"K": "Thread depth",
+			"Q": "First taper amount"
+		}
+	},
+	"G54.1": {
+		"description": "**Additional workpiece coordinate system select** — selects one of the extra work offsets (1–48 or 1–300) registered via MDI or `G10 L20 Pn`.",
+		"group": 12,
+		"parameters": {
+			"P": "Additional workpiece coordinate system number (1–48 or 1–300)"
+		},
+		"variants": [
+			{
+				"label": "Select extra WCS #10",
+				"parameters": "P",
+				"snippet": "P${1:10}"
+			}
+		]
+	},
+	"G54.2": {
+		"description": "**Rotary table dynamic fixture offset** — applies a fixture offset for rotary-table machining.",
+		"group": 12,
+		"parameters": {
+			"P": "Reference fixture offset value number (P0 cancels)"
+		}
+	},
+	"G54.4": {
+		"description": "**Workpiece setting error compensation** — compensates for workpiece setting errors recorded in the compensation table.",
+		"group": 12,
+		"parameters": {
+			"P": "Workpiece setting error compensation number (P0 cancels)"
+		}
+	},
+	"G60": {
+		"description": "**Single direction positioning** — positions so the tool always approaches from the same direction (eliminates backlash).",
+		"group": 0,
+		"parameters": {}
+	},
+	"G62": {
+		"description": "**Automatic corner override** — corner deceleration is handled automatically in cutting mode.",
+		"group": 13,
+		"parameters": {}
+	},
+	"G63": {
+		"description": "**Tapping mode** — feed and spindle are synchronized for rigid tapping.",
+		"group": 13,
+		"parameters": {}
+	},
+	"G68.4": {
+		"description": "**Tilted working plane indexing (incremental multi-command)** — same parameters as G68.2 but applied in incremental form for multi-axis heads.",
+		"group": 16,
+		"parameters": {
+			"P": "Tilted plane mode selector (1–4, same as G68.2)",
+			"X": "Origin X",
+			"Y": "Origin Y",
+			"Z": "Origin Z",
+			"I": "Vector/Euler component 1",
+			"J": "Vector/Euler component 2",
+			"K": "Vector/Euler component 3"
+		}
+	},
+	"G69.1": {
+		"description": "**3-D coordinate conversion cancel (Fanuc)** — cancels G68/G68.1 coordinate conversion. (The general dictionary describes a Mitsubishi-specific meaning.)",
+		"group": 16,
+		"parameters": {}
+	},
+	"G72.1": {
+		"description": "**Figure copy (rotary copy)** — repeats a figure around a center point; the sub-figure is defined in a called program or following blocks.",
+		"group": 0,
+		"parameters": {
+			"P": "Program number containing the figure definition (P0 = inline definition)",
+			"L": "Number of figure copies",
+			"X": "Copy center X",
+			"Y": "Copy center Y",
+			"Z": "Copy center Z / incremental shift",
+			"R": "Rotation angle per copy / radius",
+			"I": "Linear copy spacing X",
+			"J": "Linear copy spacing Y",
+			"K": "Linear copy spacing Z"
+		}
+	},
+	"G72.2": {
+		"description": "**Figure copy (linear copy)** — repeats a figure along a linear direction.",
+		"group": 0,
+		"parameters": {
+			"P": "Program number containing the figure definition",
+			"L": "Number of copies",
+			"I": "Copy spacing vector component 1",
+			"J": "Copy spacing vector component 2",
+			"K": "Copy spacing vector component 3"
+		}
+	},
+	"G75": {
+		"description": "**Lathe grooving cycle** — rough/finish groove on outer or inner diameter.",
+		"group": 0,
+		"parameters": {
+			"X": "Groove bottom X (diameter or radius per G7x mode)",
+			"Z": "Groove end Z",
+			"R": "Retract amount",
+			"Q": "Peck/groove depth increment",
+			"P": "Finish allowance",
+			"F": "Feed rate",
+			"S": "Spindle speed",
+			"T": "Tool number"
+		}
+	},
+	"G77": {
+		"description": "**Lathe turning cycle (system B/C)** — outer/inner diameter turning cycle.",
+		"group": 0,
+		"parameters": {}
+	},
+	"G78": {
+		"description": "**Lathe threading cycle (system B/C)**.",
+		"group": 0,
+		"parameters": {}
+	},
+	"G79": {
+		"description": "**Lathe end-face turning cycle (system B/C)**.",
+		"group": 0,
+		"parameters": {}
+	},
+	"G96.1": {
+		"description": "**Spindle indexing execution (waiting for completion)** — next block starts after spindle indexing finishes.",
+		"group": 0,
+		"parameters": {
+			"P": "Spindle indexing position/angle",
+			"R": "Spindle indexing parameters"
+		}
+	},
+	"G96.2": {
+		"description": "**Spindle indexing execution (not waiting for completion)** — next block starts without waiting for spindle indexing.",
+		"group": 0,
+		"parameters": {
+			"P": "Spindle indexing position/angle",
+			"R": "Spindle indexing parameters"
+		}
+	},
+	"G96.3": {
+		"description": "**Spindle indexing completion check** — waits for indexing completion before continuing.",
+		"group": 0,
+		"parameters": {
+			"P": "Spindle indexing position/angle"
+		}
+	},
+	"G96.4": {
+		"description": "**SV speed control mode on** — spindle speed controlled via servo for live tooling.",
+		"group": 0,
+		"parameters": {
+			"P": "Spindle speed value"
+		}
+	}
+}
