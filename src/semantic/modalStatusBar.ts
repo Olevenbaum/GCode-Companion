@@ -1,7 +1,7 @@
 /**
  * Status-bar presentation and stat-row resolution for the best-effort
  * modal state: the {@linkcode ModalStatusBarItem} itself plus the
- * {@linkcode STATE_STATS} catalog consumed by the Program State view and
+ * {@link STATE_STATS} catalog consumed by the Program State view and
  * `gcode.showProgramState`.
  */
 import * as vscode from "vscode";

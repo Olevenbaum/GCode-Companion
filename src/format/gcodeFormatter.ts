@@ -1,5 +1,5 @@
 /**
- * G-code document formatter: pure {@linkcode formatGcode} core plus the
+ * G-code document formatter: pure {@link formatGcode} core plus the
  * {@linkcode GcodeFormattingProvider} bridging VS Code formatting options
  * and `gcode.format.*`/profile settings.
  */
@@ -461,7 +461,7 @@ export function formatGcode(text: string, opts: FormatOptions): string {
 
 /**
  * VS Code formatting provider that reads `gcode.format.*` settings and the
- * active profile's `format` block, then delegates to {@linkcode formatGcode}.
+ * active profile's `format` block, then delegates to {@link formatGcode}.
  */
 export class GcodeFormattingProvider implements vscode.DocumentFormattingEditProvider {
 	/**
