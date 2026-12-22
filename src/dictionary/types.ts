@@ -1,12 +1,12 @@
 /**
  * Core type definitions for the G-code dictionary system.
  *
- * These types describe machine profiles ({@link ProfileRef},
- * {@link ManufacturerProfile}, {@link MachineProfile}), the normalized
- * dictionary entries produced by the loaders ({@link CodeEntry}), and the
+ * These types describe machine profiles ({@linkcode ProfileRef},
+ * {@linkcode ManufacturerProfile}, {@linkcode MachineProfile}), the normalized
+ * dictionary entries produced by the loaders ({@linkcode CodeEntry}), and the
  * rich parameter/variant metadata used by completion, hover and
- * diagnostics ({@link ParamSpec}, {@link CodeVariant},
- * {@link VariantSelector}). See docs/dictionary-format.md for the JSON
+ * diagnostics ({@linkcode ParamSpec}, {@linkcode CodeVariant},
+ * {@linkcode VariantSelector}). See docs/dictionary-format.md for the JSON
  * shapes these types are parsed from.
  */
 
@@ -45,7 +45,7 @@ export interface ProfileFormat {
 	lineTerminator?: string | LineTerminatorSpec;
 }
 
-/** Per-kind overrides for {@link ProfileFormat.lineTerminator}. */
+/** Per-kind overrides for {@linkcode ProfileFormat.lineTerminator}. */
 export interface LineTerminatorSpec {
 	/** terminator for code-only lines; fallback for comment/mixed when unset */
 	code?: string;
@@ -111,18 +111,18 @@ export interface MachineProfile {
 	format?: ProfileFormat;
 	/**
 	 * Program-state stat ids hidden in the Program State view; unioned
-	 * with the manufacturer profile's list (see {@link ManufacturerProfile}).
+	 * with the manufacturer profile's list (see {@linkcode ManufacturerProfile}).
 	 */
 	hiddenStats?: string[];
 }
 
-/** Any selectable profile — see {@link ManufacturerProfile} and {@link MachineProfile}. */
+/** Any selectable profile — see {@linkcode ManufacturerProfile} and {@linkcode MachineProfile}. */
 export type Profile = ManufacturerProfile | MachineProfile;
 
-/** Which dictionary layer a {@link CodeEntry} came from. */
+/** Which dictionary layer a {@linkcode CodeEntry} came from. */
 export type EntrySource = "general" | "manufacturer" | "machine" | "user-global" | "user-workspace" | "inline";
 
-/** Selects a {@link CodeVariant} when a parameter carries a specific value, e.g. P2. */
+/** Selects a {@linkcode CodeVariant} when a parameter carries a specific value, e.g. P2. */
 export interface VariantSelector {
 	/** parameter letter, e.g. "P" */
 	param: string;
@@ -142,7 +142,7 @@ export interface ParamSpec {
 	allowedValues?: (string | number)[];
 }
 
-/** An alternative parameter set / usage mode for a {@link CodeEntry}. */
+/** An alternative parameter set / usage mode for a {@linkcode CodeEntry}. */
 export interface CodeVariant {
 	/** short label shown in completions, e.g. "Rotate about Z axis" */
 	label?: string;
@@ -164,7 +164,7 @@ export interface CodeEntry {
 	code: string;
 	/** short description, may contain Markdown */
 	description: string;
-	/** which dictionary layer defined this entry — see {@link EntrySource} */
+	/** which dictionary layer defined this entry — see {@linkcode EntrySource} */
 	source: EntrySource;
 	/** human-readable origin, e.g. "general", "Marlin firmware", "~/.gcode/dictionary.json" */
 	origin: string;

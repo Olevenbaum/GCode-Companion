@@ -1,7 +1,7 @@
 /**
  * GitHub pull-request submission for custom profiles: authenticates via
  * VS Code's GitHub provider, forks/branches/uploads through the REST API
- * and opens the PR. See {@link submitProfileRef} for the UI flow.
+ * and opens the PR. See {@linkcode submitProfileRef} for the UI flow.
  */
 import * as vscode from "vscode";
 import * as fs from "fs";
@@ -51,7 +51,7 @@ interface GhUser {
  *
  * @param token OAuth access token
  * @param method HTTP method
- * @param apiPath path appended to {@link API}
+ * @param apiPath path appended to {@linkcode API}
  * @param body optional JSON request body
  * @returns parsed JSON response; undefined on 404
  */

@@ -3,7 +3,7 @@
  * syntax errors (sequence numbers, code words, GOTO targets), selector and
  * parameter mismatches against the dictionary, line-structure violations and
  * per-line `*nn` checksums, plus modal-state warnings delegated to
- * {@link checkModalState}. All findings respect the `gcode.warn*` settings.
+ * {@linkcode checkModalState}. All findings respect the `gcode.warn*` settings.
  */
 import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";

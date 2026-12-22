@@ -1,6 +1,6 @@
 /**
  * Opt-in cross-device sync for user dictionaries and profiles via VS Code
- * Settings Sync. See {@link UserDataSync} for the mechanism.
+ * Settings Sync. See {@linkcode UserDataSync} for the mechanism.
  */
 import * as vscode from "vscode";
 import * as fs from "fs";
@@ -50,7 +50,7 @@ export class UserDataSync implements vscode.Disposable {
 	 * bundle arrives.
 	 */
 	private static readonly RESTORE_CHECK_DELAYS_MS = [1500, 20000, 90000];
-	/** index into {@link RESTORE_CHECK_DELAYS_MS} of the next pending check */
+	/** index into {@linkcode RESTORE_CHECK_DELAYS_MS} of the next pending check */
 	private restoreCheckIndex = 0;
 
 	/**
@@ -94,7 +94,7 @@ export class UserDataSync implements vscode.Disposable {
 	}
 
 	/**
-	 * Runs {@link maybeRestore} at each delay in RESTORE_CHECK_DELAYS_MS.
+	 * Runs {@linkcode maybeRestore} at each delay in RESTORE_CHECK_DELAYS_MS.
 	 * Re-armed by maybeRestore itself while no synced bundle has been found,
 	 * giving Settings Sync time to deliver remote data before we push local.
 	 */
@@ -162,8 +162,8 @@ export class UserDataSync implements vscode.Disposable {
 	}
 
 	/**
-	 * Serializes the user root into a {@link SyncBundle} JSON string,
-	 * enforcing {@link MAX_BUNDLE_BYTES}.
+	 * Serializes the user root into a {@linkcode SyncBundle} JSON string,
+	 * enforcing {@linkcode MAX_BUNDLE_BYTES}.
 	 *
 	 * @returns the bundle JSON plus a comparison-stable files JSON, or undefined when oversized
 	 */
@@ -208,7 +208,7 @@ export class UserDataSync implements vscode.Disposable {
 	}
 
 	/**
-	 * Parses a raw globalState value into a {@link SyncBundle}.
+	 * Parses a raw globalState value into a {@linkcode SyncBundle}.
 	 *
 	 * @param raw stored value, expected to be the bundle JSON string
 	 * @returns the bundle, or undefined when absent/malformed

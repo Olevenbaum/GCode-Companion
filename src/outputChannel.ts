@@ -4,7 +4,7 @@
  */
 import * as vscode from "vscode";
 
-/** the shared channel instance, created on first {@link getOutputChannel} call */
+/** the shared channel instance, created on first {@linkcode getOutputChannel} call */
 let channel: vscode.OutputChannel | undefined;
 
 /**

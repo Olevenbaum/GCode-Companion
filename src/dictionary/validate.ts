@@ -3,10 +3,10 @@
  * "G-Code Companion: Validate Dictionaries" command. Mirrors the JSON
  * schemas in dictionaries/schemas/.
  *
- * Covers code dictionaries ({@link validateCodeData}) — code-word keys,
+ * Covers code dictionaries ({@linkcode validateCodeData}) — code-word keys,
  * entry objects with description/parameters/variants/counters — and
- * profile meta files ({@link validateMetaData}) — id, format, hiddenStats,
- * source, verified. {@link validateDictionaryRoot} adds structural checks:
+ * profile meta files ({@linkcode validateMetaData}) — id, format, hiddenStats,
+ * source, verified. {@linkcode validateDictionaryRoot} adds structural checks:
  * per-letter file naming, profile folders missing meta files, and machine
  * profiles referencing unknown manufacturers.
  */
@@ -51,7 +51,7 @@ export interface FileIssues {
 
 /**
  * Validates a parameters map whose values may be plain doc strings or
- * full {@link ParamSpec} objects.
+ * full {@linkcode ParamSpec} objects.
  *
  * @param v the parameters value to check
  * @param where dotted path used in error messages, e.g. "G1.parameters"
@@ -71,7 +71,7 @@ function checkStringMap(v: unknown, where: string, errors: string[]): void {
 
 /**
  * Validates a parameters map whose values may be plain doc strings or
- * full {@link ParamSpec} objects.
+ * full {@linkcode ParamSpec} objects.
  *
  * @param v the parameters value to check
  * @param where dotted path used in error messages, e.g. "G1.parameters"
@@ -382,7 +382,7 @@ export function manufacturerIdsIn(root: string): Set<string> {
  *
  * @param root dictionary root directory to validate
  * @param knownManufacturers optional set of valid manufacturer ids for cross-checks
- * @returns {@link FileIssues} per offending file plus the number of files checked
+ * @returns {@linkcode FileIssues} per offending file plus the number of files checked
  */
 export function validateDictionaryRoot(
 	root: string,

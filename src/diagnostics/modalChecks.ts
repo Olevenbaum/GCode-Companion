@@ -1,7 +1,7 @@
 /**
- * Semantic modal-state checks run by {@link GcodeDiagnostics}: missing
+ * Semantic modal-state checks run by {@linkcode GcodeDiagnostics}: missing
  * feed rates, cutting with the spindle off, and modal settings left
- * active at program end. See {@link checkModalState} for details.
+ * active at program end. See {@linkcode checkModalState} for details.
  */
 import { ModalCodeInfo, ModalState, ModalTracker } from "../semantic/modalModel";
 import { normalizeCode } from "../dictionary/dictionaryService";
@@ -82,7 +82,7 @@ interface PendingModal {
 }
 
 /**
- * Rules deriving {@link PendingKind}s from a {@link ModalState} snapshot,
+ * Rules deriving {@linkcode PendingKind}s from a {@linkcode ModalState} snapshot,
  * with the code that cancels each.
  */
 const PENDING_RULES: {

@@ -62,7 +62,7 @@ export async function showProfileScopePicker(service: DictionaryService): Promis
 	}
 }
 
-/** Profile-picker item: either a concrete {@link ProfileRef} or an "inherit" action. */
+/** Profile-picker item: either a concrete {@linkcode ProfileRef} or an "inherit" action. */
 interface PickItem extends vscode.QuickPickItem {
 	/** profile this item selects, when applicable */
 	ref?: ProfileRef;

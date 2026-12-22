@@ -17,7 +17,7 @@ import {
 } from "../dictionary/variantSelection";
 import { MODAL_GROUPS } from "../dictionary/modalGroups";
 import { compareCodes } from "../dictionary/codeOrder";
-import { escapeMarkdown } from "../markdown";
+import { escapeMarkdown, escapeMarkdownTableCell } from "../markdown";
 
 /** Matches G/M/T code words including decimals, global regex for line scans. */
 const CODE_AT = /[GMTgmt]\d*(\.\d+)?/g;
@@ -108,9 +108,11 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 			for (const letter of documented) {
 				const spec = paramSpecs[letter.toUpperCase()];
 				const required = paramRequired(entry, variant, letter) ? "yes" : "—";
-				const type = spec?.type ?? "—";
-				const values = spec?.allowedValues?.length ? ` (${spec.allowedValues.join(", ")})` : "";
-				const desc = (spec?.description ?? "").replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+				const type = spec?.type ? escapeMarkdownTableCell(spec.type) : "—";
+				const values = spec?.allowedValues?.length
+					? ` (${escapeMarkdownTableCell(spec.allowedValues.join(", "))})`
+					: "";
+				const desc = escapeMarkdownTableCell(spec?.description ?? "");
 				md.appendMarkdown(`| **${letter.toUpperCase()}** | ${required} | ${type}${values} | ${desc} |\n`);
 			}
 			md.appendMarkdown("\n");

@@ -48,7 +48,7 @@ function findToken(masked: string, offset: number): Token | undefined {
 }
 
 /**
- * The {@link vscode.RenameProvider} registered for g-code files.
+ * The {@linkcode vscode.RenameProvider} registered for g-code files.
  * See the module doc for the token model.
  */
 export class GcodeRenameProvider implements vscode.RenameProvider {

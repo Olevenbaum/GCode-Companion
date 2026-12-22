@@ -2,9 +2,9 @@
  * Parameter parsing and validation helpers for dictionary entries.
  *
  * Extracts letter->value assignments from masked G-code lines, selects the
- * applicable {@link CodeVariant} via {@link VariantSelector}, merges
+ * applicable {@linkcode CodeVariant} via {@linkcode VariantSelector}, merges
  * variant-level parameter metadata, and produces the
- * {@link ParameterIssue} / {@link SelectorIssue} diagnostics consumed by
+ * {@linkcode ParameterIssue} / {@linkcode SelectorIssue} diagnostics consumed by
  * src/diagnostics/gcodeDiagnostics.ts.
  */
 import { CodeEntry, CodeVariant, ParamSpec } from "./types";
@@ -49,9 +49,9 @@ function valueMatches(typed: string, expected: string | number): boolean {
 	return typed.toUpperCase() === String(expected).toUpperCase();
 }
 
-/** The {@link CodeVariant} chosen for a line plus how it was chosen. */
+/** The {@linkcode CodeVariant} chosen for a line plus how it was chosen. */
 export interface VariantSelection {
-	/** index into {@link CodeEntry.variants} */
+	/** index into {@linkcode CodeEntry.variants} */
 	index: number;
 	/** the selected variant */
 	variant: CodeVariant;
@@ -67,7 +67,7 @@ export interface VariantSelection {
  *
  * @param entry dictionary entry whose variants are inspected
  * @param params parameter values parsed from the current line
- * @returns the {@link VariantSelection}, or undefined for entries without variants
+ * @returns the {@linkcode VariantSelection}, or undefined for entries without variants
  */
 export function selectVariant(entry: CodeEntry, params: ParamValues): VariantSelection | undefined {
 	/** variants declared on the entry, if any */
@@ -122,7 +122,7 @@ export function selectorLabel(selector: { param: string; value: string | number 
  *
  * @param entry dictionary entry
  * @param variant active variant, if one was selected
- * @returns merged letter -> {@link ParamSpec} map
+ * @returns merged letter -> {@linkcode ParamSpec} map
  */
 export function effectiveParams(entry: CodeEntry, variant?: CodeVariant): Record<string, ParamSpec> {
 	/** merged spec map being built */
@@ -155,7 +155,7 @@ export function paramRequired(entry: CodeEntry, variant: CodeVariant | undefined
 	return entry.parameters?.[l]?.required === true;
 }
 
-/** A malformed selector-parameter value found by {@link selectorIssues}. */
+/** A malformed selector-parameter value found by {@linkcode selectorIssues}. */
 export interface SelectorIssue {
 	/** offset of the parameter letter within the line */
 	start: number;
@@ -167,7 +167,7 @@ export interface SelectorIssue {
 	value: string;
 }
 
-/** A parameter problem found by {@link parameterIssues}. */
+/** A parameter problem found by {@linkcode parameterIssues}. */
 export interface ParameterIssue {
 	/** offset of the offending parameter (or tail end for missing-required) within the line */
 	start: number;
@@ -179,7 +179,7 @@ export interface ParameterIssue {
 
 /** matches G/M/T code words (with optional decimals) on a line */
 const CODE_WORDS = /[GMTgmt]\d*(?:\.\d+)?/g;
-/** like {@link PARAM_ASSIGN} but indexed for matchAll offsets */
+/** like {@linkcode PARAM_ASSIGN} but indexed for matchAll offsets */
 const PARAM_ASSIGN_INDEXED = /([A-Za-z])[ \t]*([-+]?(?:\d+\.?\d*|\.\d+)|#\d[\d.]*|\[[^\]\n]*\])/g;
 
 /**
@@ -190,7 +190,7 @@ const PARAM_ASSIGN_INDEXED = /([A-Za-z])[ \t]*([-+]?(?:\d+\.?\d*|\.\d+)|#\d[\d.]
  *
  * @param line masked line text (comments/strings already stripped)
  * @param entry dictionary entry the line's code resolved to
- * @returns one {@link SelectorIssue} per malformed selector value
+ * @returns one {@linkcode SelectorIssue} per malformed selector value
  */
 export function selectorIssues(line: string, entry: CodeEntry): SelectorIssue[] {
 	/** selector parameter letters declared by the entry's variants */
@@ -251,7 +251,7 @@ export function selectorIssues(line: string, entry: CodeEntry): SelectorIssue[] 
  *
  * @param line masked line text (comments/strings already stripped)
  * @param entry dictionary entry the line's code resolved to
- * @returns {@link ParameterIssue}s for the diagnostics provider
+ * @returns {@linkcode ParameterIssue}s for the diagnostics provider
  */
 export function parameterIssues(line: string, entry: CodeEntry): ParameterIssue[] {
 	/** last code-word match on the line — params belong to it (G90 G0 X0 -> G0) */

@@ -1,10 +1,10 @@
 /**
  * Low-level dictionary file loading and entry normalization.
  *
- * Reads `*.json` code-definition files from disk into {@link RawDictionary}
+ * Reads `*.json` code-definition files from disk into {@linkcode RawDictionary}
  * maps, records source locations for clickable "Source" links, and parses
- * raw JSON values into the normalized {@link ParsedCode} / {@link CodeSpec}
- * shapes consumed by {@link CodeEntry} construction in dictionaryService.
+ * raw JSON values into the normalized {@linkcode ParsedCode} / {@linkcode CodeSpec}
+ * shapes consumed by {@linkcode CodeEntry} construction in dictionaryService.
  */
 import * as fs from "fs";
 import * as path from "path";
@@ -15,9 +15,9 @@ import { legacyFileStage } from "./deprecation";
 export interface CodeSpec {
 	/** short description, may contain Markdown */
 	description?: string;
-	/** parameter letter -> documentation, or a full {@link ParamSpec} object */
+	/** parameter letter -> documentation, or a full {@linkcode ParamSpec} object */
 	parameters?: Record<string, string | ParamSpec>;
-	/** alternative usages of the code — see {@link CodeVariant} */
+	/** alternative usages of the code — see {@linkcode CodeVariant} */
 	variants?: (string | CodeVariant)[];
 	/** modal group number, e.g. 1 = motion */
 	group?: number;
@@ -43,9 +43,9 @@ export interface CodeLocation {
  * Later files overwrite earlier entries, matching merge order.
  *
  * @param text raw file contents to scan
- * @param file absolute path recorded into each {@link CodeLocation}
+ * @param file absolute path recorded into each {@linkcode CodeLocation}
  * @param keys top-level dictionary keys to locate
- * @param locations map filled with key -> {@link CodeLocation}
+ * @param locations map filled with key -> {@linkcode CodeLocation}
  */
 function recordLocations(text: string, file: string, keys: string[], locations: Map<string, CodeLocation>): void {
 	for (const key of keys) {
@@ -58,13 +58,13 @@ function recordLocations(text: string, file: string, keys: string[], locations: 
 	}
 }
 
-/** Normalized view of a {@link RawDictionary} value after parsing. */
+/** Normalized view of a {@linkcode RawDictionary} value after parsing. */
 export interface ParsedCode {
 	/** short description, may contain Markdown */
 	description: string;
-	/** parameter letter -> {@link ParamSpec} */
+	/** parameter letter -> {@linkcode ParamSpec} */
 	parameters?: Record<string, ParamSpec>;
-	/** alternative usages — see {@link CodeVariant} */
+	/** alternative usages — see {@linkcode CodeVariant} */
 	variants?: CodeVariant[];
 	/** modal group number, e.g. 1 = motion */
 	group?: number;
@@ -74,11 +74,11 @@ export interface ParsedCode {
 
 /**
  * Normalizes a raw parameters map: plain-string values become
- * `{description: value}` {@link ParamSpec} objects and letters are
+ * `{description: value}` {@linkcode ParamSpec} objects and letters are
  * upper-cased.
  *
- * @param raw parameters map from a {@link CodeSpec}, or undefined
- * @returns normalized letter -> {@link ParamSpec} map, or undefined when `raw` is absent
+ * @param raw parameters map from a {@linkcode CodeSpec}, or undefined
+ * @returns normalized letter -> {@linkcode ParamSpec} map, or undefined when `raw` is absent
  */
 function parseParams(raw: Record<string, string | ParamSpec> | undefined): Record<string, ParamSpec> | undefined {
 	if (!raw) {
@@ -96,10 +96,10 @@ function parseParams(raw: Record<string, string | ParamSpec> | undefined): Recor
 /**
  * Parses a raw dictionary value into description + parameter docs + variants.
  * Accepts the shorthand string form (description only) as well as the
- * object form described by {@link CodeSpec}.
+ * object form described by {@linkcode CodeSpec}.
  *
- * @param value raw dictionary value from a {@link RawDictionary}
- * @returns normalized {@link ParsedCode}
+ * @param value raw dictionary value from a {@linkcode RawDictionary}
+ * @returns normalized {@linkcode ParsedCode}
  */
 export function parseCodeSpec(value: string | CodeSpec | undefined): ParsedCode {
 	if (typeof value === "string" || value === undefined) {
@@ -141,8 +141,8 @@ export function parseCodeSpec(value: string | CodeSpec | undefined): ParsedCode 
  *
  * @param dir directory to scan for dictionary JSON files
  * @param excludeNames file names to skip (e.g. meta files), matched case-insensitively
- * @param locations optional map filled with key -> {@link CodeLocation} for source links
- * @returns merged {@link RawDictionary}; empty when `dir` is missing or unreadable
+ * @param locations optional map filled with key -> {@linkcode CodeLocation} for source links
+ * @returns merged {@linkcode RawDictionary}; empty when `dir` is missing or unreadable
  */
 export function loadCodeFiles(
 	dir: string,
@@ -184,8 +184,8 @@ export function loadCodeFiles(
  * Reads a single dictionary file; returns {} when missing or invalid.
  *
  * @param file absolute path of the JSON file
- * @param locations optional map filled with key -> {@link CodeLocation} for source links
- * @returns the parsed {@link RawDictionary}, or {} on any failure
+ * @param locations optional map filled with key -> {@linkcode CodeLocation} for source links
+ * @returns the parsed {@linkcode RawDictionary}, or {} on any failure
  */
 export function loadCodeFile(file: string, locations?: Map<string, CodeLocation>): RawDictionary {
 	try {
