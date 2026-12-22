@@ -22,6 +22,15 @@ Quick rules of thumb:
 - Use the provided PR templates ("Add machine profile", "Fix code
   definitions") — they walk through the required files.
 
+### Automated verification
+
+Profile PRs can be checked automatically: comment `/verify` on a pull
+request that adds or changes files under `dictionaries/manufacturers/` or
+`dictionaries/machines/`. A Devin session verifies the code definitions
+against the documentation sources declared in the PR and posts a review
+comment with a verdict. Comment `/verify` again after new commits or
+feedback to re-run it.
+
 ## Code changes
 
 1. Fork the repository and create a branch.

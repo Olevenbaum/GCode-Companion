@@ -6,10 +6,11 @@ name: Verify profile pull request
 # declared in the PR / profile meta files. Repeat the comment any time new
 # commits or feedback land — each run starts a fresh verification.
 #
-# Requires:
-#   - repository secret DEVIN_API_KEY (Devin API key from
-#     https://app.devin.ai settings)
-#   - repository variable DEVIN_VERIFY_ENABLED=true (extra kill-switch)
+# Requires two repository secrets (see https://docs.devin.ai/api-reference/authentication):
+#   - DEVIN_API_KEY: service-user token (starts with "cog_"), created under
+#     app.devin.ai > Settings > Devin API > Service users, with a role that
+#     includes the "Use Devin sessions" permission
+#   - DEVIN_ORG_ID: organization ID shown at the top of the same page
 # Only comments by OWNER / MEMBER / COLLABORATOR are honored, so random
 # users cannot trigger paid Devin sessions.
 
@@ -30,8 +31,7 @@ jobs:
     if: >-
       github.event.issue.pull_request &&
       contains(github.event.comment.body, '/verify') &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
-      vars.DEVIN_VERIFY_ENABLED == 'true'
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
     steps:
       - name: Collect pull request context
         id: pr
@@ -75,6 +75,9 @@ jobs:
         if: steps.pr.outputs.touched == 'true'
         env:
           DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
+          DEVIN_ORG_ID: ${{ secrets.DEVIN_ORG_ID }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
           PR_TITLE: ${{ steps.pr.outputs.title }}
           PR_BODY: ${{ steps.pr.outputs.body }}
           PR_BRANCH: ${{ steps.pr.outputs.branch }}
@@ -128,7 +131,19 @@ jobs:
           PROMPT_EOF
           )
           jq -n --arg prompt "$PROMPT" '{prompt: $prompt}' > payload.json
-          curl -sf -X POST "https://api.devin.ai/v1/sessions" \
+          HTTP_CODE=$(curl -s -o resp.json -w "%{http_code}" -X POST \
+            "https://api.devin.ai/v3/organizations/${DEVIN_ORG_ID}/sessions" \
             -H "Authorization: Bearer $DEVIN_API_KEY" \
             -H "Content-Type: application/json" \
-            -d @payload.json
+            -d @payload.json)
+          if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
+            echo "Devin session started: $(jq -r '.url // .session_id // "ok"' resp.json)"
+          else
+            DETAIL=$(jq -r '.detail // .title // .error_code // empty' resp.json 2>/dev/null | head -c 300)
+            echo "Devin API returned HTTP $HTTP_CODE: $DETAIL"
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body \
+              "Profile verification could not start — the Devin API returned HTTP ${HTTP_CODE}${DETAIL:+ ($DETAIL)}.
+
+          This usually means the Devin organization has no usable credits/quota left, the service-user key expired or lacks the \`UseDevinSessions\` permission, or the repository is not connected to Devin. Check **Settings → Devin API** and the organization's usage page, then comment \`/verify\` again." || true
+            exit 1
+          fi

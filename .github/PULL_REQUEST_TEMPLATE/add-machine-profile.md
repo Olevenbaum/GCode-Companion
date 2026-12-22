@@ -18,6 +18,11 @@ firmware family. For fixing existing code definitions, use the
 
 <!-- links to the documentation these codes come from -->
 
+<!-- Maintainers: comment "/verify" on this PR to run automated dictionary
+     verification — a Devin session checks the code definitions against the
+     declared sources and posts a review comment. Repeat after new commits
+     or feedback to re-verify. -->
+
 ### Checklist
 
 - [ ] JSON files are valid (`npm run compile` not required, but files parse)
