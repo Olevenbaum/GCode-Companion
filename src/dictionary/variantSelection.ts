@@ -179,8 +179,11 @@ export interface ParameterIssue {
 
 /** matches G/M/T code words (with optional decimals) on a line */
 const CODE_WORDS = /[GMTgmt]\d*(?:\.\d+)?/g;
-/** like {@linkcode PARAM_ASSIGN} but indexed for matchAll offsets */
-const PARAM_ASSIGN_INDEXED = /([A-Za-z])[ \t]*([-+]?(?:\d+\.?\d*|\.\d+)|#\d[\d.]*|\[[^\]\n]*\])/g;
+/**
+ * Like {@linkcode PARAM_ASSIGN} but indexed for `matchAll` offsets —
+ * exposes the letter (`m[1]`), raw value (`m[2]`) and match position.
+ */
+export const PARAM_ASSIGN_INDEXED = /([A-Za-z])[ \t]*([-+]?(?:\d+\.?\d*|\.\d+)|#\d[\d.]*|\[[^\]\n]*\])/g;
 
 /**
  * Finds selector parameters on a masked line whose values are not plain
