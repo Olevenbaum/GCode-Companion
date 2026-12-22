@@ -43,16 +43,16 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 	}
 
 	/**
-	 * Recomputes the status bar text/tooltip for the active g-code
-	 * document's effective profile; hides outside g-code files.
+	 * Recomputes the status bar text/tooltip for the effective profile.
+	 * Uses the active g-code document when present (file scope wins);
+	 * otherwise falls back to workspace/global resolution so the item
+	 * stays visible while webviews, browsers or other editors are
+	 * focused.
 	 */
 	private update(): void {
 		const doc = vscode.window.activeTextEditor?.document;
-		if (!doc || doc.languageId !== "gcode") {
-			this.item.hide();
-			return;
-		}
-		const { label, scope } = this.service.activeProfile(doc);
+		const gcodeDoc = doc && doc.languageId === "gcode" ? doc : undefined;
+		const { label, scope } = this.service.activeProfile(gcodeDoc);
 		const scopeText = scope === "global" ? "" : ` (${SCOPE_LABELS[scope]})`;
 		this.item.text = `$(library) Profile: ${label}${scopeText}`;
 		const md = new vscode.MarkdownString(

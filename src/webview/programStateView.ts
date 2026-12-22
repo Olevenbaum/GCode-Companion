@@ -27,6 +27,8 @@ interface StateMessage {
  */
 export class ProgramStateViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
 	private view: vscode.WebviewView | undefined;
+	/** true once a real g-code state has been pushed — keeps the view from blanking on editor switches */
+	private shownState = false;
 	private readonly subscriptions: vscode.Disposable[] = [];
 
 	/**
@@ -90,12 +92,16 @@ export class ProgramStateViewProvider implements vscode.WebviewViewProvider, vsc
 		const editor = vscode.window.activeTextEditor;
 		const doc = editor?.document;
 		if (!editor || !doc || doc.languageId !== "gcode") {
-			view.webview.postMessage({ type: "state", hasDoc: false } satisfies StateMessage);
+			if (!this.shownState) {
+				view.webview.postMessage({ type: "state", hasDoc: false } satisfies StateMessage);
+			}
 			return;
 		}
 		const tracker = this.cache.trackerFor(doc);
 		if (!tracker) {
-			view.webview.postMessage({ type: "state", hasDoc: false } satisfies StateMessage);
+			if (!this.shownState) {
+				view.webview.postMessage({ type: "state", hasDoc: false } satisfies StateMessage);
+			}
 			return;
 		}
 		const line = editor.selection.active.line;
@@ -111,6 +117,7 @@ export class ProgramStateViewProvider implements vscode.WebviewViewProvider, vsc
 		const stats = visibleStateStats(state, filters)
 			.filter((r) => r.id !== "activeCodes")
 			.map((r) => [r.label, r.text] as [string, string]);
+		this.shownState = true;
 		view.webview.postMessage({
 			type: "state",
 			hasDoc: true,

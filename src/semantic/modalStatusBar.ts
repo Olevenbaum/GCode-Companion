@@ -66,14 +66,15 @@ export class ModalStatusBarItem implements vscode.Disposable {
 	}
 
 	/**
-	 * Recomputes the status bar text from the cursor's modal state,
-	 * hiding the item when there is nothing meaningful to show.
+	 * Recomputes the status bar text from the cursor's modal state.
+	 * When the active editor isn't a g-code file (webview, browser,
+	 * output, …) the last computed state is kept instead of hiding —
+	 * the item only hides when there is genuinely nothing to show.
 	 */
 	private refresh(): void {
 		const editor = vscode.window.activeTextEditor;
 		const doc = editor?.document;
 		if (!editor || !doc || doc.languageId !== "gcode" || doc.uri.scheme !== "file") {
-			this.item.hide();
 			return;
 		}
 		const tracker = this.cache.trackerFor(doc);

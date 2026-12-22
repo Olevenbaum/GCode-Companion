@@ -79,6 +79,17 @@ export class ProfileView {
 	}
 
 	/**
+	 * Posts a transient status message to the webview (shown in the
+	 * status line under the toolbar, auto-clears after a few seconds).
+	 *
+	 * @param text status text to display
+	 * @param isError render in the error color
+	 */
+	postStatus(text: string, isError = false): void {
+		void this.panel?.webview.postMessage({ type: "status", text, error: isError });
+	}
+
+	/**
 	 * Builds the full webview HTML for the current {@linkcode ref}: header
 	 * with sources/badge, action toolbar, filters, and origin-grouped
 	 * entry tables.
@@ -197,6 +208,8 @@ export class ProfileView {
     .actions button { padding: 3px 10px; background: var(--vscode-button-secondaryBackground);
                       color: var(--vscode-button-secondaryForeground); border: none; border-radius: 3px; cursor: pointer; }
     .actions button:hover { background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground)); }
+    #status { min-height: 1.2em; font-size: 12px; color: var(--vscode-descriptionForeground); margin: 2px 0 6px; }
+    #status.error { color: var(--vscode-errorForeground); }
     button#mfr { margin-top: 6px; padding: 3px 10px; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: none; border-radius: 3px; cursor: pointer; }
 </style>
 </head>
@@ -208,6 +221,7 @@ export class ProfileView {
     &middot; only this profile's own files — general and inherited codes are not shown
 </p>
 <div class="actions">${actions}</div>
+<div id="status" role="status" aria-live="polite"></div>
 <p class="meta">
     Documentation sources:<br>
     ${sourcesHtml}${mfrSourcesHtml}<br>
@@ -264,10 +278,27 @@ ${body}
             acquireVsCodeApi().postMessage({ type: 'openProfile', ref: JSON.parse(mfr.dataset.ref) });
         });
     }
+    var statusEl = document.getElementById('status');
+    var statusTimer = null;
+    function showStatus(text, isError) {
+        statusEl.textContent = text;
+        statusEl.classList.toggle('error', !!isError);
+        if (statusTimer) { clearTimeout(statusTimer); }
+        statusTimer = setTimeout(function () { statusEl.textContent = ''; }, 6000);
+    }
+    window.addEventListener('message', function (e) {
+        var m = e.data;
+        if (m && m.type === 'status' && typeof m.text === 'string') {
+            showStatus(m.text, !!m.error);
+        }
+    });
+
     var actionBtns = document.querySelectorAll('button[data-action]');
     for (var b = 0; b < actionBtns.length; b++) {
         actionBtns[b].addEventListener('click', function (ev) {
-            acquireVsCodeApi().postMessage({ type: 'action', action: ev.currentTarget.dataset.action });
+            var action = ev.currentTarget.dataset.action;
+            showStatus('Working…');
+            acquireVsCodeApi().postMessage({ type: 'action', action: action });
         });
     }
     q.addEventListener('input', apply);

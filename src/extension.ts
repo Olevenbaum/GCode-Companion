@@ -55,30 +55,46 @@ export function activate(context: vscode.ExtensionContext): void {
 	const profileView = new ProfileView(dictionary, (action, ref) => void handleProfileAction(action, ref));
 	/** Routes profile-view toolbar actions to their commands/helpers. */
 	const handleProfileAction = async (action: ProfileAction, ref: ProfileRef): Promise<void> => {
-		switch (action) {
-			case "submit":
-				await submitProfileRef(dictionary, ref);
-				break;
-			case "edit":
-				await openProfileFiles(dictionary, ref);
-				break;
-			case "export":
-				await exportProfileByRef(dictionary, ref);
-				break;
-			case "openDir": {
-				const dir = dictionary.profileDir(ref);
-				if (dir) {
-					void vscode.env.openExternal(vscode.Uri.file(dir));
+		const label = dictionary.profileLabel(ref);
+		try {
+			switch (action) {
+				case "submit":
+					profileView.postStatus(`Preparing submission for "${label}"…`);
+					await submitProfileRef(dictionary, ref);
+					break;
+				case "edit":
+					profileView.postStatus(`Opening files for "${label}"…`);
+					await openProfileFiles(dictionary, ref);
+					break;
+				case "export":
+					profileView.postStatus(`Exporting "${label}"…`);
+					await exportProfileByRef(dictionary, ref);
+					break;
+				case "openDir": {
+					const dir = dictionary.profileDir(ref);
+					if (dir) {
+						profileView.postStatus(`Opening folder for "${label}"…`);
+						void vscode.env.openExternal(vscode.Uri.file(dir));
+					}
+					break;
 				}
-				break;
+				case "reload":
+					profileView.postStatus("Reloading dictionaries…");
+					dictionary.rescanAll();
+					profileView.refresh();
+					profileView.postStatus(
+						`Dictionaries reloaded — ${dictionary.profileEntries(ref).length} codes in "${label}".`,
+					);
+					break;
+				case "validate":
+					profileView.postStatus("Running dictionary validation — see the output panel.");
+					await validateDictionaries(context, dictionary);
+					break;
 			}
-			case "reload":
-				await dictionary.rescanAll();
-				profileView.refresh();
-				break;
-			case "validate":
-				await validateDictionaries(context, dictionary);
-				break;
+		} catch (e) {
+			const msg = e instanceof Error ? e.message : String(e);
+			profileView.postStatus(`Action failed: ${msg}`, true);
+			void vscode.window.showErrorMessage(`G-Code Companion: ${action} failed — ${msg}`);
 		}
 	};
 	const statusBar = new ProfileStatusBarItem(dictionary);
