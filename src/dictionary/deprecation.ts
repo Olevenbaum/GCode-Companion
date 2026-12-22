@@ -4,7 +4,7 @@
  *
  * The stage is derived from the running extension's version so every
  * release advances it automatically — no manual step required. See
- * {@link LegacyFileStage} for the stage semantics.
+ * {@linkcode LegacyFileStage} for the stage semantics.
  */
 import * as fs from "fs";
 import * as path from "path";
@@ -48,10 +48,10 @@ function ownVersion(): string {
 
 /**
  * Resolves the deprecation stage for a version string (defaults to the
- * running extension's own version). See {@link LegacyFileStage}.
+ * running extension's own version). See {@linkcode LegacyFileStage}.
  *
  * @param version version string like "1.8.3"; undefined uses the extension's own version
- * @returns the active {@link LegacyFileStage} for that version
+ * @returns the active {@linkcode LegacyFileStage} for that version
  */
 export function legacyFileStage(version?: string): LegacyFileStage {
 	/** version under inspection, defaulting to the running extension's version */

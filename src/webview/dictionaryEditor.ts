@@ -324,7 +324,7 @@ export class DictionaryEditorView {
 
 	/**
 	 * Builds the editor webview HTML: target picker, entry table, edit
-	 * form and the client-side script that talks to {@link onMessage}.
+	 * form and the client-side script that talks to {@linkcode onMessage}.
 	 *
 	 * @param nonce CSP nonce for the inline script
 	 * @returns complete HTML string for `webview.html`

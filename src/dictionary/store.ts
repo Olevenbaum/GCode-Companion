@@ -29,7 +29,7 @@ export function readJsonFile(file: string): unknown | undefined {
  * Reads a dictionary JSON file as a raw code map; {} when missing/invalid.
  *
  * @param file absolute path of the dictionary JSON file
- * @returns the parsed {@link RawDictionary}, or {}
+ * @returns the parsed {@linkcode RawDictionary}, or {}
  */
 export function readDictionaryFile(file: string): RawDictionary {
 	const data = readJsonFile(file);
@@ -52,7 +52,7 @@ export function writeJsonFile(file: string, data: unknown): void {
  * Writes a dictionary file, preserving key order of the existing object.
  *
  * @param file absolute path of the dictionary JSON file
- * @param data {@link RawDictionary} to serialize
+ * @param data {@linkcode RawDictionary} to serialize
  */
 export function writeDictionaryFile(file: string, data: RawDictionary): void {
 	writeJsonFile(file, data);

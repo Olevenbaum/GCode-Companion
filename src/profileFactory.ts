@@ -102,7 +102,7 @@ async function askName(title: string, prompt: string): Promise<string | undefine
  * @param name display name (also used to derive the folder id)
  * @param manufacturerId linked manufacturer id for machine profiles
  * @param scope chosen storage scope
- * @returns the created {@link ProfileToSubmit}, or undefined on failure/cancel
+ * @returns the created {@linkcode ProfileToSubmit}, or undefined on failure/cancel
  */
 async function scaffold(
 	service: DictionaryService,

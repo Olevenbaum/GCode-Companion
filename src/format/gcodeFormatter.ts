@@ -1,6 +1,6 @@
 /**
- * G-code document formatter: pure {@link formatGcode} core plus the
- * {@link GcodeFormattingProvider} bridging VS Code formatting options
+ * G-code document formatter: pure {@linkcode formatGcode} core plus the
+ * {@linkcode GcodeFormattingProvider} bridging VS Code formatting options
  * and `gcode.format.*`/profile settings.
  */
 import * as vscode from "vscode";
@@ -461,7 +461,7 @@ export function formatGcode(text: string, opts: FormatOptions): string {
 
 /**
  * VS Code formatting provider that reads `gcode.format.*` settings and the
- * active profile's `format` block, then delegates to {@link formatGcode}.
+ * active profile's `format` block, then delegates to {@linkcode formatGcode}.
  */
 export class GcodeFormattingProvider implements vscode.DocumentFormattingEditProvider {
 	/**
@@ -471,7 +471,7 @@ export class GcodeFormattingProvider implements vscode.DocumentFormattingEditPro
 
 	/**
 	 * Produces a full-document formatting edit from the resolved
-	 * {@link FormatOptions}.
+	 * {@linkcode FormatOptions}.
 	 *
 	 * @param document document to format
 	 * @param options editor formatting options (tab size, insertSpaces)

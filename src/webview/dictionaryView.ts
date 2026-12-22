@@ -1,6 +1,6 @@
 /**
  * Renders the dictionary browser webview: shared table/letter-group
- * helpers plus the {@link DictionaryView} panel itself. The webview HTML
+ * helpers plus the {@linkcode DictionaryView} panel itself. The webview HTML
  * is produced entirely by string templates; interactive state (search,
  * letter/source/group filters) lives in the page's own script.
  */
@@ -10,7 +10,7 @@ import { DictionaryService } from "../dictionary/dictionaryService";
 import { CodeEntry } from "../dictionary/types";
 import { MODAL_GROUPS } from "../dictionary/modalGroups";
 
-/** Long labels for each {@link CodeEntry.source} shown in filter dropdowns. */
+/** Long labels for each {@linkcode CodeEntry.source} shown in filter dropdowns. */
 const SOURCE_LABELS: Record<CodeEntry["source"], string> = {
 	general: "General (bundled)",
 	manufacturer: "Manufacturer / family",

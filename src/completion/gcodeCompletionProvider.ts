@@ -81,7 +81,7 @@ const VARIABLE_TAIL = /#([\d.]*)$/;
 const VARIABLE_ASSIGN = /#(\d+(?:\.\d+)?)\s*=/g;
 
 /**
- * The {@link vscode.CompletionItemProvider} registered for g-code files.
+ * The {@linkcode vscode.CompletionItemProvider} registered for g-code files.
  */
 export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 	/**

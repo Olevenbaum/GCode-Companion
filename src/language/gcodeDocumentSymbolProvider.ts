@@ -26,10 +26,10 @@ const P_PARAM = /(?<![A-Za-z])P(\d+)/;
 /** Maximum length of a symbol's detail text before truncation. */
 const MAX_DETAIL = 48;
 
-/** Symbol categories mapped to VS Code {@link vscode.SymbolKind}s. */
+/** Symbol categories mapped to VS Code {@linkcode vscode.SymbolKind}s. */
 export type GcodeSymbolKind = "module" | "variable" | "number" | "event" | "function";
 
-/** One extracted symbol before conversion to a {@link vscode.DocumentSymbol}. */
+/** One extracted symbol before conversion to a {@linkcode vscode.DocumentSymbol}. */
 export interface GcodeSymbol {
 	name: string;
 	detail?: string;
@@ -42,7 +42,7 @@ export interface GcodeSymbol {
 }
 
 /**
- * Collapses whitespace and truncates detail text to {@link MAX_DETAIL}.
+ * Collapses whitespace and truncates detail text to {@linkcode MAX_DETAIL}.
  *
  * @param text raw line fragment
  * @returns clipped single-line text
