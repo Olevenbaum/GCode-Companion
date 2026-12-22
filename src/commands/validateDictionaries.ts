@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import * as fs from "fs";
 import * as path from "path";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { manufacturerIdsIn, validateDictionaryRoot, validateJsonFile } from "../dictionary/validate";
@@ -46,6 +47,9 @@ export async function validateDictionaries(
 	channel.appendLine("G-Code Companion dictionary validation\n");
 	for (const t of targets) {
 		if (t.file) {
+			if (!fs.existsSync(t.file)) {
+				continue;
+			}
 			fileCount++;
 			const errors = validateJsonFile(t.file);
 			if (errors.length > 0) {
