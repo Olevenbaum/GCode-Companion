@@ -187,7 +187,6 @@ export async function submitProfileAsPR(profile: ProfileToSubmit): Promise<void>
 						`Adds a new **${profile.kind}** profile, created with G-Code Companion.`,
 						"",
 						`- **Profile**: ${displayName} (\`${profile.id}\`)`,
-						`- **Source folder**: \`${profile.dir}\``,
 						"",
 						"### Files",
 						fileList,
