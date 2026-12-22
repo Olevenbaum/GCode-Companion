@@ -26,12 +26,12 @@ workspace default options to clear an override. The status bar shows
 ## Your own machine profiles
 
 You can also create **profiles** — they appear in the status-bar picker just like
-the bundled ones, marked as *custom*. Two roots are scanned:
+the bundled ones, marked as _custom_. Two roots are scanned:
 
-| Root | Scope |
-|---|---|
-| `~/.gcode/` | all your projects (next to `dictionary.json`) |
-| `<workspace>/.vscode/gcode/` | one project |
+| Root                         | Scope                                         |
+| ---------------------------- | --------------------------------------------- |
+| `~/.gcode/`                  | all your projects (next to `dictionary.json`) |
+| `<workspace>/.vscode/gcode/` | one project                                   |
 
 Each root supports the same structure as the bundled dictionaries:
 
@@ -61,7 +61,7 @@ Each root supports the same structure as the bundled dictionaries:
   the folder with `manufacturer.json`/`machine.json` + `g-codes.json`/`m-codes.json` templates.
   The id is derived from the name (lowercased, dashes).
 - **Share a profile upstream**: `G-Code Companion: Submit Custom Profile as Pull
-  Request` lets you pick one of your custom profiles, optionally rename it to
+Request` lets you pick one of your custom profiles, optionally rename it to
   an official display name, confirm, and opens a pull request on GitHub — the
   extension forks the repository (if needed), pushes the profile folder to a
   new branch and opens the PR for you. Requires signing in to VS Code
@@ -85,13 +85,13 @@ definitions against the real documentation.
 
 ```json
 {
-    "id": "haas-vf2",
-    "label": "HAAS VF-2",
-    "manufacturer": "haas",
-    "source": [
-        "https://www.haascnc.com/service/training-and-support.html",
-        "https://www.haascnc.com/service/alerts.html"
-    ]
+	"id": "haas-vf2",
+	"label": "HAAS VF-2",
+	"manufacturer": "haas",
+	"source": [
+		"https://www.haascnc.com/service/training-and-support.html",
+		"https://www.haascnc.com/service/alerts.html"
+	]
 }
 ```
 
@@ -119,12 +119,12 @@ over bundled ones like codes do.
 
 ```json
 {
-    "id": "fanuc",
-    "label": "Fanuc control",
-    "format": {
-        "programStart": "%",
-        "programEnd": "%"
-    }
+	"id": "fanuc",
+	"label": "Fanuc control",
+	"format": {
+		"programStart": "%",
+		"programEnd": "%"
+	}
 }
 ```
 
@@ -173,9 +173,9 @@ over bundled ones like codes do.
 
 ```json
 {
-    "id": "laser-cladding",
-    "label": "Laser cladding cell",
-    "hiddenStats": ["tool", "cutterComp"]
+	"id": "laser-cladding",
+	"label": "Laser cladding cell",
+	"hiddenStats": ["tool", "cutterComp"]
 }
 ```
 

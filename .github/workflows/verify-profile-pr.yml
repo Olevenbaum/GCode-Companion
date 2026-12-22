@@ -15,194 +15,194 @@ name: Verify profile pull request
 # users cannot trigger paid Devin sessions.
 
 on:
-  issue_comment:
-    types: [created]
+    issue_comment:
+        types: [created]
 
 permissions:
-  contents: read
-  pull-requests: write
-  issues: write
+    contents: read
+    pull-requests: write
+    issues: write
 
 jobs:
-  verify:
-    runs-on: ubuntu-latest
-    # Only "/verify" comments on PRs, by people with repo write access,
-    # and only when the PR actually touches profile dictionaries.
-    if: >-
-      github.event.issue.pull_request &&
-      contains(github.event.comment.body, '/verify') &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
-    steps:
-      - name: Collect pull request context
-        id: pr
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.issue.number }}
-        run: |
-          gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
-            --json title,body,headRefName,files > pr.json
-          TOUCHED=$(jq '[.files[].path | select(startswith("dictionaries/manufacturers/") or startswith("dictionaries/machines/"))] | length' pr.json)
-          if [ "$TOUCHED" -eq 0 ]; then
-            echo "This PR does not touch profile dictionaries — nothing to verify."
-            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
-              --body "Profile verification skipped: this PR doesn't change anything under \`dictionaries/manufacturers/\` or \`dictionaries/machines/\`."
-            echo "touched=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "touched=true" >> "$GITHUB_OUTPUT"
-          {
-            echo "title<<EOF"
-            jq -r '.title' pr.json
-            echo "EOF"
-            echo "body<<EOF"
-            jq -r '.body // ""' pr.json
-            echo "EOF"
-            echo "branch=$(jq -r '.headRefName' pr.json)"
-          } >> "$GITHUB_OUTPUT"
+    verify:
+        runs-on: ubuntu-latest
+        # Only "/verify" comments on PRs, by people with repo write access,
+        # and only when the PR actually touches profile dictionaries.
+        if: >-
+            github.event.issue.pull_request &&
+            contains(github.event.comment.body, '/verify') &&
+            contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+        steps:
+            - name: Collect pull request context
+              id: pr
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  PR_NUMBER: ${{ github.event.issue.number }}
+              run: |
+                  gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+                    --json title,body,headRefName,files > pr.json
+                  TOUCHED=$(jq '[.files[].path | select(startswith("dictionaries/manufacturers/") or startswith("dictionaries/machines/"))] | length' pr.json)
+                  if [ "$TOUCHED" -eq 0 ]; then
+                    echo "This PR does not touch profile dictionaries — nothing to verify."
+                    gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+                      --body "Profile verification skipped: this PR doesn't change anything under \`dictionaries/manufacturers/\` or \`dictionaries/machines/\`."
+                    echo "touched=false" >> "$GITHUB_OUTPUT"
+                    exit 0
+                  fi
+                  echo "touched=true" >> "$GITHUB_OUTPUT"
+                  {
+                    echo "title<<EOF"
+                    jq -r '.title' pr.json
+                    echo "EOF"
+                    echo "body<<EOF"
+                    jq -r '.body // ""' pr.json
+                    echo "EOF"
+                    echo "branch=$(jq -r '.headRefName' pr.json)"
+                  } >> "$GITHUB_OUTPUT"
 
-      - name: Acknowledge trigger
-        if: steps.pr.outputs.touched == 'true'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.issue.number }}
-        run: |
-          gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${{ github.event.comment.id }}/reactions" \
-            -f content=eyes >/dev/null || true
-          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
-            --body "Verification queued — a Devin session will check the profile definitions against the declared sources." || true
+            - name: Acknowledge trigger
+              if: steps.pr.outputs.touched == 'true'
+              continue-on-error: true
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  PR_NUMBER: ${{ github.event.issue.number }}
+              run: |
+                  gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${{ github.event.comment.id }}/reactions" \
+                    -f content=eyes >/dev/null || true
+                  gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+                    --body "Verification queued — a Devin session will check the profile definitions against the declared sources." || true
 
-      - name: Start Devin verification session
-        id: session
-        if: steps.pr.outputs.touched == 'true'
-        env:
-          DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
-          DEVIN_ORG_ID: ${{ secrets.DEVIN_ORG_ID }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.issue.number }}
-          PR_TITLE: ${{ steps.pr.outputs.title }}
-          PR_BODY: ${{ steps.pr.outputs.body }}
-          PR_BRANCH: ${{ steps.pr.outputs.branch }}
-        run: |
-          PROMPT=$(cat <<PROMPT_EOF
-          You are verifying a pull request for the G-Code Companion VS Code extension
-          (https://github.com/Olevenbaum/GCode-Companion). The PR adds or modifies
-          bundled G-code machine/manufacturer profile dictionaries.
+            - name: Start Devin verification session
+              id: session
+              if: steps.pr.outputs.touched == 'true'
+              env:
+                  DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
+                  DEVIN_ORG_ID: ${{ secrets.DEVIN_ORG_ID }}
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  PR_NUMBER: ${{ github.event.issue.number }}
+                  PR_TITLE: ${{ steps.pr.outputs.title }}
+                  PR_BODY: ${{ steps.pr.outputs.body }}
+                  PR_BRANCH: ${{ steps.pr.outputs.branch }}
+              run: |
+                  PROMPT=$(cat <<PROMPT_EOF
+                  You are verifying a pull request for the G-Code Companion VS Code extension
+                  (https://github.com/Olevenbaum/GCode-Companion). The PR adds or modifies
+                  bundled G-code machine/manufacturer profile dictionaries.
 
-          Pull request ##${{ github.event.issue.number }} on branch "${PR_BRANCH}":
-          Title: ${PR_TITLE}
+                  Pull request ##${{ github.event.issue.number }} on branch "${PR_BRANCH}":
+                  Title: ${PR_TITLE}
 
-          PR body:
-          ${PR_BODY}
+                  PR body:
+                  ${PR_BODY}
 
-          Your task:
-          1. Check out the PR branch and inspect every changed file under
-             dictionaries/manufacturers/ and dictionaries/machines/ — the
-             *-codes.json definition files and the manufacturer.json /
-             machine.json meta files.
-          2. Collect the documentation "source"/"sources" links declared in the
-             PR body and in the profile meta files.
+                  Your task:
+                  1. Check out the PR branch and inspect every changed file under
+                     dictionaries/manufacturers/ and dictionaries/machines/ — the
+                     *-codes.json definition files and the manufacturer.json /
+                     machine.json meta files.
+                  2. Collect the documentation "source"/"sources" links declared in the
+                     PR body and in the profile meta files.
 
-          SAFETY RULES — follow these strictly:
-          - Only ever open http(s) URLs. If a source link is missing, malformed,
-            uses a URL shortener, or points to a domain that does not appear to
-            be a legitimate documentation site, STOP immediately: do not fetch
-            it, and post a PR comment explaining that verification cannot
-            proceed because no trustworthy source was provided.
-          - COPYRIGHT: only consult official documentation published by the
-            machine/control manufacturer or the firmware project itself (their
-            own website, official manuals, official repositories). NEVER
-            download, store, mirror, or reproduce content from third-party PDF
-            hosts, document-sharing sites, or scraped copies. If the only
-            available source is a third-party-hosted PDF or mirror, flag it as
-            a copyright risk in your comment and do NOT verify against it.
-          - This may be a re-verification after feedback: check whether
-            previously flagged issues were addressed before reporting.
-          - Do not modify any files, do not commit, do not merge, and do not
-            approve the PR formally — your output is a review comment only.
+                  SAFETY RULES — follow these strictly:
+                  - Only ever open http(s) URLs. If a source link is missing, malformed,
+                    uses a URL shortener, or points to a domain that does not appear to
+                    be a legitimate documentation site, STOP immediately: do not fetch
+                    it, and post a PR comment explaining that verification cannot
+                    proceed because no trustworthy source was provided.
+                  - COPYRIGHT: only consult official documentation published by the
+                    machine/control manufacturer or the firmware project itself (their
+                    own website, official manuals, official repositories). NEVER
+                    download, store, mirror, or reproduce content from third-party PDF
+                    hosts, document-sharing sites, or scraped copies. If the only
+                    available source is a third-party-hosted PDF or mirror, flag it as
+                    a copyright risk in your comment and do NOT verify against it.
+                  - This may be a re-verification after feedback: check whether
+                    previously flagged issues were addressed before reporting.
+                  - Do not modify any files, do not commit, do not merge, and do not
+                    approve the PR formally — your output is a review comment only.
 
-          If at least one trustworthy official source is available:
-          3. Compare each code definition (code, description, parameters,
-             variants, modal group, counters) against the official
-             documentation. Note codes that are missing, incorrect, or have
-             wrong parameter sets.
-          4. Post ONE pull request review comment summarizing: which sources
-             you used, which codes you verified as correct, issues found
-             (with file/line references), and a verdict.
-          5. The verdict comment MUST start with an emoji and end with a
-             machine-readable marker on its own line:
-               - ✅ + "<!-- verify-verdict: pass -->"  — definitions check out
-               - ⚠️ + "<!-- verify-verdict: warn -->"  — verified but with
-                 warnings or minor issues the maintainer should review
-               - ❌ + "<!-- verify-verdict: fail -->"  — significant problems
-                 found, or verification impossible (e.g. no trustworthy
-                 source)
-             Choose exactly one. "Cannot verify" counts as fail.
-          PROMPT_EOF
-          )
-          jq -n --arg prompt "$PROMPT" '{prompt: $prompt}' > payload.json
-          HTTP_CODE=$(curl -s -o resp.json -w "%{http_code}" -X POST \
-            "https://api.devin.ai/v3/organizations/${DEVIN_ORG_ID}/sessions" \
-            -H "Authorization: Bearer $DEVIN_API_KEY" \
-            -H "Content-Type: application/json" \
-            -d @payload.json)
-          if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
-            SESSION_ID=$(jq -r '.session_id // .devin_id // .id // empty' resp.json)
-            SESSION_URL=$(jq -r '.url // empty' resp.json)
-            echo "id=$SESSION_ID" >> "$GITHUB_OUTPUT"
-            echo "url=$SESSION_URL" >> "$GITHUB_OUTPUT"
-            echo "Devin session started: $SESSION_URL"
-            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body \
-              "Verification started — Devin session: ${SESSION_URL:-see Actions log}. Results will appear as a review comment." || true
-          else
-            DETAIL=$(jq -r '.detail // .title // .error_code // empty' resp.json 2>/dev/null | head -c 300)
-            echo "Devin API returned HTTP $HTTP_CODE: $DETAIL"
-            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body \
-              "🛠️ **Verification bot error** — the Devin API returned HTTP ${HTTP_CODE}${DETAIL:+ ($DETAIL)} while starting the session.
+                  If at least one trustworthy official source is available:
+                  3. Compare each code definition (code, description, parameters,
+                     variants, modal group, counters) against the official
+                     documentation. Note codes that are missing, incorrect, or have
+                     wrong parameter sets.
+                  4. Post ONE pull request review comment summarizing: which sources
+                     you used, which codes you verified as correct, issues found
+                     (with file/line references), and a verdict.
+                  5. The verdict comment MUST start with an emoji and end with a
+                     machine-readable marker on its own line:
+                       - ✅ + "<!-- verify-verdict: pass -->"  — definitions check out
+                       - ⚠️ + "<!-- verify-verdict: warn -->"  — verified but with
+                         warnings or minor issues the maintainer should review
+                       - ❌ + "<!-- verify-verdict: fail -->"  — significant problems
+                         found, or verification impossible (e.g. no trustworthy
+                         source)
+                     Choose exactly one. "Cannot verify" counts as fail.
+                  PROMPT_EOF
+                  )
+                  jq -n --arg prompt "$PROMPT" '{prompt: $prompt}' > payload.json
+                  HTTP_CODE=$(curl -s -o resp.json -w "%{http_code}" -X POST \
+                    "https://api.devin.ai/v3/organizations/${DEVIN_ORG_ID}/sessions" \
+                    -H "Authorization: Bearer $DEVIN_API_KEY" \
+                    -H "Content-Type: application/json" \
+                    -d @payload.json)
+                  if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
+                    SESSION_ID=$(jq -r '.session_id // .devin_id // .id // empty' resp.json)
+                    SESSION_URL=$(jq -r '.url // empty' resp.json)
+                    echo "id=$SESSION_ID" >> "$GITHUB_OUTPUT"
+                    echo "url=$SESSION_URL" >> "$GITHUB_OUTPUT"
+                    echo "Devin session started: $SESSION_URL"
+                    gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body \
+                      "Verification started — Devin session: ${SESSION_URL:-see Actions log}. Results will appear as a review comment." || true
+                  else
+                    DETAIL=$(jq -r '.detail // .title // .error_code // empty' resp.json 2>/dev/null | head -c 300)
+                    echo "Devin API returned HTTP $HTTP_CODE: $DETAIL"
+                    gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body \
+                      "🛠️ **Verification bot error** — the Devin API returned HTTP ${HTTP_CODE}${DETAIL:+ ($DETAIL)} while starting the session.
 
-          This is an infrastructure problem, not a verdict on the profile. It usually means the Devin organization has no usable credits/quota left, the service-user key expired or lacks the \`UseDevinSessions\` permission, or the repository is not connected to Devin. Check **Settings → Devin API** and the organization's usage page, then comment \`/verify\` again." || true
-            exit 1
-          fi
+                  This is an infrastructure problem, not a verdict on the profile. It usually means the Devin organization has no usable credits/quota left, the service-user key expired or lacks the \`UseDevinSessions\` permission, or the repository is not connected to Devin. Check **Settings → Devin API** and the organization's usage page, then comment \`/verify\` again." || true
+                    exit 1
+                  fi
 
-      - name: Wait for verdict and react
-        if: steps.pr.outputs.touched == 'true' && steps.session.outputs.id != ''
-        env:
-          DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
-          DEVIN_ORG_ID: ${{ secrets.DEVIN_ORG_ID }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.issue.number }}
-          SESSION_ID: ${{ steps.session.outputs.id }}
-        run: |
-          # Poll the session until it finishes (exit/error) — up to ~55 min.
-          STATUS=""
-          for i in $(seq 1 55); do
-            RESP=$(curl -s "https://api.devin.ai/v3/organizations/${DEVIN_ORG_ID}/sessions/${SESSION_ID}" \
-              -H "Authorization: Bearer $DEVIN_API_KEY")
-            STATUS=$(echo "$RESP" | jq -r '.status // "unknown"' 2>/dev/null)
-            echo "poll $i: status=$STATUS"
-            case "$STATUS" in
-              exit|error|suspended|finished) break ;;
-            esac
-            sleep 60
-          done
+            - name: Wait for verdict and react
+              if: steps.pr.outputs.touched == 'true' && steps.session.outputs.id != ''
+              env:
+                  DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
+                  DEVIN_ORG_ID: ${{ secrets.DEVIN_ORG_ID }}
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  PR_NUMBER: ${{ github.event.issue.number }}
+                  SESSION_ID: ${{ steps.session.outputs.id }}
+              run: |
+                  # Poll the session until it finishes (exit/error) — up to ~55 min.
+                  STATUS=""
+                  for i in $(seq 1 55); do
+                    RESP=$(curl -s "https://api.devin.ai/v3/organizations/${DEVIN_ORG_ID}/sessions/${SESSION_ID}" \
+                      -H "Authorization: Bearer $DEVIN_API_KEY")
+                    STATUS=$(echo "$RESP" | jq -r '.status // "unknown"' 2>/dev/null)
+                    echo "poll $i: status=$STATUS"
+                    case "$STATUS" in
+                      exit|error|suspended|finished) break ;;
+                    esac
+                    sleep 60
+                  done
 
-          # Find the verdict marker the Devin session is instructed to leave
-          # in its review comment, then react to the triggering /verify comment.
-          VERDICT=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate \
-            | jq -r '[.[] | .body | select(contains("verify-verdict:"))] | last // empty' \
-            | grep -o 'verify-verdict: *[a-zA-Z-]*' | awk '{print $2}' | tr 'A-Z' 'a-z' | tail -1)
-          echo "verdict=$VERDICT (session status=$STATUS)"
-          case "$VERDICT" in
-            pass|looks-good|good)   REACTION="+1" ;;
-            warn|warning|warnings)  REACTION="confused" ;;
-            fail|failed|cannot*)    REACTION="-1" ;;
-            *)                      REACTION="" ;;
-          esac
-          if [ -n "$REACTION" ]; then
-            gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${{ github.event.comment.id }}/reactions" \
-              -f "content=$REACTION" >/dev/null || true
-          fi
-          if [ "$STATUS" != "exit" ] && [ "$STATUS" != "finished" ]; then
-            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body \
-              "🛠️ **Verification bot error** — the Devin session ended with status \`$STATUS\` (or is still running after ~55 min). This is an infrastructure problem, not a verdict on the profile — check the session: ${{ steps.session.outputs.url }}" || true
-          fi
+                  # Find the verdict marker the Devin session is instructed to leave
+                  # in its review comment, then react to the triggering /verify comment.
+                  VERDICT=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate \
+                    | jq -r '[.[] | .body | select(contains("verify-verdict:"))] | last // empty' \
+                    | grep -o 'verify-verdict: *[a-zA-Z-]*' | awk '{print $2}' | tr 'A-Z' 'a-z' | tail -1)
+                  echo "verdict=$VERDICT (session status=$STATUS)"
+                  case "$VERDICT" in
+                    pass|looks-good|good)   REACTION="+1" ;;
+                    warn|warning|warnings)  REACTION="confused" ;;
+                    fail|failed|cannot*)    REACTION="-1" ;;
+                    *)                      REACTION="" ;;
+                  esac
+                  if [ -n "$REACTION" ]; then
+                    gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${{ github.event.comment.id }}/reactions" \
+                      -f "content=$REACTION" >/dev/null || true
+                  fi
+                  if [ "$STATUS" != "exit" ] && [ "$STATUS" != "finished" ]; then
+                    gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body \
+                      "🛠️ **Verification bot error** — the Devin session ended with status \`$STATUS\` (or is still running after ~55 min). This is an infrastructure problem, not a verdict on the profile — check the session: ${{ steps.session.outputs.url }}" || true
+                  fi

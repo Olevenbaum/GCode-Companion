@@ -3,7 +3,15 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { CodeLocation, loadCodeFile, loadCodeFiles, parseCodeSpec, RawDictionary } from "./loader";
-import { CodeEntry, EntrySource, MachineProfile, ManufacturerProfile, Profile, ProfileFormat, ProfileRef } from "./types";
+import {
+	CodeEntry,
+	EntrySource,
+	MachineProfile,
+	ManufacturerProfile,
+	Profile,
+	ProfileFormat,
+	ProfileRef,
+} from "./types";
 
 const PROFILE_STATE_KEY = "gcode.profile";
 const META_FILES = ["manufacturer.json", "machine.json"];
@@ -259,9 +267,7 @@ export class DictionaryService implements vscode.Disposable {
 		if (ref.kind === "machine") {
 			const mach = this.findProfile("machine", ref.id!);
 			const mfrId = (mach?.profile as MachineProfile | undefined)?.manufacturer;
-			const mfrFormat = mfrId
-				? this.findProfile("manufacturer", mfrId)?.profile.format
-				: undefined;
+			const mfrFormat = mfrId ? this.findProfile("manufacturer", mfrId)?.profile.format : undefined;
 			return { ...mfrFormat, ...mach?.profile.format };
 		}
 		return {};
@@ -279,9 +285,7 @@ export class DictionaryService implements vscode.Disposable {
 		if (ref.kind === "machine") {
 			const mach = this.findProfile("machine", ref.id!);
 			const mfrId = (mach?.profile as MachineProfile | undefined)?.manufacturer;
-			const mfrStats = mfrId
-				? this.findProfile("manufacturer", mfrId)?.profile.hiddenStats
-				: undefined;
+			const mfrStats = mfrId ? this.findProfile("manufacturer", mfrId)?.profile.hiddenStats : undefined;
 			return [...new Set([...(mfrStats ?? []), ...(mach?.profile.hiddenStats ?? [])])];
 		}
 		return [];
@@ -398,10 +402,7 @@ export class DictionaryService implements vscode.Disposable {
 	 * that omits `counters` cannot silently drop bundled ones). Returns
 	 * undefined when the code carries no modal information.
 	 */
-	modalCodeInfo(
-		code: string,
-		doc?: vscode.TextDocument,
-	): { group?: number; counters?: string[] } | undefined {
+	modalCodeInfo(code: string, doc?: vscode.TextDocument): { group?: number; counters?: string[] } | undefined {
 		const normalized = normalizeCode(code);
 		if (!normalized) {
 			return undefined;
@@ -785,8 +786,14 @@ export class DictionaryService implements vscode.Disposable {
 				entry.profile.hiddenStats = [...merged];
 			}
 			// "source" documentation links accumulate across layers
-			const metaSources = Array.isArray(meta.source) ? meta.source : meta.source !== undefined ? [meta.source] : [];
-			const cleanSources = metaSources.filter((s): s is string => typeof s === "string" && s.trim() !== "").map((s) => s.trim());
+			const metaSources = Array.isArray(meta.source)
+				? meta.source
+				: meta.source !== undefined
+					? [meta.source]
+					: [];
+			const cleanSources = metaSources
+				.filter((s): s is string => typeof s === "string" && s.trim() !== "")
+				.map((s) => s.trim());
 			if (cleanSources.length > 0) {
 				entry.profile.sources = [...new Set([...(entry.profile.sources ?? []), ...cleanSources])];
 			}
@@ -826,11 +833,7 @@ export class DictionaryService implements vscode.Disposable {
 			return [];
 		}
 		const entries: CodeEntry[] = [];
-		this.pushLayers(
-			entries,
-			entry.layers,
-			entry.profile.kind === "manufacturer" ? "manufacturer" : "machine",
-		);
+		this.pushLayers(entries, entry.layers, entry.profile.kind === "manufacturer" ? "manufacturer" : "machine");
 		return entries;
 	}
 
@@ -859,9 +862,7 @@ export class DictionaryService implements vscode.Disposable {
 			const code = normalizeCode(key);
 			const spec = parseCodeSpec(value);
 			if (code && spec.description) {
-				const counters = spec.counters
-					?.map((c) => normalizeCode(c))
-					.filter((c): c is string => !!c);
+				const counters = spec.counters?.map((c) => normalizeCode(c)).filter((c): c is string => !!c);
 				const loc = locations?.get(key);
 				entries.push({
 					code,

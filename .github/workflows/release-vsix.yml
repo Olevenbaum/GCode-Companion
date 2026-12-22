@@ -3,50 +3,50 @@ name: Package VSIX
 # Builds the .vsix for a published release and attaches it to the GitHub
 # release, so users can also download the extension file directly.
 on:
-  release:
-    types: [published]
-  workflow_dispatch:
-    inputs:
-      release_tag:
-        description: "Release tag to attach the VSIX to (e.g. v1.7.2)"
-        required: true
+    release:
+        types: [published]
+    workflow_dispatch:
+        inputs:
+            release_tag:
+                description: "Release tag to attach the VSIX to (e.g. v1.7.2)"
+                required: true
 
 jobs:
-  vsix:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    vsix:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
 
-    steps:
-      # Repo uses SHA-256 object format — download the source tarball
-      # instead of using actions/checkout (see publish workflows).
-      - name: Checkout
-        run: |
-          curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
-            | tar -xz --strip-components=1
+        steps:
+            # Repo uses SHA-256 object format — download the source tarball
+            # instead of using actions/checkout (see publish workflows).
+            - name: Checkout
+              run: |
+                  curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
+                    | tar -xz --strip-components=1
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
 
-      - run: npm ci
+            - run: npm ci
 
-      - run: npm run compile
+            - run: npm run compile
 
-      # vsce package shells out to git — give it a minimal repo since the
-      # tarball checkout has no .git.
-      - name: Init git for vsce
-        run: |
-          git init -q
-          git remote add origin "https://github.com/${{ github.repository }}"
-          git add -A
-          git -c user.email=ci@local -c user.name=ci commit -qm "release snapshot"
+            # vsce package shells out to git — give it a minimal repo since the
+            # tarball checkout has no .git.
+            - name: Init git for vsce
+              run: |
+                  git init -q
+                  git remote add origin "https://github.com/${{ github.repository }}"
+                  git add -A
+                  git -c user.email=ci@local -c user.name=ci commit -qm "release snapshot"
 
-      - name: Package VSIX
-        run: npx --yes @vscode/vsce package
+            - name: Package VSIX
+              run: npx --yes @vscode/vsce package
 
-      - name: Upload VSIX to release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ inputs.release_tag || github.event.release.tag_name }}" ./*.vsix --clobber
+            - name: Upload VSIX to release
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: gh release upload "${{ inputs.release_tag || github.event.release.tag_name }}" ./*.vsix --clobber

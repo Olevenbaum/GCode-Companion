@@ -28,10 +28,7 @@ describe("formatGcode", () => {
 	it("handles fully fused code+parameters", () => {
 		assert.strictEqual(formatGcode("G1X10Y20F500", base).trim(), "G1 X10 Y20 F500");
 		assert.strictEqual(formatGcode("G1X10Y20F500", compact).trim(), "G1 X10Y20F500");
-		assert.strictEqual(
-			formatGcode("G1X10Y20F500", { ...compact, spaceAfterCode: false }).trim(),
-			"G1X10Y20F500",
-		);
+		assert.strictEqual(formatGcode("G1X10Y20F500", { ...compact, spaceAfterCode: false }).trim(), "G1X10Y20F500");
 	});
 
 	it("keeps N line numbers and code words separated", () => {
@@ -122,7 +119,10 @@ describe("formatGcode", () => {
 		};
 		assert.strictEqual(visual(lines[0]), visual(lines[1]), out);
 		assert.strictEqual(visual(lines[0]), visual(lines[2]), out);
-		assert.ok(lines.some((l) => l.includes("\t")), "expected tab padding");
+		assert.ok(
+			lines.some((l) => l.includes("\t")),
+			"expected tab padding",
+		);
 	});
 
 	it("does not touch lines inside block comments", () => {

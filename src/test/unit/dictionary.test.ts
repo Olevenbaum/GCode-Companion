@@ -1,7 +1,14 @@
 import * as assert from "assert";
 import { normalizeCode, parseProfileRef } from "../../dictionary/dictionaryService";
 import { parseCodeSpec } from "../../dictionary/loader";
-import { parameterIssues, parseParamValues, selectVariant, selectorIssues, selectorLabel, selectorParams } from "../../dictionary/variantSelection";
+import {
+	parameterIssues,
+	parseParamValues,
+	selectVariant,
+	selectorIssues,
+	selectorLabel,
+	selectorParams,
+} from "../../dictionary/variantSelection";
 import { compareCodes } from "../../dictionary/codeOrder";
 import { CodeEntry } from "../../dictionary/types";
 
@@ -235,9 +242,7 @@ describe("variantSelection", () => {
 				X: { description: "X", required: true },
 				Y: { description: "Y" },
 			},
-			variants: [
-				{ label: "A", parameters: "PXY", selector: { param: "P", value: 1 }, required: ["Y"] },
-			],
+			variants: [{ label: "A", parameters: "PXY", selector: { param: "P", value: 1 }, required: ["Y"] }],
 		};
 		// P1 selects the variant: only Y required (X flag overridden)
 		assert.strictEqual(parameterIssues("G7 P1", v).length, 1); // Y missing

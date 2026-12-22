@@ -20,9 +20,7 @@ interface StateMessage {
  * the dictionary entry — above a block with the remaining program stats.
  * Shares the ModalTrackerCache with the status bar item.
  */
-export class ProgramStateViewProvider
-	implements vscode.WebviewViewProvider, vscode.Disposable
-{
+export class ProgramStateViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
 	private view: vscode.WebviewView | undefined;
 	private readonly subscriptions: vscode.Disposable[] = [];
 

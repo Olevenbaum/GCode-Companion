@@ -2,7 +2,13 @@ import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { CodeEntry, CodeVariant } from "../dictionary/types";
 import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
-import { effectiveParams, parseParamValues, selectVariant, selectorLabel, selectorParams } from "../dictionary/variantSelection";
+import {
+	effectiveParams,
+	parseParamValues,
+	selectVariant,
+	selectorLabel,
+	selectorParams,
+} from "../dictionary/variantSelection";
 import { escapeMarkdown } from "../markdown";
 
 /** Characters that can start or continue a completable G-code token. */
@@ -80,9 +86,7 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 
 		// Variable context: cursor sits right after "#" or "#123" — suggest
 		// variables assigned earlier in this file (also inside parameter lists)
-		const inComment =
-			linePrefix.includes(";") ||
-			linePrefix.split("(").length > linePrefix.split(")").length;
+		const inComment = linePrefix.includes(";") || linePrefix.split("(").length > linePrefix.split(")").length;
 		if (!inComment) {
 			const varMatch = VARIABLE_TAIL.exec(linePrefix);
 			if (varMatch) {
@@ -149,9 +153,7 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		position: vscode.Position,
 		typed: string,
 	): vscode.CompletionItem[] {
-		const upto = document.getText(
-			new vscode.Range(new vscode.Position(0, 0), position),
-		);
+		const upto = document.getText(new vscode.Range(new vscode.Position(0, 0), position));
 		const masked = maskCommentsAndStrings(upto);
 		const assigned = new Map<string, string>(); // "500" -> "100" (expr)
 		VARIABLE_ASSIGN.lastIndex = 0;
@@ -164,10 +166,7 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		}
 
 		// Replace "#<typed>" so accepting a suggestion yields "#500", not "##500"
-		const range = new vscode.Range(
-			position.translate(0, -(typed.length + 1)),
-			position,
-		);
+		const range = new vscode.Range(position.translate(0, -(typed.length + 1)), position);
 		const items: vscode.CompletionItem[] = [];
 		for (const [num, expr] of assigned) {
 			if (typed && !num.startsWith(typed)) {
@@ -191,9 +190,12 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 	 * parameter list, or undefined when not in that context. Returns an empty
 	 * array to suppress other completions when the code has no parameter docs.
 	 */
-	private parameterCompletions(document: vscode.TextDocument, linePrefix: string): vscode.CompletionItem[] | undefined {
+	private parameterCompletions(
+		document: vscode.TextDocument,
+		linePrefix: string,
+	): vscode.CompletionItem[] | undefined {
 		// Don't offer parameters inside comments
-		if (linePrefix.includes(";") || (linePrefix.split("(").length > linePrefix.split(")").length)) {
+		if (linePrefix.includes(";") || linePrefix.split("(").length > linePrefix.split(")").length) {
 			return undefined;
 		}
 		const ctx = PARAM_CONTEXT.exec(linePrefix);
@@ -237,9 +239,7 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		const selection = selectVariant(entry, values);
 		const variant = selection?.matched ? selection.variant : undefined;
 		const paramDocs = effectiveParams(entry, variant);
-		const letters = variant?.parameters
-			? [...variant.parameters]
-			: Object.keys(paramDocs);
+		const letters = variant?.parameters ? [...variant.parameters] : Object.keys(paramDocs);
 		const offered = new Set(letters);
 		for (const p of selectorParams(entry)) {
 			offered.add(p);
@@ -272,18 +272,14 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		const item = new vscode.CompletionItem(spec.label, vscode.CompletionItemKind.Keyword);
 		item.detail = spec.detail;
 		item.documentation = new vscode.MarkdownString(`**${spec.label}** — ${spec.detail}`);
-		item.insertText = spec.snippet
-			? new vscode.SnippetString(spec.snippet)
-			: spec.label;
+		item.insertText = spec.snippet ? new vscode.SnippetString(spec.snippet) : spec.label;
 		item.filterText = spec.label;
 		item.sortText = "0-keyword";
 		return item;
 	}
 
 	private paramDocs(entry: CodeEntry, letter: string, doc: string): vscode.MarkdownString {
-		return new vscode.MarkdownString(
-			`**${letter}** — ${doc}\n\n*${entry.code} — ${entry.description}*`,
-		);
+		return new vscode.MarkdownString(`**${letter}** — ${doc}\n\n*${entry.code} — ${entry.description}*`);
 	}
 
 	private variantItem(entry: CodeEntry, variant: CodeVariant, index: number): vscode.CompletionItem {
@@ -311,9 +307,7 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		}
 		md.appendMarkdown(`*Source: ${escapeMarkdown(entry.origin)}*`);
 		item.documentation = md;
-		item.insertText = new vscode.SnippetString(
-			variant.snippet ?? this.defaultSnippet(variant.parameters ?? ""),
-		);
+		item.insertText = new vscode.SnippetString(variant.snippet ?? this.defaultSnippet(variant.parameters ?? ""));
 		item.filterText = `${entry.code} ${label}`;
 		item.sortText = `0-variant-${index}`;
 		return item;
@@ -321,9 +315,7 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 
 	/** Builds "X${1:0} Y${2:0} ..." style snippet from a parameter letter string. */
 	private defaultSnippet(parameters: string): string {
-		return [...parameters]
-			.map((l, i) => `${l}\${${i + 1}:0}`)
-			.join(" ");
+		return [...parameters].map((l, i) => `${l}\${${i + 1}:0}`).join(" ");
 	}
 
 	/** Pads the integer part of a code to the user's digit count: G1 -> G01 at width 2. */

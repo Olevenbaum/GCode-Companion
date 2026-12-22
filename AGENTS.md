@@ -6,11 +6,11 @@
   `release-vsix.yml` / marketplace workflows publish on tag push.
 - The profile-dictionary file-split deprecation advances **automatically
   with the version** (see `src/dictionary/deprecation.ts`):
-  - 1.7.x — legacy `codes.json`-style files warn
-  - 1.8.x — they are validation errors
-  - 1.9.x — the loader ignores them
-  Do not hand-edit stages; bump thresholds in `deprecation.ts` if the
-  schedule changes.
+    - 1.7.x — legacy `codes.json`-style files warn
+    - 1.8.x — they are validation errors
+    - 1.9.x — the loader ignores them
+      Do not hand-edit stages; bump thresholds in `deprecation.ts` if the
+      schedule changes.
 
 ## Working agreement
 
@@ -25,7 +25,7 @@
 - TypeScript, tabs for indentation in `src/`, 4 spaces inside dictionary
   JSON files.
 - Dictionary entries: `code → string | {description, group, parameters,
-  variants, counters}`; profile code files are named `<letter>-codes.json`.
+variants, counters}`; profile code files are named `<letter>-codes.json`.
 - `npm run package` writes VSIX builds to `release-assets/` (gitignored);
   don't commit them.
 - Dictionary schema check: `node scripts/validate-dictionaries.mjs`

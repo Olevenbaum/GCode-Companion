@@ -43,9 +43,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
 	const dictionaryView = new DictionaryView(dictionary);
 	const dictionaryEditor = new DictionaryEditorView(dictionary);
-	const profileView = new ProfileView(dictionary, (action, ref) =>
-		void handleProfileAction(action, ref),
-	);
+	const profileView = new ProfileView(dictionary, (action, ref) => void handleProfileAction(action, ref));
 	const handleProfileAction = async (action: ProfileAction, ref: ProfileRef): Promise<void> => {
 		switch (action) {
 			case "submit":
@@ -75,9 +73,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	};
 	const statusBar = new ProfileStatusBarItem(dictionary);
 	const diagnostics = new GcodeDiagnostics(dictionary);
-	const trackerCache = new ModalTrackerCache((code, doc) =>
-		dictionary.modalCodeInfo(code, doc),
-	);
+	const trackerCache = new ModalTrackerCache((code, doc) => dictionary.modalCodeInfo(code, doc));
 	const modalStatusBar = new ModalStatusBarItem(trackerCache);
 	const programStateView = new ProgramStateViewProvider(dictionary, trackerCache, (code) =>
 		dictionaryView.revealCode(code),
@@ -108,7 +104,7 @@ export function activate(context: vscode.ExtensionContext): void {
 				? "these files are no longer loaded — rename them to g-codes.json / m-codes.json / t-codes.json"
 				: stage >= 2
 					? "these files now fail dictionary validation — please split them into g-codes.json / m-codes.json / t-codes.json"
-					: "please split them into g-codes.json / m-codes.json / t-codes.json — run \"Validate Dictionaries\" for details";
+					: 'please split them into g-codes.json / m-codes.json / t-codes.json — run "Validate Dictionaries" for details';
 		void vscode.window.showWarningMessage(
 			`G-Code Companion: ${legacyFiles.size} dictionary file(s) use the deprecated single-file layout (e.g. codes.json); ${detail}.`,
 		);
@@ -127,10 +123,7 @@ export function activate(context: vscode.ExtensionContext): void {
 			new GcodeVariableHoverProvider(dictionary, trackerCache),
 		),
 		vscode.languages.registerRenameProvider({ language: "gcode" }, new GcodeRenameProvider()),
-		vscode.languages.registerDocumentSymbolProvider(
-			{ language: "gcode" },
-			new GcodeDocumentSymbolProvider(),
-		),
+		vscode.languages.registerDocumentSymbolProvider({ language: "gcode" }, new GcodeDocumentSymbolProvider()),
 		vscode.languages.registerDocumentFormattingEditProvider(
 			{ language: "gcode" },
 			new GcodeFormattingProvider(dictionary),
@@ -159,9 +152,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("gcode.exportProfile", () => exportProfile(dictionary)),
 		vscode.commands.registerCommand("gcode.importProfile", () => importProfile(dictionary)),
 		vscode.commands.registerCommand("gcode.refreshDictionaries", () => dictionary.rescanAll()),
-		vscode.commands.registerCommand("gcode.validateDictionaries", () =>
-			validateDictionaries(context, dictionary),
-		),
+		vscode.commands.registerCommand("gcode.validateDictionaries", () => validateDictionaries(context, dictionary)),
 		vscode.commands.registerCommand("gcode.openUserDictionary", async () => {
 			const file = dictionary.globalDictionaryPath();
 			await openDictionaryFile(file, "{}");

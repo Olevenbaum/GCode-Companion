@@ -171,10 +171,7 @@ export interface ProgramStateFilters {
 }
 
 /** Resolves the user's stat-visibility settings for a document's profile. */
-export function programStateFilters(
-	service: DictionaryService,
-	doc?: vscode.TextDocument,
-): ProgramStateFilters {
+export function programStateFilters(service: DictionaryService, doc?: vscode.TextDocument): ProgramStateFilters {
 	const cfg = vscode.workspace.getConfiguration("gcode");
 	return {
 		hiddenStats: new Set(service.profileHiddenStats(doc)),
@@ -184,11 +181,6 @@ export function programStateFilters(
 }
 
 /** State stat rows after applying profile exclusions and the unset filter. */
-export function visibleStateStats(
-	s: ModalState,
-	filters: ProgramStateFilters,
-): StateStatRow[] {
-	return stateStats(s).filter(
-		(r) => !filters.hiddenStats.has(r.id) && (!filters.hideUnset || r.isSet),
-	);
+export function visibleStateStats(s: ModalState, filters: ProgramStateFilters): StateStatRow[] {
+	return stateStats(s).filter((r) => !filters.hiddenStats.has(r.id) && (!filters.hideUnset || r.isSet));
 }

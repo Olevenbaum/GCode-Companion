@@ -134,18 +134,9 @@ export class GcodeDiagnostics implements vscode.Disposable {
 
 		const masked = maskCommentsAndStrings(doc.getText());
 		const diagnostics: vscode.Diagnostic[] = [];
-		const report = (
-			start: number,
-			end: number,
-			message: string,
-			severity: vscode.DiagnosticSeverity,
-		) => {
+		const report = (start: number, end: number, message: string, severity: vscode.DiagnosticSeverity) => {
 			diagnostics.push(
-				new vscode.Diagnostic(
-					new vscode.Range(doc.positionAt(start), doc.positionAt(end)),
-					message,
-					severity,
-				),
+				new vscode.Diagnostic(new vscode.Range(doc.positionAt(start), doc.positionAt(end)), message, severity),
 			);
 		};
 		// Concrete syntax/structure problems are errors; heuristic
@@ -161,7 +152,12 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		if (warnSyntax) {
 			this.checkSyntax(masked, error);
 			this.checkSelectors(masked, error, doc);
-			this.checkLineStructure(masked, error, this.dictionary.profileFormat?.(doc).allowMultipleMCodes === true, doc);
+			this.checkLineStructure(
+				masked,
+				error,
+				this.dictionary.profileFormat?.(doc).allowMultipleMCodes === true,
+				doc,
+			);
 		}
 		if (warnParams) {
 			this.checkParameters(masked, error, doc);
@@ -177,10 +173,7 @@ export class GcodeDiagnostics implements vscode.Disposable {
 	}
 
 	/** Warns on #-variables used before their first assignment in the file. */
-	private checkVariables(
-		masked: string,
-		warn: (start: number, end: number, message: string) => void,
-	): void {
+	private checkVariables(masked: string, warn: (start: number, end: number, message: string) => void): void {
 		// First pass: positions of all declarations (#N = ...)
 		const declaredAt = new Map<string, number>();
 		VARIABLE.lastIndex = 0;
@@ -210,10 +203,7 @@ export class GcodeDiagnostics implements vscode.Disposable {
 	 * Warns on malformed syntax: N numbers that aren't positive integers,
 	 * G/M/T code words without a number, and '#' not followed by digits.
 	 */
-	private checkSyntax(
-		masked: string,
-		warn: (start: number, end: number, message: string) => void,
-	): void {
+	private checkSyntax(masked: string, warn: (start: number, end: number, message: string) => void): void {
 		// N sequence numbers: "N10" ok; "N", "N-5", "N10.5", "N0" warn.
 		// Skip matches that are actually words (next char is a letter).
 		const N_TOKEN = /\bN[ \t]*[-+]?\d*\.?\d*/g;
@@ -266,10 +256,7 @@ export class GcodeDiagnostics implements vscode.Disposable {
 	 * defined by an N... line somewhere in the file. N numbers that are
 	 * themselves GOTO targets don't count as definitions.
 	 */
-	private checkGoto(
-		masked: string,
-		warn: (start: number, end: number, message: string) => void,
-	): void {
+	private checkGoto(masked: string, warn: (start: number, end: number, message: string) => void): void {
 		// Collect defined sequence numbers (N100, but not N20.5 fragments
 		// and not the N of a GOTO target itself); warn on duplicates
 		const defined = new Set<string>();

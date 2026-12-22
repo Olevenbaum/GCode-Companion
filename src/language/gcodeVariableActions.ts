@@ -28,10 +28,7 @@ export function variableAt(
  * ignored; matches inside `;`/`()`/`[]` comments or conditions on the same
  * line are skipped.
  */
-export function findVariableDeclarations(
-	document: vscode.TextDocument,
-	name: string,
-): VariableDeclaration[] {
+export function findVariableDeclarations(document: vscode.TextDocument, name: string): VariableDeclaration[] {
 	const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 	const assignRe = new RegExp(`${escaped}\\s*=`);
 	const decls: VariableDeclaration[] = [];
@@ -99,10 +96,7 @@ function variableReferences(document: vscode.TextDocument, name: string): vscode
 		refs.push(
 			new vscode.Location(
 				document.uri,
-				new vscode.Range(
-					document.positionAt(m.index),
-					document.positionAt(m.index + m[0].length),
-				),
+				new vscode.Range(document.positionAt(m.index), document.positionAt(m.index + m[0].length)),
 			),
 		);
 	}
@@ -127,10 +121,7 @@ const CONTEXT_KEY = "gcode.onVariable";
 function refreshContextKey(): void {
 	const editor = vscode.window.activeTextEditor;
 	const doc = editor?.document;
-	const onVar =
-		!!doc &&
-		doc.languageId === "gcode" &&
-		!!variableAt(doc, editor.selection.active);
+	const onVar = !!doc && doc.languageId === "gcode" && !!variableAt(doc, editor.selection.active);
 	void vscode.commands.executeCommand("setContext", CONTEXT_KEY, onVar);
 }
 
@@ -141,10 +132,7 @@ function refreshContextKey(): void {
  */
 export function registerVariableActions(context: vscode.ExtensionContext): void {
 	context.subscriptions.push(
-		vscode.languages.registerReferenceProvider(
-			{ language: "gcode" },
-			new GcodeVariableReferenceProvider(),
-		),
+		vscode.languages.registerReferenceProvider({ language: "gcode" }, new GcodeVariableReferenceProvider()),
 		vscode.commands.registerCommand("gcode.goToVariableInit", () => {
 			const editor = vscode.window.activeTextEditor;
 			const doc = editor?.document;

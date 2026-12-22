@@ -84,26 +84,28 @@ export async function validateDictionaries(
 		`\nChecked ${fileCount} file(s): ${errorCount === 0 ? "no errors" : `${errorCount} error(s)`}, ${warningCount} warning(s).`,
 	);
 	if (errorCount === 0 && warningCount === 0) {
-		void vscode.window.showInformationMessage(
-			`G-Code Companion: all ${fileCount} dictionary files are valid.`,
-		);
+		void vscode.window.showInformationMessage(`G-Code Companion: all ${fileCount} dictionary files are valid.`);
 	} else if (errorCount === 0) {
-		void vscode.window.showWarningMessage(
-			`G-Code Companion: ${warningCount} dictionary warning(s) in ${fileCount} file(s) — see the output panel.`,
-			"Show Output",
-		).then((choice) => {
-			if (choice === "Show Output") {
-				channel?.show(true);
-			}
-		});
+		void vscode.window
+			.showWarningMessage(
+				`G-Code Companion: ${warningCount} dictionary warning(s) in ${fileCount} file(s) — see the output panel.`,
+				"Show Output",
+			)
+			.then((choice) => {
+				if (choice === "Show Output") {
+					channel?.show(true);
+				}
+			});
 	} else {
-		void vscode.window.showWarningMessage(
-			`G-Code Companion: ${errorCount} error(s) and ${warningCount} warning(s) across ${fileCount} file(s) — see the output panel.`,
-			"Show Output",
-		).then((choice) => {
-			if (choice === "Show Output") {
-				channel?.show(true);
-			}
-		});
+		void vscode.window
+			.showWarningMessage(
+				`G-Code Companion: ${errorCount} error(s) and ${warningCount} warning(s) across ${fileCount} file(s) — see the output panel.`,
+				"Show Output",
+			)
+			.then((choice) => {
+				if (choice === "Show Output") {
+					channel?.show(true);
+				}
+			});
 	}
 }

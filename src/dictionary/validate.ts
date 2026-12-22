@@ -107,10 +107,7 @@ function checkEntry(key: string, value: unknown, where: string, errors: string[]
 		checkParamSpecs(e.parameters, `${where}.parameters`, errors);
 	}
 	if (e.counters !== undefined) {
-		if (
-			!Array.isArray(e.counters) ||
-			e.counters.some((c) => typeof c !== "string" || !CODE_KEY.test(c))
-		) {
+		if (!Array.isArray(e.counters) || e.counters.some((c) => typeof c !== "string" || !CODE_KEY.test(c))) {
 			errors.push(`${where}: "counters" must be an array of code words (e.g. ["G40"])`);
 		}
 	}
@@ -245,17 +242,16 @@ export function validateMetaData(data: unknown): string[] {
 		}
 	}
 	if (meta.hiddenStats !== undefined) {
-		if (
-			!Array.isArray(meta.hiddenStats) ||
-			meta.hiddenStats.some((s) => typeof s !== "string" || s === "")
-		) {
+		if (!Array.isArray(meta.hiddenStats) || meta.hiddenStats.some((s) => typeof s !== "string" || s === "")) {
 			errors.push(`"hiddenStats" must be an array of non-empty stat id strings`);
 		}
 	}
 	if (meta.source !== undefined) {
 		const sources = Array.isArray(meta.source) ? meta.source : [meta.source];
 		if (sources.some((s) => typeof s !== "string" || s.trim() === "")) {
-			errors.push(`"source" must be a non-empty string or an array of non-empty strings (documentation URLs or references)`);
+			errors.push(
+				`"source" must be a non-empty string or an array of non-empty strings (documentation URLs or references)`,
+			);
 		}
 	}
 	if (meta.verified !== undefined && typeof meta.verified !== "boolean") {
@@ -272,9 +268,7 @@ export function validateJsonFile(file: string): string[] {
 	} catch (e) {
 		return [`invalid JSON: ${e instanceof Error ? e.message : String(e)}`];
 	}
-	return META_FILE_NAMES.has(path.basename(file).toLowerCase())
-		? validateMetaData(data)
-		: validateCodeData(data);
+	return META_FILE_NAMES.has(path.basename(file).toLowerCase()) ? validateMetaData(data) : validateCodeData(data);
 }
 
 function* jsonFiles(dir: string): Generator<string> {

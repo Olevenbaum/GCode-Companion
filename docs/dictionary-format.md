@@ -86,17 +86,18 @@ parameter autocomplete, hover docs and snippet completions:
   The plain string form is shown on hover and used for parameter completions —
   **Markdown is supported**. The object form adds metadata:
 
-  ```json
-  "parameters": {
-      "P": { "description": "Mode selector", "type": "integer", "allowedValues": [0, 1, 2] },
-      "F": { "description": "Feed rate", "type": "number", "required": true }
-  }
-  ```
+    ```json
+    "parameters": {
+        "P": { "description": "Mode selector", "type": "integer", "allowedValues": [0, 1, 2] },
+        "F": { "description": "Feed rate", "type": "number", "required": true }
+    }
+    ```
 
-  Spec keys: `description` (string, Markdown supported), `type`
-  (`"integer"`, `"number"` or `"string"`), `required` (boolean — missing
-  required parameters produce a diagnostic under `gcode.warnUnknownParameters`)
-  and `allowedValues` (array of strings/numbers, shown in the hover table).
+    Spec keys: `description` (string, Markdown supported), `type`
+    (`"integer"`, `"number"` or `"string"`), `required` (boolean — missing
+    required parameters produce a diagnostic under `gcode.warnUnknownParameters`)
+    and `allowedValues` (array of strings/numbers, shown in the hover table).
+
 - `variants`: alternative ways to use the code. `parameters` lists the accepted
   letters; `snippet` is a VS Code snippet (`${1:default}` = tab stop) inserted
   after the code word — omit it to get a generated `X0 Y0 …` skeleton.
@@ -147,7 +148,7 @@ the first variant is shown:
 
 When a selector value matches a variant that declares its own `parameters`
 letters, diagnostics get strict: a parameter documented for the code but not
-valid for *that* variant produces `… is not a parameter of G… P2 (label)`.
+valid for _that_ variant produces `… is not a parameter of G… P2 (label)`.
 Variants without a `parameters` string keep the lenient union check.
 
 Selector values are validated by diagnostics: decimals, leading zeros and
@@ -193,11 +194,11 @@ code's modal effect:
 ```
 
 The program-state tracker (`ModalTracker`, feeding the status bar item, the
-Program State sidebar view and the *Show Program State at Cursor* output)
+Program State sidebar view and the _Show Program State at Cursor_ output)
 uses `group` and `counters` together to compute the
 set of modal codes that are still active at the cursor: a same-group code
 replaces the previous one, and executing a code listed in another code's
-`counters` removes it. This matters most for codes *without* a shared modal
+`counters` removes it. This matters most for codes _without_ a shared modal
 group — spindle (M3/M4/M5), coolant (M7/M8/M9) and program end (M2/M30) — where
 `group` alone cannot express the cancellation. `counters` declared in any
 dictionary layer are unioned, so a user override that omits them does not drop

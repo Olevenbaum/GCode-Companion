@@ -20,9 +20,9 @@ let cachedVersion: string | undefined;
 function ownVersion(): string {
 	if (cachedVersion === undefined) {
 		try {
-			const pkg = JSON.parse(
-				fs.readFileSync(path.join(__dirname, "..", "..", "package.json"), "utf8"),
-			) as { version?: string };
+			const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "package.json"), "utf8")) as {
+				version?: string;
+			};
 			cachedVersion = pkg.version ?? "0.0.0";
 		} catch {
 			cachedVersion = "0.0.0";

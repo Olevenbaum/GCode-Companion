@@ -107,9 +107,7 @@ export async function importProfile(dictionary: DictionaryService): Promise<void
 	const meta = readJsonFile(metaFile) as { id?: string } | undefined;
 	const errors = validateMetaData(meta);
 	if (errors.length > 0 || !meta?.id) {
-		vscode.window.showWarningMessage(
-			`G-Code Companion: invalid profile meta file — ${errors[0] ?? "missing id"}`,
-		);
+		vscode.window.showWarningMessage(`G-Code Companion: invalid profile meta file — ${errors[0] ?? "missing id"}`);
 		return;
 	}
 	const scope = await vscode.window.showQuickPick(
@@ -139,5 +137,7 @@ export async function importProfile(dictionary: DictionaryService): Promise<void
 	}
 	copyDir(src, dest);
 	dictionary.rescanAll();
-	void vscode.window.showInformationMessage(`G-Code Companion: imported profile "${meta.id}" (${scope.label.toLowerCase()}).`);
+	void vscode.window.showInformationMessage(
+		`G-Code Companion: imported profile "${meta.id}" (${scope.label.toLowerCase()}).`,
+	);
 }

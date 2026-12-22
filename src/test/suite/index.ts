@@ -22,8 +22,6 @@ export function run(): Promise<void> {
 		mocha.addFile(file);
 	}
 	return new Promise((resolve, reject) => {
-		mocha.run((failures: number) =>
-			failures ? reject(new Error(`${failures} test(s) failed`)) : resolve(),
-		);
+		mocha.run((failures: number) => (failures ? reject(new Error(`${failures} test(s) failed`)) : resolve()));
 	});
 }

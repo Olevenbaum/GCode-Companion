@@ -37,8 +37,7 @@ const stub: Record<string, unknown> = {
 	},
 	languages: {
 		createDiagnosticCollection: () => ({
-			set: (uri: unknown, diagnostics: unknown[]) =>
-				capturedDiagnostics.push({ uri, diagnostics }),
+			set: (uri: unknown, diagnostics: unknown[]) => capturedDiagnostics.push({ uri, diagnostics }),
 			delete: () => {},
 			clear: () => {},
 			dispose: () => {},
@@ -68,10 +67,7 @@ const stub: Record<string, unknown> = {
 };
 
 const originalLoad = (Module as unknown as { _load: Function })._load;
-(Module as unknown as { _load: Function })._load = function (
-	request: string,
-	...rest: unknown[]
-) {
+(Module as unknown as { _load: Function })._load = function (request: string, ...rest: unknown[]) {
 	if (request === "vscode") {
 		return stub;
 	}

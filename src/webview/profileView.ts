@@ -2,15 +2,7 @@ import * as vscode from "vscode";
 import { randomUUID } from "crypto";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { CodeEntry, ProfileRef } from "../dictionary/types";
-import {
-	entriesTable,
-	escapeHtml,
-	groupByLetter,
-	groupHeading,
-	letterOf,
-	mdInline,
-	SortMode,
-} from "./dictionaryView";
+import { entriesTable, escapeHtml, groupByLetter, groupHeading, letterOf, mdInline, SortMode } from "./dictionaryView";
 
 /** Actions the profile view's toolbar buttons can trigger. */
 export type ProfileAction = "submit" | "edit" | "export" | "openDir" | "reload" | "validate";
@@ -114,9 +106,7 @@ export class ProfileView {
 		}
 
 		const letters = [...new Set(entries.map((e) => letterOf(e.code)))].sort();
-		const letterOptions = letters
-			.map((l) => `<option value="${l}">${l}</option>`)
-			.join("");
+		const letterOptions = letters.map((l) => `<option value="${l}">${l}</option>`).join("");
 		const groupsPresent = [
 			...new Set(entries.map((e) => e.group).filter((g): g is number => g !== undefined)),
 		].sort((a, b) => a - b);
@@ -125,9 +115,7 @@ export class ProfileView {
 			.join("");
 
 		const link = (s: string) =>
-			/^https?:\/\//i.test(s)
-				? `<a href="${escapeHtml(s)}">${escapeHtml(s)}</a>`
-				: escapeHtml(s);
+			/^https?:\/\//i.test(s) ? `<a href="${escapeHtml(s)}">${escapeHtml(s)}</a>` : escapeHtml(s);
 		const sourcesHtml = profile?.sources?.length
 			? profile.sources.map(link).join("<br>")
 			: "<em>none declared</em>";
@@ -155,7 +143,9 @@ export class ProfileView {
 			: "";
 		const isCustom = this.service.profileIsCustom(ref);
 		const actions = [
-			isCustom ? `<button data-action="submit" title="Upload this profile and open a pull request">Submit as PR&hellip;</button>` : "",
+			isCustom
+				? `<button data-action="submit" title="Upload this profile and open a pull request">Submit as PR&hellip;</button>`
+				: "",
 			`<button data-action="edit" title="Open this profile's JSON files in the editor">Edit files</button>`,
 			`<button data-action="export" title="Copy this profile's folder to a location you choose">Export&hellip;</button>`,
 			`<button data-action="openDir" title="Reveal the profile folder in the file explorer">Open folder</button>`,
@@ -284,7 +274,9 @@ ${body}
 
 	private row(e: CodeEntry): string {
 		const paramDocs = e.parameters
-			? Object.values(e.parameters).map((p) => p.description).join(" ")
+			? Object.values(e.parameters)
+					.map((p) => p.description)
+					.join(" ")
 			: "";
 		const params = e.parameters
 			? `<div class="params">${Object.entries(e.parameters)

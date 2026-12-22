@@ -111,7 +111,11 @@ describe("checkLineStructure", () => {
 		const diag = new GcodeDiagnostics({ lookup: () => undefined, onDidChange: () => ({ dispose() {} }) } as any);
 		(diag as any).dictionary = dict;
 		const messages: string[] = [];
-		(diag as any).checkLineStructure(maskCommentsAndStrings(text), (_s: number, _e: number, m: string) => messages.push(m), allowMultipleMCodes);
+		(diag as any).checkLineStructure(
+			maskCommentsAndStrings(text),
+			(_s: number, _e: number, m: string) => messages.push(m),
+			allowMultipleMCodes,
+		);
 		return messages;
 	}
 

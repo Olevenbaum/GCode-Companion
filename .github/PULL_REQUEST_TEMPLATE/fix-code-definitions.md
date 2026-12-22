@@ -11,8 +11,8 @@ descriptions, missing codes). For new machine profiles, use the
 ### Before / after
 
 | Code | Before | After |
-|---|---|---|
-|      |       |       |
+| ---- | ------ | ----- |
+|      |        |       |
 
 ### Source
 

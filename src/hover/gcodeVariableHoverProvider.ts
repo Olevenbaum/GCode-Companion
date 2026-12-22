@@ -45,15 +45,15 @@ export class GcodeVariableHoverProvider implements vscode.HoverProvider {
 			const expr = decl.expr.replace(/`/g, "");
 			let assigned = `\`${expr}\``;
 			if (unit) {
-				assigned = /^[+-]?\d+(\.\d+)?$/.test(expr)
-					? `\`${expr} ${unit}\``
-					: `\`${expr}\` (${unit})`;
+				assigned = /^[+-]?\d+(\.\d+)?$/.test(expr) ? `\`${expr} ${unit}\`` : `\`${expr}\` (${unit})`;
 			}
 			md.appendMarkdown(`Assigned: ${assigned}\n\n`);
 			if (decl.comment) {
 				md.appendMarkdown(`${escapeMarkdown(decl.comment)}\n\n`);
 			} else {
-				md.appendMarkdown(`*No description found — add a \`;\` or \`()\` comment on or above the assignment.*\n\n`);
+				md.appendMarkdown(
+					`*No description found — add a \`;\` or \`()\` comment on or above the assignment.*\n\n`,
+				);
 			}
 		} else {
 			md.appendMarkdown(`*No assignment found in this file.*\n\n`);
@@ -68,11 +68,7 @@ export class GcodeVariableHoverProvider implements vscode.HoverProvider {
 	}
 
 	/** Finds the declaration nearest before the use, falling back to the first one. */
-	private findDeclaration(
-		document: vscode.TextDocument,
-		name: string,
-		useOffset: number,
-	): Declaration | undefined {
+	private findDeclaration(document: vscode.TextDocument, name: string, useOffset: number): Declaration | undefined {
 		const decls = findVariableDeclarations(document, name);
 		if (decls.length === 0) {
 			return undefined;

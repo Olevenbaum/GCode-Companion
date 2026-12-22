@@ -191,9 +191,7 @@ export class DictionaryView {
 		// Documentation sources for every level contributing to this view:
 		// bundled general codes, then the manufacturer/machine profile chain.
 		const docLink = (s: string) =>
-			/^https?:\/\//i.test(s)
-				? `<a href="${escapeHtml(s)}">${escapeHtml(s)}</a>`
-				: escapeHtml(s);
+			/^https?:\/\//i.test(s) ? `<a href="${escapeHtml(s)}">${escapeHtml(s)}</a>` : escapeHtml(s);
 		const docParts = [
 			`General (bundled): <a href="https://github.com/Olevenbaum/GCode-Companion/tree/main/dictionaries/general">dictionaries/general</a>`,
 		];
@@ -219,13 +217,8 @@ export class DictionaryView {
 		const scope = vscode.workspace
 			.getConfiguration("gcode")
 			.get<"all" | "effective">("dictionaryView.scope", "all");
-		const sort = vscode.workspace
-			.getConfiguration("gcode")
-			.get<SortMode>("dictionaryView.sort", "alpha");
-		const body =
-			scope === "effective"
-				? this.renderEffective(entries, sort)
-				: this.renderBySource(entries, sort);
+		const sort = vscode.workspace.getConfiguration("gcode").get<SortMode>("dictionaryView.sort", "alpha");
+		const body = scope === "effective" ? this.renderEffective(entries, sort) : this.renderBySource(entries, sort);
 		const shown = scope === "effective" ? new Set(entries.map((e) => e.code)).size : entries.length;
 
 		const globalPath = escapeHtml(this.service.globalDictionaryPath());
@@ -245,9 +238,9 @@ export class DictionaryView {
 			return a.localeCompare(b);
 		});
 		const sourcesPresent = SOURCE_ORDER.filter((s) => entries.some((e) => e.source === s));
-		const groupsPresent = [...new Set(entries.map((e) => e.group).filter((g): g is number => g !== undefined))].sort(
-			(a, b) => a - b,
-		);
+		const groupsPresent = [
+			...new Set(entries.map((e) => e.group).filter((g): g is number => g !== undefined)),
+		].sort((a, b) => a - b);
 
 		const letterOptions = letters.map((l) => `<option value="${l}">${l}</option>`).join("");
 		const sourceOptions = sourcesPresent
@@ -464,9 +457,7 @@ ${body}
 	}
 
 	private row(e: CodeEntry, showSource = false): string {
-		const paramList = e.parameters
-			? Object.values(e.parameters).map((p) => p.description)
-			: [];
+		const paramList = e.parameters ? Object.values(e.parameters).map((p) => p.description) : [];
 		const paramDocs = paramList.join(" ");
 		const params = e.parameters
 			? `<div class="params">${Object.entries(e.parameters)

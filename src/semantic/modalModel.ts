@@ -133,9 +133,7 @@ export class ModalTracker {
 		if (this.activeCodes.size === 0) {
 			return undefined;
 		}
-		return [...this.activeCodes.keys()].sort((a, b) =>
-			a.localeCompare(b, undefined, { numeric: true }),
-		);
+		return [...this.activeCodes.keys()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 	}
 
 	/**

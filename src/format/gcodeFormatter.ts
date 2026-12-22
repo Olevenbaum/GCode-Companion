@@ -86,8 +86,7 @@ function splitComment(line: string): SplitLine {
 const HEAD_N = /^[Nn]\d+/;
 const HEAD_CODE = /^[GMTgmt]\d+(?:\.\d+)?/;
 /** Param letter followed by a value: X10, X-5.5, X#500, X[expr], X .5 */
-const PARAM_WITH_VALUE =
-	/^([A-Za-z])[ \t]*([-+]?(?:#\d*(?:\.\d+)?|\[[^\]]*\]|(?:\d+\.?\d*|\.\d+)))/;
+const PARAM_WITH_VALUE = /^([A-Za-z])[ \t]*([-+]?(?:#\d*(?:\.\d+)?|\[[^\]]*\]|(?:\d+\.?\d*|\.\d+)))/;
 const CHECKSUM = /^\*\d+/;
 const QUOTED = /^"[^"]*"/;
 const OTHER_WORD = /[^\s=+\-*/%]+/;
@@ -149,8 +148,7 @@ function formatCodePart(raw: string, opts: FormatOptions): string {
 			const pm = PARAM_WITH_VALUE.exec(rest);
 			if (pm) {
 				const letter = upper(pm[1]);
-				const isCodeWord =
-					/[GMTN]/.test(letter) && CODE_WORD_VALUE.test(pm[2]);
+				const isCodeWord = /[GMTN]/.test(letter) && CODE_WORD_VALUE.test(pm[2]);
 				units.push({
 					text: letter + pm[2],
 					hardSpace: isCodeWord || undefined,
@@ -379,9 +377,13 @@ export function formatGcode(text: string, opts: FormatOptions): string {
 		if (codePart.trim() === "" && tail !== "") {
 			return { code: tail, comment: split.comment, alignable: false, untouched: false };
 		}
-		const code =
-			formatCodePart(codePart, opts) + (tail !== "" ? (codePart.trim() !== "" ? " " : "") + tail : "");
-		return { code, comment: split.comment, alignable: opts.alignComments && split.hasComment && code !== "", untouched: false };
+		const code = formatCodePart(codePart, opts) + (tail !== "" ? (codePart.trim() !== "" ? " " : "") + tail : "");
+		return {
+			code,
+			comment: split.comment,
+			alignable: opts.alignComments && split.hasComment && code !== "",
+			untouched: false,
+		};
 	});
 
 	// Align comment text per block of consecutive alignable lines. The ';'

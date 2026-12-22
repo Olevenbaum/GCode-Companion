@@ -6,34 +6,34 @@ name: Validate Dictionaries
 # schema checks (src/test/unit/dictionarySchema.test.ts), which validate
 # structure; this job validates against the declared schemata themselves.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "dictionaries/**"
-      - "scripts/validate-dictionaries.mjs"
-      - ".github/workflows/validate-dictionaries.yml"
-  pull_request:
-    paths:
-      - "dictionaries/**"
-      - "scripts/validate-dictionaries.mjs"
-      - ".github/workflows/validate-dictionaries.yml"
+    push:
+        branches: [main]
+        paths:
+            - "dictionaries/**"
+            - "scripts/validate-dictionaries.mjs"
+            - ".github/workflows/validate-dictionaries.yml"
+    pull_request:
+        paths:
+            - "dictionaries/**"
+            - "scripts/validate-dictionaries.mjs"
+            - ".github/workflows/validate-dictionaries.yml"
 
 permissions:
-  contents: read
+    contents: read
 
 jobs:
-  schema:
-    runs-on: ubuntu-latest
-    steps:
-      # Repo uses SHA-256 object format, which actions/checkout cannot fetch
-      # (see test.yml) — download the source tarball instead.
-      - name: Checkout
-        run: |
-          curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
-            | tar -xz --strip-components=1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: node scripts/validate-dictionaries.mjs
+    schema:
+        runs-on: ubuntu-latest
+        steps:
+            # Repo uses SHA-256 object format, which actions/checkout cannot fetch
+            # (see test.yml) — download the source tarball instead.
+            - name: Checkout
+              run: |
+                  curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
+                    | tar -xz --strip-components=1
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: npm
+            - run: npm ci
+            - run: node scripts/validate-dictionaries.mjs

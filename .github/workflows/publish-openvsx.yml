@@ -6,70 +6,70 @@ name: Publish to Open VSX
 # Marketplace publish. Uses OIDC trusted publishing (namespace verified,
 # workflow registered at open-vsx.org → Settings → Trusted Publishers).
 on:
-  release:
-    types: [published]
-  workflow_dispatch:
+    release:
+        types: [published]
+    workflow_dispatch:
 
 jobs:
-  publish:
-    runs-on: ubuntu-latest
+    publish:
+        runs-on: ubuntu-latest
 
-    permissions:
-      contents: read
-      id-token: write
-      actions: read
+        permissions:
+            contents: read
+            id-token: write
+            actions: read
 
-    steps:
-      # Wait for the Test run on this commit. If it already finished (e.g.
-      # releasing an older, already-tested commit) this returns immediately;
-      # if tests are still running it polls until they conclude.
-      - name: Wait for tests
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REF_SHA: ${{ github.sha }}
-        run: |
-          echo "Waiting for Test workflow run on $REF_SHA"
-          for i in $(seq 1 90); do
-            run=$(gh api "repos/${{ github.repository }}/actions/workflows/test.yml/runs?head_sha=$REF_SHA&per_page=1" \
-              --jq '.workflow_runs[0] // empty' 2>/dev/null || true)
-            if [ -n "$run" ]; then
-              status=$(jq -r '.status' <<<"$run")
-              conclusion=$(jq -r '.conclusion // "pending"' <<<"$run")
-              echo "Test run: $status ($conclusion)"
-              if [ "$status" = "completed" ]; then
-                if [ "$conclusion" = "success" ]; then
-                  exit 0
-                fi
-                echo "::error::Tests concluded with '$conclusion' — not publishing"
-                exit 1
-              fi
-            else
-              echo "No Test run found yet for $REF_SHA"
-            fi
-            sleep 20
-          done
-          echo "::error::Timed out waiting for tests on $REF_SHA"
-          exit 1
+        steps:
+            # Wait for the Test run on this commit. If it already finished (e.g.
+            # releasing an older, already-tested commit) this returns immediately;
+            # if tests are still running it polls until they conclude.
+            - name: Wait for tests
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  REF_SHA: ${{ github.sha }}
+              run: |
+                  echo "Waiting for Test workflow run on $REF_SHA"
+                  for i in $(seq 1 90); do
+                    run=$(gh api "repos/${{ github.repository }}/actions/workflows/test.yml/runs?head_sha=$REF_SHA&per_page=1" \
+                      --jq '.workflow_runs[0] // empty' 2>/dev/null || true)
+                    if [ -n "$run" ]; then
+                      status=$(jq -r '.status' <<<"$run")
+                      conclusion=$(jq -r '.conclusion // "pending"' <<<"$run")
+                      echo "Test run: $status ($conclusion)"
+                      if [ "$status" = "completed" ]; then
+                        if [ "$conclusion" = "success" ]; then
+                          exit 0
+                        fi
+                        echo "::error::Tests concluded with '$conclusion' — not publishing"
+                        exit 1
+                      fi
+                    else
+                      echo "No Test run found yet for $REF_SHA"
+                    fi
+                    sleep 20
+                  done
+                  echo "::error::Timed out waiting for tests on $REF_SHA"
+                  exit 1
 
-      - name: Checkout
-        env:
-          REF_SHA: ${{ github.sha }}
-        run: |
-          curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/$REF_SHA" \
-            | tar -xz --strip-components=1
+            - name: Checkout
+              env:
+                  REF_SHA: ${{ github.sha }}
+              run: |
+                  curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/$REF_SHA" \
+                    | tar -xz --strip-components=1
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+            - name: Install dependencies
+              run: npm ci
 
-      - name: Compile extension
-        run: npm run compile
+            - name: Compile extension
+              run: npm run compile
 
-      - name: Publish to Open VSX
-        # Pinned: 1.5.0 is <7 days old; bump once it has soaked.
-        run: npx ovsx@1.4.0 publish --trusted-publishing
+            - name: Publish to Open VSX
+              # Pinned: 1.5.0 is <7 days old; bump once it has soaked.
+              run: npx ovsx@1.4.0 publish --trusted-publishing

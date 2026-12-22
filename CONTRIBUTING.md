@@ -42,12 +42,12 @@ feedback to re-run it.
 
 ### Project layout
 
-| Path | Purpose |
-|---|---|
-| `src/` | Extension TypeScript sources |
-| `assets/` | TextMate grammar, theme, language configuration |
-| `dictionaries/` | Bundled code/profile data |
-| `docs/` | User documentation (rendered on GitHub) |
+| Path                 | Purpose                                          |
+| -------------------- | ------------------------------------------------ |
+| `src/`               | Extension TypeScript sources                     |
+| `assets/`            | TextMate grammar, theme, language configuration  |
+| `dictionaries/`      | Bundled code/profile data                        |
+| `docs/`              | User documentation (rendered on GitHub)          |
 | `.github/workflows/` | CI: tests, marketplace publishes, VSIX packaging |
 
 ### Releasing

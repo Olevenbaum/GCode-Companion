@@ -17,9 +17,7 @@ export async function applyProgramMarkers(service: DictionaryService): Promise<v
 	const start = fmt.programStart?.trim();
 	const end = fmt.programEnd?.trim();
 	if (!start && !end) {
-		vscode.window.showInformationMessage(
-			"G-Code Companion: the active profile defines no program markers.",
-		);
+		vscode.window.showInformationMessage("G-Code Companion: the active profile defines no program markers.");
 		return;
 	}
 

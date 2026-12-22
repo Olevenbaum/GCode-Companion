@@ -1,7 +1,7 @@
 ## Other change
 
 > **Requires maintainer approval.** Pull requests that don't fit the
-> *Machine / manufacturer profile* or *Fix code definitions* templates are
+> _Machine / manufacturer profile_ or _Fix code definitions_ templates are
 > reviewed manually and may be closed or redirected.
 
 ### What and why

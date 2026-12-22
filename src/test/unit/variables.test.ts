@@ -1,9 +1,5 @@
 import * as assert from "assert";
-import {
-	findVariableDeclarations,
-	findVariableInit,
-	variableAt,
-} from "../../language/gcodeVariableActions";
+import { findVariableDeclarations, findVariableInit, variableAt } from "../../language/gcodeVariableActions";
 import { escapeMarkdown } from "../../markdown";
 
 /** Minimal TextDocument stand-in: lines, offset<->position, word ranges. */

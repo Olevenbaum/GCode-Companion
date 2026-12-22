@@ -1,7 +1,14 @@
 import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { CodeEntry, CodeVariant } from "../dictionary/types";
-import { parseParamValues, selectVariant, selectorLabel, selectorParams, effectiveParams, paramRequired } from "../dictionary/variantSelection";
+import {
+	parseParamValues,
+	selectVariant,
+	selectorLabel,
+	selectorParams,
+	effectiveParams,
+	paramRequired,
+} from "../dictionary/variantSelection";
 import { MODAL_GROUPS } from "../dictionary/modalGroups";
 import { compareCodes } from "../dictionary/codeOrder";
 import { escapeMarkdown } from "../markdown";
@@ -68,9 +75,7 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 
 		// Parameter letters: the variant's own set when one is active,
 		// else all documented parameters
-		const letters = variant?.parameters
-			? [...variant.parameters]
-			: Object.keys(paramSpecs);
+		const letters = variant?.parameters ? [...variant.parameters] : Object.keys(paramSpecs);
 		const documented = letters.filter((l) => paramSpecs[l.toUpperCase()]);
 		// Always surface selector params even if the variant omits them
 		for (const p of selectorParams(entry)) {
@@ -88,9 +93,7 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 				const spec = paramSpecs[letter.toUpperCase()];
 				const required = paramRequired(entry, variant, letter) ? "yes" : "—";
 				const type = spec?.type ?? "—";
-				const values = spec?.allowedValues?.length
-					? ` (${spec.allowedValues.join(", ")})`
-					: "";
+				const values = spec?.allowedValues?.length ? ` (${spec.allowedValues.join(", ")})` : "";
 				const desc = (spec?.description ?? "").replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 				md.appendMarkdown(`| **${letter.toUpperCase()}** | ${required} | ${type}${values} | ${desc} |\n`);
 			}
@@ -119,9 +122,7 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 
 		const origin = escapeMarkdown(entry.origin);
 		if (entry.sourceFile && entry.sourceLine !== undefined) {
-			const args = encodeURIComponent(
-				JSON.stringify([{ file: entry.sourceFile, line: entry.sourceLine }]),
-			);
+			const args = encodeURIComponent(JSON.stringify([{ file: entry.sourceFile, line: entry.sourceLine }]));
 			md.appendMarkdown(`*Source:* [${origin}](command:gcode.openDictionaryLocation?${args})`);
 			md.isTrusted = true;
 		} else {

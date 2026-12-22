@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/License-BSD--3--Clause-blue)](LICENSE)
 [![Issues](https://img.shields.io/github/issues/Olevenbaum/GCode-Companion?label=Issues)](https://github.com/Olevenbaum/GCode-Companion/issues)
 [![Last update](https://img.shields.io/github/release-date/Olevenbaum/GCode-Companion?label=Updated)](https://github.com/Olevenbaum/GCode-Companion/releases)
-[![Ask DeepWiki](https://github.com/Olevenbaum/GCode-Companion/raw/main/assets/deepwiki-badge.png)](https://deepwiki.com/Olevenbaum/GCode-Companion)
+[![Ask DeepWiki](https://github.com/Olevenbaum/GCode-Companion/raw/main/assets/deepwiki-badge.svg)](https://deepwiki.com/Olevenbaum/GCode-Companion)
 
 Language support for **G-code** (CNC milling, turning and 3D printing): theme-independent
 syntax highlighting, smart autocomplete with parameter snippets, hover documentation,
@@ -100,10 +100,10 @@ your `#variables`.
 
 Two VS Code features get in the way of G-code editing:
 
-| Nuisance | Why it happens | Fix |
-|---|---|---|
-| 🎨 Color picker on `#500` | VS Code's color detector reads `#500` as a 3-digit hex color | `G-Code Companion: Disable Color Picker & Word Suggestions (G-code)` — or set `"[gcode]": { "editor.colorDecorators": false }` |
-| 🔤 `X100`, `X185`… suggested everywhere | VS Code's word-based suggestions echo words already in the file | same command — or `"editor.suggest.showWords": false` under `"[gcode]"` |
+| Nuisance                                | Why it happens                                                  | Fix                                                                                                                            |
+| --------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 🎨 Color picker on `#500`               | VS Code's color detector reads `#500` as a 3-digit hex color    | `G-Code Companion: Disable Color Picker & Word Suggestions (G-code)` — or set `"[gcode]": { "editor.colorDecorators": false }` |
+| 🔤 `X100`, `X185`… suggested everywhere | VS Code's word-based suggestions echo words already in the file | same command — or `"editor.suggest.showWords": false` under `"[gcode]"`                                                        |
 
 The command writes both settings into your `settings.json` under the `"[gcode]"`
 language block (comments and formatting preserved) and offers a window reload.
@@ -134,30 +134,30 @@ defined inline: `( G1 = linear interpolation at feed rate )`.
 
 ## ⚙️ Settings
 
-| Setting                              | Default                                     | Description                                                   |
-| ------------------------------------ | ------------------------------------------- | ------------------------------------------------------------- |
-| `gcode.machineProfile`               | `"none"`                                    | Global default: `none`, `manufacturer:<id>` or `machine:<id>` |
-| `gcode.userDictionaryPath`           | `~/.gcode/dictionary.json`                  | Personal dictionary file                                      |
-| `gcode.workspaceDictionaryPath`      | `<workspace>/.vscode/gcode-dictionary.json` | Per-project dictionary file                                   |
-| `gcode.warnUndeclaredVariables`      | `true`                                      | Warn on `#`-variables used before assignment                  |
-| `gcode.warnSyntaxErrors`             | `true`                                      | Warn on bad `N` numbers, missing code numbers, stray `#`, bad selector values |
-| `gcode.warnUnknownParameters`        | `true`                                      | Warn on undocumented parameter letters / unmatched selector values |
-| `gcode.validateChecksums`            | `true`                                      | Validate per-line `*nn` XOR checksums                          |
-| `gcode.warnModalState`               | `true`                                      | Modal-state warnings (feed rate, spindle, uncancelled modals)  |
-| `gcode.programState.showMotionCodes` | `false`                                     | Show G0–G3 in the Program State active-codes grid               |
-| `gcode.programState.hideUnsetStats`  | `false`                                     | Hide Program State rows showing "—"                             |
-| `gcode.dictionaryView.scope`         | `"all"`                                      | Dictionary view: all layers or effective codes only            |
-| `gcode.dictionaryView.sort`          | `"alpha"`                                    | Dictionary view ordering: alphabetical or by modal group        |
-| `gcode.syncUserData`                 | `false`                                      | Sync personal dictionaries/profiles via VS Code Settings Sync   |
-| `gcode.lineNumbering.start`          | `10`                                        | Default first `N` number for Add Line Numbers                 |
-| `gcode.lineNumbering.increment`      | `10`                                        | Default `N` increment for Add Line Numbers                    |
-| `gcode.format.parameterSpacing`      | `"spaced"`                                  | `"spaced"` → `X10 Y20`, `"compact"` → `X10Y20`               |
-| `gcode.format.spaceAfterCode`        | `true`                                      | Space between code word and first parameter                   |
-| `gcode.format.uppercase`             | `true`                                      | Uppercase codes and parameter letters                         |
-| `gcode.format.alignComments`         | `true`                                      | Align comment text into a column (`;` hugs the code)          |
-| `gcode.format.commentColumn`         | `0`                                         | Fixed comment-text column (`0` = auto)                        |
-| `gcode.format.commentPadding`        | `"editor"`                                   | Pad aligned comments with `spaces`, `tabs`, or follow `editor.insertSpaces` |
-| `gcode.format.trimTrailingWhitespace`| `true`                                      | Remove trailing whitespace                                    |
+| Setting                               | Default                                     | Description                                                                   |
+| ------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
+| `gcode.machineProfile`                | `"none"`                                    | Global default: `none`, `manufacturer:<id>` or `machine:<id>`                 |
+| `gcode.userDictionaryPath`            | `~/.gcode/dictionary.json`                  | Personal dictionary file                                                      |
+| `gcode.workspaceDictionaryPath`       | `<workspace>/.vscode/gcode-dictionary.json` | Per-project dictionary file                                                   |
+| `gcode.warnUndeclaredVariables`       | `true`                                      | Warn on `#`-variables used before assignment                                  |
+| `gcode.warnSyntaxErrors`              | `true`                                      | Warn on bad `N` numbers, missing code numbers, stray `#`, bad selector values |
+| `gcode.warnUnknownParameters`         | `true`                                      | Warn on undocumented parameter letters / unmatched selector values            |
+| `gcode.validateChecksums`             | `true`                                      | Validate per-line `*nn` XOR checksums                                         |
+| `gcode.warnModalState`                | `true`                                      | Modal-state warnings (feed rate, spindle, uncancelled modals)                 |
+| `gcode.programState.showMotionCodes`  | `false`                                     | Show G0–G3 in the Program State active-codes grid                             |
+| `gcode.programState.hideUnsetStats`   | `false`                                     | Hide Program State rows showing "—"                                           |
+| `gcode.dictionaryView.scope`          | `"all"`                                     | Dictionary view: all layers or effective codes only                           |
+| `gcode.dictionaryView.sort`           | `"alpha"`                                   | Dictionary view ordering: alphabetical or by modal group                      |
+| `gcode.syncUserData`                  | `false`                                     | Sync personal dictionaries/profiles via VS Code Settings Sync                 |
+| `gcode.lineNumbering.start`           | `10`                                        | Default first `N` number for Add Line Numbers                                 |
+| `gcode.lineNumbering.increment`       | `10`                                        | Default `N` increment for Add Line Numbers                                    |
+| `gcode.format.parameterSpacing`       | `"spaced"`                                  | `"spaced"` → `X10 Y20`, `"compact"` → `X10Y20`                                |
+| `gcode.format.spaceAfterCode`         | `true`                                      | Space between code word and first parameter                                   |
+| `gcode.format.uppercase`              | `true`                                      | Uppercase codes and parameter letters                                         |
+| `gcode.format.alignComments`          | `true`                                      | Align comment text into a column (`;` hugs the code)                          |
+| `gcode.format.commentColumn`          | `0`                                         | Fixed comment-text column (`0` = auto)                                        |
+| `gcode.format.commentPadding`         | `"editor"`                                  | Pad aligned comments with `spaces`, `tabs`, or follow `editor.insertSpaces`   |
+| `gcode.format.trimTrailingWhitespace` | `true`                                      | Remove trailing whitespace                                                    |
 
 All `gcode.*` settings can be overridden per workspace in `.vscode/settings.json`.
 

@@ -26,7 +26,11 @@ export async function addLineNumbers(): Promise<void> {
 	const modePick = await vscode.window.showQuickPick(
 		[
 			{ label: "Every code line", description: "N10, N20, N30 ... on each line", mode: "every" as const },
-			{ label: "Tool changes only", description: "Number only M6/T tool-change lines", mode: "toolChange" as const },
+			{
+				label: "Tool changes only",
+				description: "Number only M6/T tool-change lines",
+				mode: "toolChange" as const,
+			},
 		],
 		{ placeHolder: "Where should sequence numbers be added?" },
 	);

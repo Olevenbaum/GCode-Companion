@@ -172,7 +172,10 @@ export class DictionaryEditorView {
 			return;
 		}
 		const fileName = name.toLowerCase().endsWith(".json") ? name : `${name}.json`;
-		if (!/^[\w.-]+\.json$/i.test(fileName) || ["manufacturer.json", "machine.json"].includes(fileName.toLowerCase())) {
+		if (
+			!/^[\w.-]+\.json$/i.test(fileName) ||
+			["manufacturer.json", "machine.json"].includes(fileName.toLowerCase())
+		) {
 			this.post({ type: "result", ok: false, message: "Invalid file name." });
 			return;
 		}
@@ -223,7 +226,11 @@ export class DictionaryEditorView {
 		}
 		const errors = validateCodeData(imported);
 		if (errors.length > 0) {
-			this.post({ type: "result", ok: false, message: `Import file has problems:\n${errors.slice(0, 10).join("\n")}` });
+			this.post({
+				type: "result",
+				ok: false,
+				message: `Import file has problems:\n${errors.slice(0, 10).join("\n")}`,
+			});
 			return;
 		}
 		const mode = await vscode.window.showQuickPick(
@@ -241,7 +248,11 @@ export class DictionaryEditorView {
 			this.post({ type: "result", ok: true, message: `Merged ${n} entries.` });
 		} else {
 			writeDictionaryFile(target.file, imported);
-			this.post({ type: "result", ok: true, message: `Replaced file with ${Object.keys(imported).length} entries.` });
+			this.post({
+				type: "result",
+				ok: true,
+				message: `Replaced file with ${Object.keys(imported).length} entries.`,
+			});
 		}
 		this.service.rescanAll();
 		this.postEntries(target.id);

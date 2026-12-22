@@ -27,12 +27,7 @@ export class ModalTrackerCache implements vscode.Disposable {
 	 * @param codeInfo dictionary lookup providing a code's modal group and
 	 * counter codes for the document's effective profile.
 	 */
-	constructor(
-		private readonly codeInfo: (
-			code: string,
-			doc: vscode.TextDocument,
-		) => ModalCodeInfo | undefined,
-	) {
+	constructor(private readonly codeInfo: (code: string, doc: vscode.TextDocument) => ModalCodeInfo | undefined) {
 		this.subscriptions.push(
 			vscode.workspace.onDidCloseTextDocument((doc) => {
 				this.trackers.delete(doc.uri.toString());
@@ -47,9 +42,7 @@ export class ModalTrackerCache implements vscode.Disposable {
 		if (cached && cached.version === doc.version) {
 			return cached.tracker;
 		}
-		const tracker = trackDocument(doc.getText(), maskCommentsAndStrings, (code) =>
-			this.codeInfo(code, doc),
-		);
+		const tracker = trackDocument(doc.getText(), maskCommentsAndStrings, (code) => this.codeInfo(code, doc));
 		this.trackers.set(key, { version: doc.version, tracker });
 		return tracker;
 	}

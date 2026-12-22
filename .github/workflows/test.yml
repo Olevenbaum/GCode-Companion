@@ -1,49 +1,49 @@
 name: Test
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+    push:
+        branches: [main]
+    pull_request:
 
 # Jobs only read the repo (tarball checkout) and run npm — no write scopes needed.
 permissions:
-  contents: read
+    contents: read
 
 jobs:
-  unit:
-    runs-on: ubuntu-latest
-    steps:
-      # Repo uses SHA-256 object format, which actions/checkout cannot fetch
-      # (see publish.yml) — download the source tarball instead.
-      - name: Checkout
-        run: |
-          curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
-            | tar -xz --strip-components=1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm test
+    unit:
+        runs-on: ubuntu-latest
+        steps:
+            # Repo uses SHA-256 object format, which actions/checkout cannot fetch
+            # (see publish.yml) — download the source tarball instead.
+            - name: Checkout
+              run: |
+                  curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
+                    | tar -xz --strip-components=1
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: npm
+            - run: npm ci
+            - run: npm test
 
-  # Integration tests launch a real VS Code (~350 MB download, cached below).
-  # Run manually or on demand — they need a display, so windows-latest is used.
-  integration:
-    runs-on: windows-latest
-    needs: unit
-    steps:
-      - name: Checkout
-        shell: bash
-        run: |
-          curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
-            | tar -xz --strip-components=1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - uses: actions/cache@v4
-        with:
-          path: .vscode-test
-          key: vscode-test-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - run: npm run test:integration
+    # Integration tests launch a real VS Code (~350 MB download, cached below).
+    # Run manually or on demand — they need a display, so windows-latest is used.
+    integration:
+        runs-on: windows-latest
+        needs: unit
+        steps:
+            - name: Checkout
+              shell: bash
+              run: |
+                  curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
+                    | tar -xz --strip-components=1
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: npm
+            - run: npm ci
+            - uses: actions/cache@v4
+              with:
+                  path: .vscode-test
+                  key: vscode-test-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+            - run: npm run test:integration

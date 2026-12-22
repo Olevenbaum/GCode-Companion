@@ -116,7 +116,7 @@ async function scaffold(
 export async function createManufacturerProfile(service: DictionaryService): Promise<void> {
 	const name = await askName(
 		"G-Code Companion: New manufacturer profile",
-		"Name of the manufacturer / firmware family (e.g. \"Acme Controls\", \"LinuxCNC\")",
+		'Name of the manufacturer / firmware family (e.g. "Acme Controls", "LinuxCNC")',
 	);
 	if (!name) {
 		return;
@@ -162,7 +162,7 @@ export async function createMachineProfile(service: DictionaryService): Promise<
 
 	const name = await askName(
 		"G-Code Companion: New machine profile",
-		"Name of the machine (e.g. \"Acme Mill 2000\", \"Prusa MINI\")",
+		'Name of the machine (e.g. "Acme Mill 2000", "Prusa MINI")',
 	);
 	if (!name) {
 		return;

@@ -38,7 +38,10 @@ function userDir(): string {
 	for (const root of roots) {
 		for (const dir of knownDirs) {
 			const candidate = path.join(root, dir, "User");
-			if (fs.existsSync(path.join(candidate, "settings.json")) || fs.existsSync(path.join(candidate, "globalStorage"))) {
+			if (
+				fs.existsSync(path.join(candidate, "settings.json")) ||
+				fs.existsSync(path.join(candidate, "globalStorage"))
+			) {
 				return candidate;
 			}
 		}
@@ -65,8 +68,7 @@ function userSettingsPaths(): string[] {
 			// profile dirs contain settings.json or extensions.json.
 			const sub = path.join(profilesDir, entry.name);
 			const isProfile =
-				fs.existsSync(path.join(sub, "settings.json")) ||
-				fs.existsSync(path.join(sub, "extensions.json"));
+				fs.existsSync(path.join(sub, "settings.json")) || fs.existsSync(path.join(sub, "extensions.json"));
 			if (isProfile) {
 				paths.push(path.join(sub, "settings.json"));
 			}
