@@ -158,9 +158,9 @@ jobs:
             DETAIL=$(jq -r '.detail // .title // .error_code // empty' resp.json 2>/dev/null | head -c 300)
             echo "Devin API returned HTTP $HTTP_CODE: $DETAIL"
             gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body \
-              "Profile verification could not start — the Devin API returned HTTP ${HTTP_CODE}${DETAIL:+ ($DETAIL)}.
+              "🛠️ **Verification bot error** — the Devin API returned HTTP ${HTTP_CODE}${DETAIL:+ ($DETAIL)} while starting the session.
 
-          This usually means the Devin organization has no usable credits/quota left, the service-user key expired or lacks the \`UseDevinSessions\` permission, or the repository is not connected to Devin. Check **Settings → Devin API** and the organization's usage page, then comment \`/verify\` again." || true
+          This is an infrastructure problem, not a verdict on the profile. It usually means the Devin organization has no usable credits/quota left, the service-user key expired or lacks the \`UseDevinSessions\` permission, or the repository is not connected to Devin. Check **Settings → Devin API** and the organization's usage page, then comment \`/verify\` again." || true
             exit 1
           fi
 
@@ -204,5 +204,5 @@ jobs:
           fi
           if [ "$STATUS" != "exit" ] && [ "$STATUS" != "finished" ]; then
             gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body \
-              "Verification session ended with status \`$STATUS\` (or is still running after ~55 min) — check the Devin session: ${{ steps.session.outputs.url }}" || true
+              "🛠️ **Verification bot error** — the Devin session ended with status \`$STATUS\` (or is still running after ~55 min). This is an infrastructure problem, not a verdict on the profile — check the session: ${{ steps.session.outputs.url }}" || true
           fi
