@@ -50,7 +50,7 @@ export class UserDataSync implements vscode.Disposable {
 	 * bundle arrives.
 	 */
 	private static readonly RESTORE_CHECK_DELAYS_MS = [1500, 20000, 90000];
-	/** index into {@link RESTORE_CHECK_DELAYS_MS} of the next pending check */
+	/** index into {@linkcode RESTORE_CHECK_DELAYS_MS} of the next pending check */
 	private restoreCheckIndex = 0;
 
 	/**
@@ -94,7 +94,7 @@ export class UserDataSync implements vscode.Disposable {
 	}
 
 	/**
-	 * Runs {@link maybeRestore} at each delay in RESTORE_CHECK_DELAYS_MS.
+	 * Runs {@linkcode maybeRestore} at each delay in RESTORE_CHECK_DELAYS_MS.
 	 * Re-armed by maybeRestore itself while no synced bundle has been found,
 	 * giving Settings Sync time to deliver remote data before we push local.
 	 */
@@ -163,7 +163,7 @@ export class UserDataSync implements vscode.Disposable {
 
 	/**
 	 * Serializes the user root into a {@linkcode SyncBundle} JSON string,
-	 * enforcing {@link MAX_BUNDLE_BYTES}.
+	 * enforcing {@linkcode MAX_BUNDLE_BYTES}.
 	 *
 	 * @returns the bundle JSON plus a comparison-stable files JSON, or undefined when oversized
 	 */

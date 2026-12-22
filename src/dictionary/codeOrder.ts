@@ -35,7 +35,7 @@ export function compareCodes(a: string, b: string): number {
 
 /**
  * Splits a code word into letter prefix, integer part and decimal
- * fraction for {@link compareCodes}.
+ * fraction for {@linkcode compareCodes}.
  *
  * @param code code word to parse, e.g. "G69.1"
  * @returns the parts, or undefined when `code` doesn't match `<letters><int>[.<frac>]`

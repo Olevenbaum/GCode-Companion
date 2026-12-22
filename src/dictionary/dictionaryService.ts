@@ -66,8 +66,8 @@ interface DictionaryRegistry {
 
 /**
  * The dictionary service exposed to providers, views and commands.
- * See the module doc for the merge model; use {@link entries} for the
- * merged list and {@link lookup} for single-code resolution.
+ * See the module doc for the merge model; use {@linkcode entries} for the
+ * merged list and {@linkcode lookup} for single-code resolution.
  */
 export class DictionaryService implements vscode.Disposable {
 	private readonly context: vscode.ExtensionContext;
@@ -76,13 +76,13 @@ export class DictionaryService implements vscode.Disposable {
 	/** fired whenever any cached dictionary data was invalidated */
 	readonly onDidChange = this.onDidChangeEmitter.event;
 
-	/** profiles + general layers from the most recent {@link scanAll} */
+	/** profiles + general layers from the most recent {@linkcode scanAll} */
 	private registry: DictionaryRegistry;
 	/** cached merged general {@linkcode CodeEntry} list */
 	private generalCache: CodeEntry[] | undefined;
 	/** cached merged flat user-file {@linkcode CodeEntry} list */
 	private userFileCache: CodeEntry[] | undefined;
-	/** per-profile merged entries, keyed by {@link profileRefString} */
+	/** per-profile merged entries, keyed by {@linkcode profileRefString} */
 	private readonly profileCache = new Map<string, CodeEntry[]>();
 	/** `(G1: …)` entries parsed from the active g-code document */
 	private inlineEntries: CodeEntry[] = [];
@@ -665,7 +665,7 @@ export class DictionaryService implements vscode.Disposable {
 	}
 
 	/**
-	 * The per-file override map only (see {@link loadFileProfileData}).
+	 * The per-file override map only (see {@linkcode loadFileProfileData}).
 	 *
 	 * @returns workspace-relative path -> profile ref string
 	 */
@@ -765,7 +765,7 @@ export class DictionaryService implements vscode.Disposable {
 
 	/**
 	 * Re-read user dictionary files and refresh providers.
-	 * Clears all entry caches and fires {@link onDidChange}.
+	 * Clears all entry caches and fires {@linkcode onDidChange}.
 	 */
 	refresh(): void {
 		this.generalCache = undefined;
@@ -782,7 +782,7 @@ export class DictionaryService implements vscode.Disposable {
 	}
 
 	/**
-	 * Clears all entry caches and fires {@link onDidChange} without
+	 * Clears all entry caches and fires {@linkcode onDidChange} without
 	 * rescanning the registry.
 	 */
 	private invalidate(): void {
@@ -794,7 +794,7 @@ export class DictionaryService implements vscode.Disposable {
 
 	/**
 	 * Invalidates only the flat user-file cache (profile registry
-	 * untouched) and fires {@link onDidChange}.
+	 * untouched) and fires {@linkcode onDidChange}.
 	 */
 	private refreshFiles(): void {
 		this.userFileCache = undefined;

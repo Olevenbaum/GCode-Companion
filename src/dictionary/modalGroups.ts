@@ -39,7 +39,7 @@ export function modalGroupLabel(group: number | undefined): string | undefined {
 	if (group === undefined) {
 		return undefined;
 	}
-	/** display name of the group, undefined for numbers not in {@link MODAL_GROUPS} */
+	/** display name of the group, undefined for numbers not in {@linkcode MODAL_GROUPS} */
 	const name = MODAL_GROUPS[group];
 	return name ? `${name} (group ${group})` : `Group ${group}`;
 }

@@ -155,7 +155,7 @@ class GcodeVariableReferenceProvider implements vscode.ReferenceProvider {
 const CONTEXT_KEY = "gcode.onVariable";
 
 /**
- * Updates {@link CONTEXT_KEY} from the active editor's cursor position.
+ * Updates {@linkcode CONTEXT_KEY} from the active editor's cursor position.
  */
 function refreshContextKey(): void {
 	const editor = vscode.window.activeTextEditor;

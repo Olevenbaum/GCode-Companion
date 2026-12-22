@@ -45,7 +45,7 @@ jobs:
                   if [ "$TOUCHED" -eq 0 ]; then
                     echo "This PR does not touch profile dictionaries — nothing to verify."
                     gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
-                      --body "Profile verification skipped: this PR doesn't change anything under \`dictionaries/manufacturers/\` or \`dictionaries/machines/\`."
+                      --body "ℹ️ \`/verify\` only applies to pull requests that add or change bundled machine/manufacturer profiles (\`dictionaries/manufacturers/\`, \`dictionaries/machines/\`). This PR doesn't touch those paths, so there is nothing to verify."
                     echo "touched=false" >> "$GITHUB_OUTPUT"
                     exit 0
                   fi

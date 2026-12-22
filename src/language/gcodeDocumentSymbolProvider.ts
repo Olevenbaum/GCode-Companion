@@ -42,7 +42,7 @@ export interface GcodeSymbol {
 }
 
 /**
- * Collapses whitespace and truncates detail text to {@link MAX_DETAIL}.
+ * Collapses whitespace and truncates detail text to {@linkcode MAX_DETAIL}.
  *
  * @param text raw line fragment
  * @returns clipped single-line text

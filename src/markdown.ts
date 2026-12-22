@@ -18,7 +18,7 @@ export function escapeMarkdown(text: string): string {
 /**
  * Escapes text for interpolation into a single Markdown table cell:
  * collapses all whitespace (a newline would break the row) and applies
- * {@link escapeMarkdown} so pipes and other metacharacters render
+ * {@linkcode escapeMarkdown} so pipes and other metacharacters render
  * literally. Use for dictionary-supplied strings inside `| ... |` rows.
  *
  * @param text raw cell text
