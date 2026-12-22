@@ -20,7 +20,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
   issues: write
 
 jobs:
@@ -62,6 +62,7 @@ jobs:
 
       - name: Acknowledge trigger
         if: steps.pr.outputs.touched == 'true'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.issue.number }}
@@ -69,9 +70,10 @@ jobs:
           gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${{ github.event.comment.id }}/reactions" \
             -f content=eyes >/dev/null || true
           gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
-            --body "Verification started — a Devin session is checking the profile definitions against the declared sources. Results will appear as a review comment."
+            --body "Verification queued — a Devin session will check the profile definitions against the declared sources." || true
 
       - name: Start Devin verification session
+        id: session
         if: steps.pr.outputs.touched == 'true'
         env:
           DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
@@ -126,8 +128,16 @@ jobs:
              wrong parameter sets.
           4. Post ONE pull request review comment summarizing: which sources
              you used, which codes you verified as correct, issues found
-             (with file/line references), and a verdict
-             (looks good / needs changes / cannot verify).
+             (with file/line references), and a verdict.
+          5. The verdict comment MUST start with an emoji and end with a
+             machine-readable marker on its own line:
+               - ✅ + "<!-- verify-verdict: pass -->"  — definitions check out
+               - ⚠️ + "<!-- verify-verdict: warn -->"  — verified but with
+                 warnings or minor issues the maintainer should review
+               - ❌ + "<!-- verify-verdict: fail -->"  — significant problems
+                 found, or verification impossible (e.g. no trustworthy
+                 source)
+             Choose exactly one. "Cannot verify" counts as fail.
           PROMPT_EOF
           )
           jq -n --arg prompt "$PROMPT" '{prompt: $prompt}' > payload.json
@@ -137,7 +147,13 @@ jobs:
             -H "Content-Type: application/json" \
             -d @payload.json)
           if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
-            echo "Devin session started: $(jq -r '.url // .session_id // "ok"' resp.json)"
+            SESSION_ID=$(jq -r '.session_id // .devin_id // .id // empty' resp.json)
+            SESSION_URL=$(jq -r '.url // empty' resp.json)
+            echo "id=$SESSION_ID" >> "$GITHUB_OUTPUT"
+            echo "url=$SESSION_URL" >> "$GITHUB_OUTPUT"
+            echo "Devin session started: $SESSION_URL"
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body \
+              "Verification started — Devin session: ${SESSION_URL:-see Actions log}. Results will appear as a review comment." || true
           else
             DETAIL=$(jq -r '.detail // .title // .error_code // empty' resp.json 2>/dev/null | head -c 300)
             echo "Devin API returned HTTP $HTTP_CODE: $DETAIL"
@@ -146,4 +162,47 @@ jobs:
 
           This usually means the Devin organization has no usable credits/quota left, the service-user key expired or lacks the \`UseDevinSessions\` permission, or the repository is not connected to Devin. Check **Settings → Devin API** and the organization's usage page, then comment \`/verify\` again." || true
             exit 1
+          fi
+
+      - name: Wait for verdict and react
+        if: steps.pr.outputs.touched == 'true' && steps.session.outputs.id != ''
+        env:
+          DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
+          DEVIN_ORG_ID: ${{ secrets.DEVIN_ORG_ID }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          SESSION_ID: ${{ steps.session.outputs.id }}
+        run: |
+          # Poll the session until it finishes (exit/error) — up to ~55 min.
+          STATUS=""
+          for i in $(seq 1 55); do
+            RESP=$(curl -s "https://api.devin.ai/v3/organizations/${DEVIN_ORG_ID}/sessions/${SESSION_ID}" \
+              -H "Authorization: Bearer $DEVIN_API_KEY")
+            STATUS=$(echo "$RESP" | jq -r '.status // "unknown"' 2>/dev/null)
+            echo "poll $i: status=$STATUS"
+            case "$STATUS" in
+              exit|error|suspended|finished) break ;;
+            esac
+            sleep 60
+          done
+
+          # Find the verdict marker the Devin session is instructed to leave
+          # in its review comment, then react to the triggering /verify comment.
+          VERDICT=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate \
+            | jq -r '[.[] | .body | select(contains("verify-verdict:"))] | last // empty' \
+            | grep -o 'verify-verdict: *[a-zA-Z-]*' | awk '{print $2}' | tr 'A-Z' 'a-z' | tail -1)
+          echo "verdict=$VERDICT (session status=$STATUS)"
+          case "$VERDICT" in
+            pass|looks-good|good)   REACTION="+1" ;;
+            warn|warning|warnings)  REACTION="confused" ;;
+            fail|failed|cannot*)    REACTION="-1" ;;
+            *)                      REACTION="" ;;
+          esac
+          if [ -n "$REACTION" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${{ github.event.comment.id }}/reactions" \
+              -f "content=$REACTION" >/dev/null || true
+          fi
+          if [ "$STATUS" != "exit" ] && [ "$STATUS" != "finished" ]; then
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body \
+              "Verification session ended with status \`$STATUS\` (or is still running after ~55 min) — check the Devin session: ${{ steps.session.outputs.url }}" || true
           fi
