@@ -1,33 +1,62 @@
-import * as fs from "fs";
-import * as path from "path";
-import { legacyFileStage } from "./deprecation";
-
 /**
  * Shared dictionary validation, used by the unit tests (CI) and the
  * "G-Code Companion: Validate Dictionaries" command. Mirrors the JSON
  * schemas in dictionaries/schemas/.
+ *
+ * Covers code dictionaries ({@link validateCodeData}) — code-word keys,
+ * entry objects with description/parameters/variants/counters — and
+ * profile meta files ({@link validateMetaData}) — id, format, hiddenStats,
+ * source, verified. {@link validateDictionaryRoot} adds structural checks:
+ * per-letter file naming, profile folders missing meta files, and machine
+ * profiles referencing unknown manufacturers.
  */
+import * as fs from "fs";
+import * as path from "path";
+import { legacyFileStage } from "./deprecation";
 
+/** matches valid code words like G1, M104.2 (letter + number + optional decimal) */
 const CODE_KEY = /^[A-Z]\d+(\.\d+)?$/;
+/** keys allowed on a code entry object */
 const ENTRY_KEYS = new Set(["description", "group", "parameters", "variants", "counters"]);
+/** keys allowed on a variant object */
 const VARIANT_KEYS = new Set(["label", "parameters", "required", "snippet", "selector", "parameterDocs"]);
+/** keys allowed on a parameter spec object */
 const PARAM_SPEC_KEYS = new Set(["description", "type", "required", "allowedValues"]);
+/** allowed values for a parameter spec's "type" */
 const PARAM_TYPES = new Set(["integer", "number", "string"]);
+/** keys allowed on a variant selector object */
 const SELECTOR_KEYS = new Set(["param", "value"]);
+/** keys allowed on a profile meta file */
 const META_KEYS = new Set(["id", "label", "manufacturer", "format", "hiddenStats", "source", "verified"]);
+/** keys allowed inside a meta file's "format" block */
 const FORMAT_KEYS = new Set(["programStart", "programEnd", "allowMultipleMCodes", "lineTerminator"]);
+/** keys allowed inside a format.lineTerminator.mixed object */
 const TERMINATOR_MIXED_KEYS = new Set(["char", "placement"]);
+/** meta file names recognized inside profile folders */
 const META_FILE_NAMES = new Set(["manufacturer.json", "machine.json"]);
 /** Profile dictionary files must be named <letter>-codes.json (g/m/t). */
 const LETTER_CODE_FILE = /^([gmt])\-codes\.json$/i;
+/** top-level profile layer directory names under a dictionary root */
 const PROFILE_DIR_NAMES = new Set(["general", "manufacturers", "machines"]);
 
+/** Validation outcome for a single file or folder. */
 export interface FileIssues {
+	/** path of the file or folder the issues belong to */
 	file: string;
+	/** blocking problems */
 	errors: string[];
+	/** non-blocking findings */
 	warnings: string[];
 }
 
+/**
+ * Validates a parameters map whose values may be plain doc strings or
+ * full {@link ParamSpec} objects.
+ *
+ * @param v the parameters value to check
+ * @param where dotted path used in error messages, e.g. "G1.parameters"
+ * @param errors array error strings are appended to
+ */
 function checkStringMap(v: unknown, where: string, errors: string[]): void {
 	if (typeof v !== "object" || v === null || Array.isArray(v)) {
 		errors.push(`${where}: must be an object of string -> string`);
@@ -40,7 +69,14 @@ function checkStringMap(v: unknown, where: string, errors: string[]): void {
 	}
 }
 
-/** parameters maps allow plain doc strings or full spec objects. */
+/**
+ * Validates a parameters map whose values may be plain doc strings or
+ * full {@link ParamSpec} objects.
+ *
+ * @param v the parameters value to check
+ * @param where dotted path used in error messages, e.g. "G1.parameters"
+ * @param errors array error strings are appended to
+ */
 function checkParamSpecs(v: unknown, where: string, errors: string[]): void {
 	if (typeof v !== "object" || v === null || Array.isArray(v)) {
 		errors.push(`${where}: must be an object of parameter letter -> doc string or spec`);
@@ -80,6 +116,15 @@ function checkParamSpecs(v: unknown, where: string, errors: string[]): void {
 	}
 }
 
+/**
+ * Validates one code entry (string shorthand or object form) inside a
+ * code dictionary.
+ *
+ * @param key the dictionary key the entry is stored under
+ * @param value the entry value to check
+ * @param where dotted path used in error messages
+ * @param errors array error strings are appended to
+ */
 function checkEntry(key: string, value: unknown, where: string, errors: string[]): void {
 	if (typeof value === "string") {
 		return;
@@ -161,7 +206,12 @@ function checkEntry(key: string, value: unknown, where: string, errors: string[]
 	}
 }
 
-/** Validates a parsed code dictionary object; returns error strings. */
+/**
+ * Validates a parsed code dictionary object; returns error strings.
+ *
+ * @param data parsed JSON content of a code dictionary file
+ * @returns error strings; empty when valid
+ */
 export function validateCodeData(data: unknown): string[] {
 	const errors: string[] = [];
 	if (typeof data !== "object" || data === null || Array.isArray(data)) {
@@ -176,7 +226,12 @@ export function validateCodeData(data: unknown): string[] {
 	return errors;
 }
 
-/** Validates a parsed profile meta object (manufacturer.json / machine.json). */
+/**
+ * Validates a parsed profile meta object (manufacturer.json / machine.json).
+ *
+ * @param data parsed JSON content of a meta file
+ * @returns error strings; empty when valid
+ */
 export function validateMetaData(data: unknown): string[] {
 	const errors: string[] = [];
 	if (typeof data !== "object" || data === null || Array.isArray(data)) {
@@ -260,7 +315,12 @@ export function validateMetaData(data: unknown): string[] {
 	return errors;
 }
 
-/** Validates one JSON file on disk; meta files are detected by name. */
+/**
+ * Validates one JSON file on disk; meta files are detected by name.
+ *
+ * @param file absolute path of the JSON file
+ * @returns error strings; empty when valid
+ */
 export function validateJsonFile(file: string): string[] {
 	let data: unknown;
 	try {
@@ -271,6 +331,12 @@ export function validateJsonFile(file: string): string[] {
 	return META_FILE_NAMES.has(path.basename(file).toLowerCase()) ? validateMetaData(data) : validateCodeData(data);
 }
 
+/**
+ * Recursively yields every *.json file under `dir`, skipping schemas/.
+ *
+ * @param dir directory to scan
+ * @returns generator of absolute file paths
+ */
 function* jsonFiles(dir: string): Generator<string> {
 	for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
 		const p = path.join(dir, e.name);
@@ -284,7 +350,12 @@ function* jsonFiles(dir: string): Generator<string> {
 	}
 }
 
-/** Collects manufacturer ids defined under manufacturers/<id>/manufacturer.json in a root. */
+/**
+ * Collects manufacturer ids defined under manufacturers/<id>/manufacturer.json in a root.
+ *
+ * @param root dictionary root to scan
+ * @returns set of manufacturer ids (meta "id" or folder name)
+ */
 export function manufacturerIdsIn(root: string): Set<string> {
 	const ids = new Set<string>();
 	const mfrDir = path.join(root, "manufacturers");
@@ -297,9 +368,7 @@ export function manufacturerIdsIn(root: string): Set<string> {
 			try {
 				const data = JSON.parse(fs.readFileSync(meta, "utf8")) as { id?: string };
 				ids.add(data.id ?? folder);
-			} catch {
-				// reported by validateJsonFile
-			}
+			} catch {}
 		}
 	}
 	return ids;
@@ -310,17 +379,24 @@ export function manufacturerIdsIn(root: string): Set<string> {
  * Also reports structural problems: profile folders without a meta file,
  * and machine profiles whose "manufacturer" isn't among `knownManufacturers`
  * (pass the union of manufacturer ids across all roots to enable the check).
+ *
+ * @param root dictionary root directory to validate
+ * @param knownManufacturers optional set of valid manufacturer ids for cross-checks
+ * @returns {@link FileIssues} per offending file plus the number of files checked
  */
 export function validateDictionaryRoot(
 	root: string,
 	knownManufacturers?: Set<string>,
 ): { issues: FileIssues[]; fileCount: number } {
+	/** issues collected across all files and folders */
 	const issues: FileIssues[] = [];
+	/** number of JSON files examined */
 	let fileCount = 0;
 	if (!fs.existsSync(root)) {
 		return { issues, fileCount };
 	}
 
+	/** manufacturer ids valid for machine.json cross-checks in this root */
 	const allManufacturers = knownManufacturers
 		? new Set([...knownManufacturers, ...manufacturerIdsIn(root)])
 		: manufacturerIdsIn(root);
@@ -331,9 +407,6 @@ export function validateDictionaryRoot(
 		const errors = validateJsonFile(file);
 		const warnings: string[] = [];
 
-		// Per-letter file naming + content check for profile dictionaries
-		// (files under general/, manufacturers/, machines/). Flat dictionary
-		// files at the root are a separate feature and exempt.
 		const isProfileFile =
 			rel.split(path.sep).length > 1 &&
 			PROFILE_DIR_NAMES.has(rel.split(path.sep)[0].toLowerCase()) &&
@@ -349,7 +422,6 @@ export function validateDictionaryRoot(
 					warnings.push(msg);
 				}
 			} else {
-				// <letter>-codes.json must only contain codes of that letter
 				const letter = letterMatch[1].toUpperCase();
 				try {
 					const data = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>;
@@ -359,16 +431,13 @@ export function validateDictionaryRoot(
 							`${wrong.length} entr${wrong.length === 1 ? "y does" : "ies do"} not start with ${letter} (${wrong.slice(0, 5).join(", ")}${wrong.length > 5 ? ", …" : ""}) — move them to the matching *-codes.json file`,
 						);
 					}
-				} catch {
-					// JSON error already reported by validateJsonFile
-				}
+				} catch {}
 			}
 		}
 
 		if (errors.length > 0 || warnings.length > 0) {
 			issues.push({ file, errors, warnings });
 		}
-		// machine meta: manufacturer link must resolve
 		if (path.basename(file).toLowerCase() === "machine.json" && allManufacturers.size > 0) {
 			try {
 				const data = JSON.parse(fs.readFileSync(file, "utf8")) as { manufacturer?: string };
@@ -379,13 +448,10 @@ export function validateDictionaryRoot(
 						warnings: [],
 					});
 				}
-			} catch {
-				// JSON error already reported above
-			}
+			} catch {}
 		}
 	}
 
-	// Structural checks on profile folders
 	for (const kind of ["manufacturers", "machines"]) {
 		const dir = path.join(root, kind);
 		if (!fs.existsSync(dir)) {
@@ -413,6 +479,9 @@ export function validateDictionaryRoot(
  * Lists profile dictionary files whose names don't follow the
  * <letter>-codes.json convention (codes.json and friends). Used for the
  * deprecation warning shown to users with legacy profiles.
+ *
+ * @param root dictionary root to scan
+ * @returns root-relative paths of legacy-named dictionary files
  */
 export function collectLegacyFiles(root: string): string[] {
 	const legacy: string[] = [];

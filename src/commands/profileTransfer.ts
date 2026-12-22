@@ -1,3 +1,7 @@
+/**
+ * Profile import/export commands: copy profile folders to/from user-chosen
+ * locations, preserving the `{kind}.json` meta contract.
+ */
 import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
@@ -51,6 +55,12 @@ export async function exportProfileByRef(dictionary: DictionaryService, ref: Pro
 	await exportProfileDir(dir);
 }
 
+/**
+ * Copies a profile directory to a user-chosen destination, asking before
+ * overwriting an existing folder of the same name.
+ *
+ * @param dir absolute path of the profile folder to export
+ */
 async function exportProfileDir(dir: string): Promise<void> {
 	const dest = await vscode.window.showOpenDialog({
 		canSelectFiles: false,

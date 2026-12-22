@@ -1,3 +1,8 @@
+/**
+ * Renders the "Program State" sidebar webview: active modal codes as
+ * clickable chips plus the remaining program stats, refreshed whenever
+ * the cursor, document or tracker state changes.
+ */
 import * as vscode from "vscode";
 import { randomUUID } from "crypto";
 import { DictionaryService } from "../dictionary/dictionaryService";
@@ -24,6 +29,11 @@ export class ProgramStateViewProvider implements vscode.WebviewViewProvider, vsc
 	private view: vscode.WebviewView | undefined;
 	private readonly subscriptions: vscode.Disposable[] = [];
 
+	/**
+	 * @param dictionary dictionary service for code lookup and profile filters
+	 * @param cache shared modal tracker cache driving state rebuilds
+	 * @param onOpenCode callback invoked when a code chip is clicked
+	 */
 	constructor(
 		private readonly dictionary: DictionaryService,
 		private readonly cache: ModalTrackerCache,
@@ -41,6 +51,12 @@ export class ProgramStateViewProvider implements vscode.WebviewViewProvider, vsc
 		);
 	}
 
+	/**
+	 * Called by VS Code when the view becomes visible; wires up the
+	 * webview HTML, message handler and initial state push.
+	 *
+	 * @param view the resolved webview view
+	 */
 	resolveWebviewView(view: vscode.WebviewView): void {
 		this.view = view;
 		view.webview.options = { enableScripts: true };
@@ -58,6 +74,9 @@ export class ProgramStateViewProvider implements vscode.WebviewViewProvider, vsc
 		this.pushState();
 	}
 
+	/**
+	 * Disposes the VS Code event subscriptions.
+	 */
 	dispose(): void {
 		this.subscriptions.forEach((d) => d.dispose());
 	}
@@ -82,8 +101,6 @@ export class ProgramStateViewProvider implements vscode.WebviewViewProvider, vsc
 		const line = editor.selection.active.line;
 		const state = tracker.stateAtLine(line);
 		const filters = programStateFilters(this.dictionary, doc);
-		// Motion codes (modal group 1) stay active technically but read as
-		// one-line codes to users — hidden unless showMotionCodes is on.
 		const codes = (state.activeCodes ?? [])
 			.map((c) => ({ code: c, info: this.dictionary.modalCodeInfo(c, doc) }))
 			.filter(({ info }) => filters.showMotionCodes || info?.group !== 1)
@@ -103,6 +120,12 @@ export class ProgramStateViewProvider implements vscode.WebviewViewProvider, vsc
 		} satisfies StateMessage);
 	}
 
+	/**
+	 * Builds the static webview HTML shell (styles + render script);
+	 * all dynamic data arrives via `state` messages.
+	 *
+	 * @returns complete HTML string for `webview.html`
+	 */
 	private html(): string {
 		const nonce = randomUUID();
 		return `<!DOCTYPE html>

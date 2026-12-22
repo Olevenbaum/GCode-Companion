@@ -1,26 +1,46 @@
+/**
+ * Semantic modal-state checks run by {@link GcodeDiagnostics}: missing
+ * feed rates, cutting with the spindle off, and modal settings left
+ * active at program end. See {@link checkModalState} for details.
+ */
 import { ModalCodeInfo, ModalState, ModalTracker } from "../semantic/modalModel";
 import { normalizeCode } from "../dictionary/dictionaryService";
 
+/** Matches G/M/T code words outside words. */
 const CODE_WORD = /(?<![A-Za-z])[GMT]\d+(?:\.\d+)?/g;
 /** Parameter letter followed (after optional spaces) by a value-ish char. */
 const PARAM_LETTER = /(?<![A-Za-z])([A-Za-z])\s*(?=[#\[\d+\-.])/g;
+/** Motion codes that cut material. */
 const CUT_MOTION = new Set(["G1", "G2", "G3"]);
+/** Axis parameter letters that indicate a motion move. */
 const AXIS_PARAMS = new Set(["X", "Y", "Z", "A", "B", "C", "U", "V", "W"]);
+/** Parameter letters that are codes/line numbers, not motion parameters. */
 const SKIP_PARAM_LETTERS = new Set(["G", "M", "T", "O", "N"]);
+/** Program-end codes that trigger pending-modal warnings. */
 const PROGRAM_END = new Set(["M2", "M30"]);
 /** Non-modal positioning/probing — their axis words are not cutting moves. */
 const EXEMPT_CODE = /^G(28|30|38|53|92)(\.|$)/;
 
+/** Code words and parameter summary extracted from one masked line. */
 interface LineTokens {
+	/** code words found on the line, with document offsets */
 	codes: { word: string; norm: string; index: number }[];
 	/** offset of the first axis parameter, if any */
 	axisIndex?: number;
+	/** line contains an F parameter */
 	hasFeed: boolean;
 	/** line contains a non-modal positioning/probing code */
 	exempt: boolean;
+	/** line contains M2 or M30 */
 	isProgramEnd: boolean;
 }
 
+/**
+ * Extracts code words and key parameter facts from one masked line.
+ *
+ * @param line single masked line
+ * @returns token summary used by the checks
+ */
 function extractTokens(line: string): LineTokens {
 	const tokens: LineTokens = { codes: [], hasFeed: false, exempt: false, isProgramEnd: false };
 	for (const m of line.matchAll(CODE_WORD)) {
@@ -47,8 +67,10 @@ function extractTokens(line: string): LineTokens {
 	return tokens;
 }
 
+/** Modal settings that must be cancelled before program end. */
 type PendingKind = "cycle" | "comp" | "rotation";
 
+/** A modal setting currently active and awaiting cancellation. */
 interface PendingModal {
 	kind: PendingKind;
 	/** display name of the active modal setting, e.g. "G81" */
@@ -59,6 +81,10 @@ interface PendingModal {
 	message: string;
 }
 
+/**
+ * Rules deriving {@link PendingKind}s from a {@link ModalState} snapshot,
+ * with the code that cancels each.
+ */
 const PENDING_RULES: {
 	kind: PendingKind;
 	what: string;
@@ -105,13 +131,18 @@ export function checkModalState(
 ): void {
 	const tracker = new ModalTracker(codeInfo);
 	const lines = masked.split("\n");
+	/** modal settings currently active, reported at program end */
 	const pending: PendingModal[] = [];
 	/** Modal codes already reported at a program end — re-arms on transition. */
 	const consumed = new Map<PendingKind, string>();
+	/** feed warning shown once until an F value appears */
 	let feedWarned = false;
+	/** spindle warning shown once until the spindle restarts */
 	let spindleWarned = false;
+	/** document offset of the current line start */
 	let offset = 0;
 
+	/** Reports all pending modals and marks them consumed. */
 	const flushPending = () => {
 		for (const p of pending.splice(0)) {
 			consumed.set(p.kind, p.code);
@@ -158,8 +189,6 @@ export function checkModalState(
 			spindleWarned = false;
 		}
 
-		// Track modal settings that must be cancelled before program end;
-		// findings are positioned at the code word that activated them.
 		for (const rule of PENDING_RULES) {
 			const active = rule.pick(after);
 			const idx = pending.findIndex((p) => p.kind === rule.kind);
@@ -170,7 +199,6 @@ export function checkModalState(
 				}
 				continue;
 			}
-			// Already reported at a program end and never re-activated since
 			if (consumed.get(rule.kind) === active) {
 				continue;
 			}

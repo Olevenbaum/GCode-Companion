@@ -21,7 +21,6 @@ export async function applyProgramMarkers(service: DictionaryService): Promise<v
 		return;
 	}
 
-	// First/last non-blank lines decide whether markers are already present.
 	let firstIdx = -1;
 	let lastIdx = -1;
 	for (let i = 0; i < doc.lineCount; i++) {
@@ -42,7 +41,6 @@ export async function applyProgramMarkers(service: DictionaryService): Promise<v
 
 	await editor.edit((edit) => {
 		if (firstIdx < 0) {
-			// empty file: write both markers
 			const body = [start, end].filter(Boolean).join("\n");
 			edit.insert(new vscode.Position(0, 0), body + "\n");
 			return;

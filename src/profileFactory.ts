@@ -1,24 +1,36 @@
+/**
+ * Interactive "New profile" flows: scaffold a manufacturer or machine
+ * profile folder (meta + starter code files) in the chosen scope, then
+ * offer to submit it upstream as a pull request.
+ */
 import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
 import { DictionaryService } from "./dictionary/dictionaryService";
 import { ProfileToSubmit, submitProfileAsPR } from "./github/prSubmit";
 
+/** Starter content for a new profile's g-codes.json / m-codes.json. */
 const G_CODES_TEMPLATE = `{
 	"G0": "Rapid positioning"
 }
 `;
 
+/** Starter content for a new profile's m-codes.json. */
 const M_CODES_TEMPLATE = `{
 	"M3": "Spindle start, clockwise"
 }
 `;
 
+/** Profile kinds the factory can scaffold. */
 type ProfileKind = "manufacturer" | "machine";
 
+/** A scope choice in the "where should the profile live" picker. */
 interface ScopeChoice {
+	/** display label */
 	label: string;
+	/** description (usually the target directory) */
 	description: string;
+	/** resolves the profile root directory for this scope */
 	root: () => string;
 }
 
@@ -31,6 +43,13 @@ function slugify(name: string): string {
 		.replace(/^-+|-+$/g, "");
 }
 
+/**
+ * Quick-picks where a new profile lives: global user root or the current
+ * workspace root.
+ *
+ * @param service dictionary service for root paths
+ * @returns chosen scope, or undefined when cancelled
+ */
 async function pickScope(service: DictionaryService): Promise<ScopeChoice | undefined> {
 	const choices: ScopeChoice[] = [
 		{
@@ -58,6 +77,13 @@ async function pickScope(service: DictionaryService): Promise<ScopeChoice | unde
 	return chosen;
 }
 
+/**
+ * Prompts for a non-empty profile name.
+ *
+ * @param title input box title
+ * @param prompt input box prompt
+ * @returns trimmed name, or undefined when cancelled
+ */
 async function askName(title: string, prompt: string): Promise<string | undefined> {
 	return vscode.window.showInputBox({
 		title,
@@ -67,6 +93,17 @@ async function askName(title: string, prompt: string): Promise<string | undefine
 	});
 }
 
+/**
+ * Creates the profile folder with meta + starter files, then offers
+ * follow-up actions (submit as PR, edit g-codes.json).
+ *
+ * @param service dictionary service (unused beyond signature symmetry)
+ * @param kind profile kind
+ * @param name display name (also used to derive the folder id)
+ * @param manufacturerId linked manufacturer id for machine profiles
+ * @param scope chosen storage scope
+ * @returns the created {@link ProfileToSubmit}, or undefined on failure/cancel
+ */
 async function scaffold(
 	service: DictionaryService,
 	kind: ProfileKind,
@@ -130,7 +167,6 @@ export async function createManufacturerProfile(service: DictionaryService): Pro
 
 /** Interactive flow to create a new machine profile, optionally under a manufacturer. */
 export async function createMachineProfile(service: DictionaryService): Promise<void> {
-	// distinguish cancel from "no manufacturer": re-check via a sentinel
 	const manufacturers = service.manufacturers();
 	interface Item extends vscode.QuickPickItem {
 		id?: string;
@@ -156,7 +192,7 @@ export async function createMachineProfile(service: DictionaryService): Promise<
 	});
 	pick.dispose();
 	if (!chosen) {
-		return; // cancelled
+		return;
 	}
 	const manufacturerId = chosen.sentinel ? undefined : chosen.id;
 

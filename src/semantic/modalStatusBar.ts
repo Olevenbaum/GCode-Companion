@@ -1,3 +1,9 @@
+/**
+ * Status-bar presentation and stat-row resolution for the best-effort
+ * modal state: the {@link ModalStatusBarItem} itself plus the
+ * {@link STATE_STATS} catalog consumed by the Program State view and
+ * `gcode.showProgramState`.
+ */
 import * as vscode from "vscode";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { ModalState } from "./modalModel";
@@ -14,6 +20,9 @@ export class ModalStatusBarItem implements vscode.Disposable {
 	private readonly item: vscode.StatusBarItem;
 	private readonly disposables: vscode.Disposable[] = [];
 
+	/**
+	 * @param cache shared tracker cache supplying modal state per document
+	 */
 	constructor(private readonly cache: ModalTrackerCache) {
 		this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 90);
 		this.item.command = "gcode.showProgramState";
@@ -33,6 +42,9 @@ export class ModalStatusBarItem implements vscode.Disposable {
 		this.refresh();
 	}
 
+	/**
+	 * Disposes the status bar item and event subscriptions.
+	 */
 	dispose(): void {
 		this.item.dispose();
 		this.disposables.forEach((d) => d.dispose());
@@ -53,6 +65,10 @@ export class ModalStatusBarItem implements vscode.Disposable {
 		return { state: tracker.stateAtLine(line), line };
 	}
 
+	/**
+	 * Recomputes the status bar text from the cursor's modal state,
+	 * hiding the item when there is nothing meaningful to show.
+	 */
 	private refresh(): void {
 		const editor = vscode.window.activeTextEditor;
 		const doc = editor?.document;
@@ -76,6 +92,12 @@ export class ModalStatusBarItem implements vscode.Disposable {
 	}
 }
 
+/**
+ * Compact one-line summary of a modal state for the status bar.
+ *
+ * @param s modal state snapshot
+ * @returns e.g. "G1 · Abs · mm · G54 · F500", or "" when empty
+ */
 function formatStateShort(s: ModalState): string {
 	const parts: string[] = [];
 	if (s.motion) {
@@ -99,6 +121,12 @@ function formatStateShort(s: ModalState): string {
 	return parts.join(" · ");
 }
 
+/**
+ * Formats a numeric state value, dropping trailing zeros.
+ *
+ * @param n raw value
+ * @returns display string
+ */
 function formatNum(n: number): string {
 	return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(4)));
 }
@@ -161,6 +189,9 @@ export function stateStats(s: ModalState): StateStatRow[] {
 	});
 }
 
+/**
+ * User- and profile-driven visibility settings for program-state stats.
+ */
 export interface ProgramStateFilters {
 	/** stat ids hidden for the document's profile (machine.json/manufacturer.json) */
 	hiddenStats: ReadonlySet<string>;

@@ -1,10 +1,17 @@
+/**
+ * Profile selection quick-picks: first the application scope (file /
+ * workspace / global), then the profile itself.
+ */
 import * as vscode from "vscode";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { ProfileRef } from "../dictionary/types";
 
+/** Where a chosen profile applies. */
 type PickerTarget = "workspace" | "global" | "file";
 
+/** Scope-picker item carrying its target. */
 interface ScopeItem extends vscode.QuickPickItem {
+	/** scope this item selects */
 	target: PickerTarget;
 }
 
@@ -55,8 +62,11 @@ export async function showProfileScopePicker(service: DictionaryService): Promis
 	}
 }
 
+/** Profile-picker item: either a concrete {@link ProfileRef} or an "inherit" action. */
 interface PickItem extends vscode.QuickPickItem {
+	/** profile this item selects, when applicable */
 	ref?: ProfileRef;
+	/** pseudo-action: clear the override and inherit the parent scope */
 	action?: "inherit" | "pick";
 }
 

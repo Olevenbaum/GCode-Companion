@@ -1,3 +1,12 @@
+/**
+ * Extension entry point: builds the dictionary service, registers all
+ * providers/commands/status-bar items, and pushes everything onto
+ * `context.subscriptions` for teardown.
+ *
+ * Layout: service + views first, then language providers, then commands.
+ * The legacy-layout deprecation warning runs after services exist but
+ * before providers are registered.
+ */
 import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
@@ -44,6 +53,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	const dictionaryView = new DictionaryView(dictionary);
 	const dictionaryEditor = new DictionaryEditorView(dictionary);
 	const profileView = new ProfileView(dictionary, (action, ref) => void handleProfileAction(action, ref));
+	/** Routes profile-view toolbar actions to their commands/helpers. */
 	const handleProfileAction = async (action: ProfileAction, ref: ProfileRef): Promise<void> => {
 		switch (action) {
 			case "submit":
@@ -89,8 +99,6 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.window.registerWebviewViewProvider("gcode.programState", programStateView),
 	);
 
-	// Deprecation notice: profile dictionaries must be split into
-	// <letter>-codes.json files; severity follows the release stage
 	const legacyFiles = new Set(collectLegacyFiles(dictionary.globalProfileRoot()));
 	if (dictionary.workspaceProfileRoot() !== dictionary.globalProfileRoot()) {
 		for (const f of collectLegacyFiles(dictionary.workspaceProfileRoot())) {
@@ -110,7 +118,6 @@ export function activate(context: vscode.ExtensionContext): void {
 		);
 	}
 
-	// Language features
 	context.subscriptions.push(
 		vscode.languages.registerCompletionItemProvider(
 			{ language: "gcode" },
@@ -130,10 +137,8 @@ export function activate(context: vscode.ExtensionContext): void {
 		),
 	);
 
-	// #-variable UX: go-to-init, find-references, context menu, Shift+F12
 	registerVariableActions(context);
 
-	// Commands
 	context.subscriptions.push(
 		vscode.commands.registerCommand("gcode.selectProfileScope", () => showProfileScopePicker(dictionary)),
 		vscode.commands.registerCommand("gcode.selectProfile", () => showProfilePicker(dictionary, "workspace")),
@@ -230,10 +235,14 @@ export function activate(context: vscode.ExtensionContext): void {
 }
 
 /** Extension teardown — all disposables are already on `context.subscriptions`. */
-export function deactivate(): void {
-	/* nothing to clean up beyond subscriptions */
-}
+export function deactivate(): void {}
 
+/**
+ * Creates a missing dictionary file with `defaultContent`, then opens it.
+ *
+ * @param file absolute file path
+ * @param defaultContent content written when the file doesn't exist
+ */
 async function openDictionaryFile(file: string, defaultContent: string): Promise<void> {
 	if (!fs.existsSync(file)) {
 		fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -243,6 +252,11 @@ async function openDictionaryFile(file: string, defaultContent: string): Promise
 	await vscode.window.showTextDocument(doc);
 }
 
+/**
+ * Creates `dir` if needed and opens it in the OS file explorer.
+ *
+ * @param dir directory to reveal
+ */
 function revealFolder(dir: string): void {
 	fs.mkdirSync(dir, { recursive: true });
 	void vscode.env.openExternal(vscode.Uri.file(dir));

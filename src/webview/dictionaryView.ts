@@ -1,9 +1,16 @@
+/**
+ * Renders the dictionary browser webview: shared table/letter-group
+ * helpers plus the {@link DictionaryView} panel itself. The webview HTML
+ * is produced entirely by string templates; interactive state (search,
+ * letter/source/group filters) lives in the page's own script.
+ */
 import * as vscode from "vscode";
 import { randomUUID } from "crypto";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { CodeEntry } from "../dictionary/types";
 import { MODAL_GROUPS } from "../dictionary/modalGroups";
 
+/** Long labels for each {@link CodeEntry.source} shown in filter dropdowns. */
 const SOURCE_LABELS: Record<CodeEntry["source"], string> = {
 	general: "General (bundled)",
 	manufacturer: "Manufacturer / family",
@@ -13,6 +20,7 @@ const SOURCE_LABELS: Record<CodeEntry["source"], string> = {
 	inline: "Inline comments in current file",
 };
 
+/** Display order of source sections in the "all layers" view. */
 const SOURCE_ORDER: CodeEntry["source"][] = [
 	"general",
 	"manufacturer",
@@ -32,10 +40,19 @@ const SOURCE_SHORT: Record<CodeEntry["source"], string> = {
 	inline: "file",
 };
 
+/** Preferred letter order for grouped output: G, M, T, then alphabetical. */
 const LETTER_ORDER = ["G", "M", "T"];
 
+/** How entries are sorted inside tables: plain code order or modal-group order. */
 export type SortMode = "alpha" | "group";
 
+/**
+ * Natural-alphabetical comparator for code strings ("G1" < "G10").
+ *
+ * @param a first entry
+ * @param b second entry
+ * @returns negative/zero/positive comparison result
+ */
 export function byCode(a: CodeEntry, b: CodeEntry): number {
 	return a.code.localeCompare(b.code, undefined, { numeric: true });
 }
@@ -47,6 +64,12 @@ export function byGroupThenCode(a: CodeEntry, b: CodeEntry): number {
 	return ga - gb || byCode(a, b);
 }
 
+/**
+ * Heading text for a modal group number.
+ *
+ * @param group modal group id
+ * @returns e.g. "Group 02 — Motion"
+ */
 export function groupHeading(group: number): string {
 	const name = MODAL_GROUPS[group];
 	return `Group ${String(group).padStart(2, "0")}${name ? ` — ${name}` : ""}`;
@@ -89,6 +112,12 @@ export function entriesTable(items: CodeEntry[], sort: SortMode, row: (e: CodeEn
 	return out;
 }
 
+/**
+ * Leading letter of a code, uppercased.
+ *
+ * @param code normalized code like "G1" or "M30"
+ * @returns single-letter group key
+ */
 export function letterOf(code: string): string {
 	return code.charAt(0).toUpperCase();
 }
@@ -112,6 +141,12 @@ export function groupByLetter(entries: CodeEntry[]): [string, CodeEntry[]][] {
 	});
 }
 
+/**
+ * Escapes a string for safe interpolation into HTML.
+ *
+ * @param s raw text
+ * @returns HTML-escaped text
+ */
 export function escapeHtml(s: string): string {
 	return s
 		.replace(/&/g, "&amp;")
@@ -121,9 +156,14 @@ export function escapeHtml(s: string): string {
 		.replace(/'/g, "&#39;");
 }
 
-// Minimal inline-markdown renderer for dictionary text: `code`, **bold**,
-// *italic*. Input is HTML-escaped first, so dictionary content cannot inject
-// markup — only the literal patterns below are converted.
+/**
+ * Minimal inline-markdown renderer for dictionary text: `code`, **bold**,
+ * *italic*. Input is HTML-escaped first, so dictionary content cannot inject
+ * markup — only the literal patterns below are converted.
+ *
+ * @param s raw description/parameter text
+ * @returns safe HTML fragment
+ */
 export function mdInline(s: string): string {
 	return escapeHtml(s)
 		.replace(/`([^`]+)`/g, "<code>$1</code>")
@@ -142,8 +182,14 @@ export class DictionaryView {
 	/** Code to scroll to / highlight on the next render (set by revealCode). */
 	private revealTarget: string | undefined;
 
+	/**
+	 * @param service dictionary service supplying entries and profile info
+	 */
 	constructor(private readonly service: DictionaryService) {}
 
+	/**
+	 * Opens the dictionary side panel, or re-renders it when already open.
+	 */
 	show(): void {
 		if (this.panel) {
 			this.panel.reveal(vscode.ViewColumn.Beside);
@@ -184,12 +230,17 @@ export class DictionaryView {
 		this.show();
 	}
 
+	/**
+	 * Builds the full webview HTML document: header with profile and
+	 * documentation links, filter bar, entry body, footer paths, and the
+	 * client-side filter script.
+	 *
+	 * @returns complete HTML string for `webview.html`
+	 */
 	private render(): string {
 		const { label, ref, overridden } = this.service.activeProfile();
 		const entries = this.service.entries();
 
-		// Documentation sources for every level contributing to this view:
-		// bundled general codes, then the manufacturer/machine profile chain.
 		const docLink = (s: string) =>
 			/^https?:\/\//i.test(s) ? `<a href="${escapeHtml(s)}">${escapeHtml(s)}</a>` : escapeHtml(s);
 		const docParts = [
@@ -407,7 +458,6 @@ ${body}
 			if (!list || list.length === 0) {
 				continue;
 			}
-			// group by origin within the source (e.g. which manufacturer file)
 			const origins = new Map<string, CodeEntry[]>();
 			for (const e of list) {
 				const l = origins.get(e.origin) ?? [];
@@ -432,7 +482,7 @@ ${body}
 	private renderEffective(entries: CodeEntry[], sort: SortMode): string {
 		const byCode = new Map<string, CodeEntry>();
 		for (const e of entries) {
-			byCode.set(e.code, e); // entries are in merge order; later wins
+			byCode.set(e.code, e);
 		}
 		const resolved = [...byCode.values()];
 		let body = `<details open><summary><h2>Effective codes <span class="count">${resolved.length}</span></h2></summary>`;
@@ -456,6 +506,13 @@ ${body}
 		return out;
 	}
 
+	/**
+	 * Renders one entry as a filterable table row.
+	 *
+	 * @param e entry to render
+	 * @param showSource whether to include the short source tag (effective view)
+	 * @returns `<tr>` HTML
+	 */
 	private row(e: CodeEntry, showSource = false): string {
 		const paramList = e.parameters ? Object.values(e.parameters).map((p) => p.description) : [];
 		const paramDocs = paramList.join(" ");

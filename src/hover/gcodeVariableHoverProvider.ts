@@ -1,3 +1,8 @@
+/**
+ * Hover provider for #-variables: shows the assigned expression (with
+ * units when the modal tracker knows them) and a description taken from
+ * a comment on the assignment line or the line above.
+ */
 import * as vscode from "vscode";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { resolveLineTerminator } from "../format/gcodeFormatter";
@@ -5,6 +10,7 @@ import { ModalTrackerCache } from "../semantic/modalTrackers";
 import { findVariableDeclarations, variableAt } from "../language/gcodeVariableActions";
 import { escapeMarkdown } from "../markdown";
 
+/** A #-variable assignment found in the document. */
 interface Declaration {
 	/** offset of the '#N' token in the document */
 	offset: number;
@@ -27,6 +33,14 @@ export class GcodeVariableHoverProvider implements vscode.HoverProvider {
 		private readonly trackerCache?: ModalTrackerCache,
 	) {}
 
+	/**
+	 * Returns hover markdown for the #-variable under the cursor.
+	 *
+	 * @param document active document
+	 * @param position cursor position
+	 * @param token cancellation token
+	 * @returns hover, or undefined when not on a variable
+	 */
 	provideHover(
 		document: vscode.TextDocument,
 		position: vscode.Position,
@@ -76,7 +90,7 @@ export class GcodeVariableHoverProvider implements vscode.HoverProvider {
 		let best = decls[0];
 		for (const d of decls) {
 			if (d.offset < useOffset) {
-				best = d; // keep the last one before the use
+				best = d;
 			} else {
 				break;
 			}
@@ -89,7 +103,6 @@ export class GcodeVariableHoverProvider implements vscode.HoverProvider {
 
 	/** Extracts a description from a comment on the line or the line above. */
 	private lineComment(line: string, lineIndex: number, document: vscode.TextDocument): string | undefined {
-		// trailing ; comment
 		const semi = line.indexOf(";");
 		if (semi >= 0) {
 			const c = line.slice(semi + 1).trim();
@@ -97,16 +110,12 @@ export class GcodeVariableHoverProvider implements vscode.HoverProvider {
 				return c;
 			}
 		}
-		// (...) comment anywhere on the line
 		const paren = /\(([^)]*)\)/.exec(line);
 		if (paren && paren[1].trim()) {
 			return paren[1].trim();
 		}
-		// comment-only line directly above
 		if (lineIndex > 0) {
 			let above = document.lineAt(lineIndex - 1).text.trim();
-			// Profiles may append a line terminator to comment-only lines
-			// (e.g. ";"), which would otherwise break the ()-comment match.
 			const term = resolveLineTerminator(this.dictionary.profileFormat(document).lineTerminator);
 			const commentTerm = term?.comment ?? "";
 			if (commentTerm && above.endsWith(commentTerm)) {

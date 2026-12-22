@@ -1,19 +1,35 @@
+/**
+ * Document-symbol extraction for g-code files: program number, #-variable
+ * assignments, GOTO-targeted sequence labels, tool changes, subprogram and
+ * macro calls, and program-end markers. Feeds the Outline view,
+ * breadcrumbs and Ctrl+Shift+O.
+ */
 import * as vscode from "vscode";
 import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
 import { normalizeCode } from "../dictionary/dictionaryService";
 
+/** Program number at line start: "O123". */
 const PROGRAM_NUMBER = /^\s*O(\d+)/;
+/** #-variable assignment anywhere on a line. */
 const VARIABLE_ASSIGN = /(?<![A-Za-z#])#(\d+(?:\.\d+)?)\s*=/g;
+/** Sequence label at line start: "N100" (not followed by . or digit). */
 const N_LABEL = /^\s*N(\d+)(?![\d.])/;
+/** GOTO targets with optional N prefix: "GOTO N100" / "GOTO100". */
 const GOTO_TARGET = /\bGOTO[ \t]*(?:N[ \t]*)?(\d+)/gi;
+/** G/M/T code words. */
 const CODE_WORD = /(?<![A-Za-z])[GMT]\d+(?:\.\d+)?/g;
+/** T parameter (tool number). */
 const T_PARAM = /(?<![A-Za-z])T(\d+)/;
+/** P parameter (subprogram number). */
 const P_PARAM = /(?<![A-Za-z])P(\d+)/;
 
+/** Maximum length of a symbol's detail text before truncation. */
 const MAX_DETAIL = 48;
 
+/** Symbol categories mapped to VS Code {@link vscode.SymbolKind}s. */
 export type GcodeSymbolKind = "module" | "variable" | "number" | "event" | "function";
 
+/** One extracted symbol before conversion to a {@link vscode.DocumentSymbol}. */
 export interface GcodeSymbol {
 	name: string;
 	detail?: string;
@@ -25,6 +41,12 @@ export interface GcodeSymbol {
 	endChar: number;
 }
 
+/**
+ * Collapses whitespace and truncates detail text to {@link MAX_DETAIL}.
+ *
+ * @param text raw line fragment
+ * @returns clipped single-line text
+ */
 function clip(text: string): string {
 	const t = text.trim().replace(/\s+/g, " ");
 	return t.length > MAX_DETAIL ? `${t.slice(0, MAX_DETAIL - 1)}…` : t;
@@ -40,7 +62,6 @@ export function collectGcodeSymbols(text: string): GcodeSymbol[] {
 	const masked = maskCommentsAndStrings(text);
 	const lines = masked.split("\n");
 
-	// Sequence labels only earn a symbol when a GOTO targets them
 	const gotoTargets = new Set<string>();
 	for (const m of masked.matchAll(GOTO_TARGET)) {
 		gotoTargets.add(m[1]);
@@ -147,6 +168,13 @@ export function collectGcodeSymbols(text: string): GcodeSymbol[] {
  * "Go to Symbol" (Ctrl+Shift+O).
  */
 export class GcodeDocumentSymbolProvider implements vscode.DocumentSymbolProvider {
+	/**
+	 * Returns outline symbols for a g-code document.
+	 *
+	 * @param document document to scan
+	 * @param token cancellation token
+	 * @returns document symbols
+	 */
 	provideDocumentSymbols(
 		document: vscode.TextDocument,
 		token: vscode.CancellationToken,

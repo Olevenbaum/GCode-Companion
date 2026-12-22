@@ -1,155 +1,191 @@
 {
-    "name": "G-Code",
-    "scopeName": "source.gcode",
-    "patterns": [
-        {
-            "include": "#comment-block"
-        },
-        {
-            "include": "#line-terminator"
-        },
-        {
-            "include": "#comment-line"
-        },
-        {
-            "include": "#string"
-        },
-        {
-            "include": "#title-tag"
-        },
-        {
-            "include": "#program-start"
-        },
-        {
-            "include": "#line-number"
-        },
-        {
-            "include": "#g-code"
-        },
-        {
-            "include": "#m-code"
-        },
-        {
-            "include": "#t-code"
-        },
-        {
-            "include": "#variable"
-        },
-        {
-            "include": "#program-number"
-        },
-        {
-            "include": "#goto"
-        },
-        {
-            "include": "#macro-keyword"
-        },
-        {
-            "include": "#macro-function"
-        },
-        {
-            "include": "#axis-parameter"
-        },
-        {
-            "include": "#parameter"
-        },
-        {
-            "include": "#checksum"
-        },
-        {
-            "include": "#number"
-        }
-    ],
-    "repository": {
-        "comment-block": {
-            "name": "comment.block.gcode",
-            "begin": "\\(",
-            "end": "\\)",
-            "patterns": []
-        },
-        "comment-line": {
-            "match": ";.*$",
-            "name": "comment.line.gcode"
-        },
-        "line-terminator": {
-            "match": ";(?=[ \\t\\r]*$)",
-            "name": "punctuation.terminator.line.gcode"
-        },
-        "string": {
-            "match": "\"([^\"\\\\]|\\\\.)*\"",
-            "name": "string.quoted.double.gcode"
-        },
-        "title-tag": {
-            "match": "<[^<>\\n]*>",
-            "name": "entity.name.tag.gcode.title"
-        },
-        "program-start": {
-            "match": "^%",
-            "name": "punctuation.definition.program.gcode"
-        },
-        "line-number": {
-            "match": "(?<![A-Za-z])N\\d+",
-            "name": "entity.name.tag.gcode.line-number"
-        },
-        "g-code": {
-            "match": "(?<![A-Za-z])G\\d+(\\.\\d+)?",
-            "name": "keyword.control.gcode.g"
-        },
-        "m-code": {
-            "match": "(?<![A-Za-z])M\\d+(\\.\\d+)?",
-            "name": "entity.name.function.gcode.m"
-        },
-        "t-code": {
-            "match": "(?<![A-Za-z])T\\d+",
-            "name": "entity.name.tag.gcode.tool"
-        },
-        "variable": {
-            "match": "#[0-9]+(\\.[0-9]+)?",
-            "name": "variable.other.gcode"
-        },
-        "program-number": {
-            "match": "^O\\d+",
-            "name": "entity.name.function.gcode.program"
-        },
-        "goto": {
-            "match": "\\bGOTO(?=[\\d\\s;]|$)",
-            "name": "keyword.control.macro.gcode"
-        },
-        "macro-keyword": {
-            "match": "\\b(?:ENDIF|ENDWHILE|IF|THEN|ELSE|WHILE|WH|DO|END|SUB|ENDSUB|CALL|ENDCALL|EQ|NE|LT|GT|LE|GE|AND|OR|XOR)\\b",
-            "name": "keyword.control.macro.gcode"
-        },
-        "macro-function": {
-            "match": "\\b(?:ATAN2|ASIN|ACOS|ATAN|SIN|COS|TAN|FIX|FUP|ROUND|SQRT|ABS|MOD|LN|EXP)\\b",
-            "name": "support.function.math.gcode"
-        },
-        "axis-parameter": {
-            "patterns": [
-                { "match": "(?<![A-Za-z])X(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-x.gcode" },
-                { "match": "(?<![A-Za-z])Y(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-y.gcode" },
-                { "match": "(?<![A-Za-z])Z(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-z.gcode" },
-                { "match": "(?<![A-Za-z])I(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-i.gcode" },
-                { "match": "(?<![A-Za-z])J(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-j.gcode" },
-                { "match": "(?<![A-Za-z])K(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-k.gcode" },
-                { "match": "(?<![A-Za-z])U(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-u.gcode" },
-                { "match": "(?<![A-Za-z])V(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-v.gcode" },
-                { "match": "(?<![A-Za-z])W(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-w.gcode" },
-                { "match": "(?<![A-Za-z])A(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-a.gcode" },
-                { "match": "(?<![A-Za-z])B(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-b.gcode" },
-                { "match": "(?<![A-Za-z])C(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))", "name": "variable.parameter.axis-c.gcode" }
-            ]
-        },
-        "parameter": {
-            "match": "(?<![A-Za-z])[A-Z](?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
-            "name": "variable.parameter.gcode"
-        },
-        "checksum": {
-            "match": "\\*[0-9]+",
-            "name": "comment.line.gcode.checksum"
-        },
-        "number": {
-            "match": "[-+]?\\d*\\.?\\d+",
-            "name": "constant.numeric.gcode"
-        }
-    }
+	"name": "G-Code",
+	"scopeName": "source.gcode",
+	"patterns": [
+		{
+			"include": "#comment-block"
+		},
+		{
+			"include": "#line-terminator"
+		},
+		{
+			"include": "#comment-line"
+		},
+		{
+			"include": "#string"
+		},
+		{
+			"include": "#title-tag"
+		},
+		{
+			"include": "#program-start"
+		},
+		{
+			"include": "#line-number"
+		},
+		{
+			"include": "#g-code"
+		},
+		{
+			"include": "#m-code"
+		},
+		{
+			"include": "#t-code"
+		},
+		{
+			"include": "#variable"
+		},
+		{
+			"include": "#program-number"
+		},
+		{
+			"include": "#goto"
+		},
+		{
+			"include": "#macro-keyword"
+		},
+		{
+			"include": "#macro-function"
+		},
+		{
+			"include": "#axis-parameter"
+		},
+		{
+			"include": "#parameter"
+		},
+		{
+			"include": "#checksum"
+		},
+		{
+			"include": "#number"
+		}
+	],
+	"repository": {
+		"comment-block": {
+			"name": "comment.block.gcode",
+			"begin": "\\(",
+			"end": "\\)",
+			"patterns": []
+		},
+		"comment-line": {
+			"match": ";.*$",
+			"name": "comment.line.gcode"
+		},
+		"line-terminator": {
+			"match": ";(?=[ \\t\\r]*$)",
+			"name": "punctuation.terminator.line.gcode"
+		},
+		"string": {
+			"match": "\"([^\"\\\\]|\\\\.)*\"",
+			"name": "string.quoted.double.gcode"
+		},
+		"title-tag": {
+			"match": "<[^<>\\n]*>",
+			"name": "entity.name.tag.gcode.title"
+		},
+		"program-start": {
+			"match": "^%",
+			"name": "punctuation.definition.program.gcode"
+		},
+		"line-number": {
+			"match": "(?<![A-Za-z])N\\d+",
+			"name": "entity.name.tag.gcode.line-number"
+		},
+		"g-code": {
+			"match": "(?<![A-Za-z])G\\d+(\\.\\d+)?",
+			"name": "keyword.control.gcode.g"
+		},
+		"m-code": {
+			"match": "(?<![A-Za-z])M\\d+(\\.\\d+)?",
+			"name": "entity.name.function.gcode.m"
+		},
+		"t-code": {
+			"match": "(?<![A-Za-z])T\\d+",
+			"name": "entity.name.tag.gcode.tool"
+		},
+		"variable": {
+			"match": "#[0-9]+(\\.[0-9]+)?",
+			"name": "variable.other.gcode"
+		},
+		"program-number": {
+			"match": "^O\\d+",
+			"name": "entity.name.function.gcode.program"
+		},
+		"goto": {
+			"match": "\\bGOTO(?=[\\d\\s;]|$)",
+			"name": "keyword.control.macro.gcode"
+		},
+		"macro-keyword": {
+			"match": "\\b(?:ENDIF|ENDWHILE|IF|THEN|ELSE|WHILE|WH|DO|END|SUB|ENDSUB|CALL|ENDCALL|EQ|NE|LT|GT|LE|GE|AND|OR|XOR)\\b",
+			"name": "keyword.control.macro.gcode"
+		},
+		"macro-function": {
+			"match": "\\b(?:ATAN2|ASIN|ACOS|ATAN|SIN|COS|TAN|FIX|FUP|ROUND|SQRT|ABS|MOD|LN|EXP)\\b",
+			"name": "support.function.math.gcode"
+		},
+		"axis-parameter": {
+			"patterns": [
+				{
+					"match": "(?<![A-Za-z])X(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
+					"name": "variable.parameter.axis-x.gcode"
+				},
+				{
+					"match": "(?<![A-Za-z])Y(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
+					"name": "variable.parameter.axis-y.gcode"
+				},
+				{
+					"match": "(?<![A-Za-z])Z(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
+					"name": "variable.parameter.axis-z.gcode"
+				},
+				{
+					"match": "(?<![A-Za-z])I(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
+					"name": "variable.parameter.axis-i.gcode"
+				},
+				{
+					"match": "(?<![A-Za-z])J(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
+					"name": "variable.parameter.axis-j.gcode"
+				},
+				{
+					"match": "(?<![A-Za-z])K(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
+					"name": "variable.parameter.axis-k.gcode"
+				},
+				{
+					"match": "(?<![A-Za-z])U(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
+					"name": "variable.parameter.axis-u.gcode"
+				},
+				{
+					"match": "(?<![A-Za-z])V(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
+					"name": "variable.parameter.axis-v.gcode"
+				},
+				{
+					"match": "(?<![A-Za-z])W(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
+					"name": "variable.parameter.axis-w.gcode"
+				},
+				{
+					"match": "(?<![A-Za-z])A(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
+					"name": "variable.parameter.axis-a.gcode"
+				},
+				{
+					"match": "(?<![A-Za-z])B(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
+					"name": "variable.parameter.axis-b.gcode"
+				},
+				{
+					"match": "(?<![A-Za-z])C(?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
+					"name": "variable.parameter.axis-c.gcode"
+				}
+			]
+		},
+		"parameter": {
+			"match": "(?<![A-Za-z])[A-Z](?=\\s*[-+]?(\\[|#\\d|\\d|\\.\\d))",
+			"name": "variable.parameter.gcode"
+		},
+		"checksum": {
+			"match": "\\*[0-9]+",
+			"name": "comment.line.gcode.checksum"
+		},
+		"number": {
+			"match": "[-+]?\\d*\\.?\\d+",
+			"name": "constant.numeric.gcode"
+		}
+	}
 }

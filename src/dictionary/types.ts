@@ -1,8 +1,21 @@
+/**
+ * Core type definitions for the G-code dictionary system.
+ *
+ * These types describe machine profiles ({@link ProfileRef},
+ * {@link ManufacturerProfile}, {@link MachineProfile}), the normalized
+ * dictionary entries produced by the loaders ({@link CodeEntry}), and the
+ * rich parameter/variant metadata used by completion, hover and
+ * diagnostics ({@link ParamSpec}, {@link CodeVariant},
+ * {@link VariantSelector}). See docs/dictionary-format.md for the JSON
+ * shapes these types are parsed from.
+ */
+
 /** Kind of machine profile a selection refers to. */
 export type ProfileKind = "none" | "manufacturer" | "machine";
 
 /** Identifies the selected profile: a manufacturer or machine profile, or none. */
 export interface ProfileRef {
+	/** which profile layer the selection targets */
 	kind: ProfileKind;
 	/** manufacturer or machine id; undefined for kind 'none' */
 	id?: string;
@@ -32,7 +45,7 @@ export interface ProfileFormat {
 	lineTerminator?: string | LineTerminatorSpec;
 }
 
-/** Per-kind overrides for `ProfileFormat.lineTerminator`. */
+/** Per-kind overrides for {@link ProfileFormat.lineTerminator}. */
 export interface LineTerminatorSpec {
 	/** terminator for code-only lines; fallback for comment/mixed when unset */
 	code?: string;
@@ -52,8 +65,11 @@ export interface LineTerminatorMixed {
 
 /** A manufacturer/family profile parsed from `manufacturer.json`. */
 export interface ManufacturerProfile {
+	/** profile kind discriminator, always "manufacturer" */
 	kind: "manufacturer";
+	/** unique profile id, matching the profile folder name */
 	id: string;
+	/** human-readable name shown in pickers and views */
 	label: string;
 	/** documentation URLs/references the code definitions are based on */
 	sources?: string[];
@@ -75,8 +91,11 @@ export interface ManufacturerProfile {
 
 /** A machine profile parsed from `machine.json`, optionally under a manufacturer. */
 export interface MachineProfile {
+	/** profile kind discriminator, always "machine" */
 	kind: "machine";
+	/** unique profile id, matching the profile folder name */
 	id: string;
+	/** human-readable name shown in pickers and views */
 	label: string;
 	/** id of the manufacturer this machine belongs to, if any */
 	manufacturer?: string;
@@ -92,18 +111,18 @@ export interface MachineProfile {
 	format?: ProfileFormat;
 	/**
 	 * Program-state stat ids hidden in the Program State view; unioned
-	 * with the manufacturer profile's list (see ManufacturerProfile).
+	 * with the manufacturer profile's list (see {@link ManufacturerProfile}).
 	 */
 	hiddenStats?: string[];
 }
 
-/** Any selectable profile. */
+/** Any selectable profile — see {@link ManufacturerProfile} and {@link MachineProfile}. */
 export type Profile = ManufacturerProfile | MachineProfile;
 
-/** Which dictionary layer a code definition came from. */
+/** Which dictionary layer a {@link CodeEntry} came from. */
 export type EntrySource = "general" | "manufacturer" | "machine" | "user-global" | "user-workspace" | "inline";
 
-/** Selects a variant when a parameter carries a specific value, e.g. P2. */
+/** Selects a {@link CodeVariant} when a parameter carries a specific value, e.g. P2. */
 export interface VariantSelector {
 	/** parameter letter, e.g. "P" */
 	param: string;
@@ -123,7 +142,7 @@ export interface ParamSpec {
 	allowedValues?: (string | number)[];
 }
 
-/** An alternative parameter set / usage mode for a code. */
+/** An alternative parameter set / usage mode for a {@link CodeEntry}. */
 export interface CodeVariant {
 	/** short label shown in completions, e.g. "Rotate about Z axis" */
 	label?: string;
@@ -143,7 +162,9 @@ export interface CodeVariant {
 export interface CodeEntry {
 	/** normalized code, e.g. "G1" */
 	code: string;
+	/** short description, may contain Markdown */
 	description: string;
+	/** which dictionary layer defined this entry — see {@link EntrySource} */
 	source: EntrySource;
 	/** human-readable origin, e.g. "general", "Marlin firmware", "~/.gcode/dictionary.json" */
 	origin: string;

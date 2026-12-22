@@ -1,9 +1,16 @@
+/**
+ * #-variable language features: token lookup, assignment/reference
+ * scanning, go-to-initialization and find-references commands.
+ */
 import * as vscode from "vscode";
 import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
 
+/** All #-variable tokens (for masked-text scans). */
 const VARIABLE_TOKEN = /#\d+(?:\.\d+)?/g;
+/** A single #-variable token usable as a word range. */
 const VARIABLE_WORD = /#\d+(?:\.\d+)?/;
 
+/** A `#name = …` assignment location in a document. */
 export interface VariableDeclaration {
 	/** offset of the '#N' token in the document */
 	offset: number;
@@ -13,7 +20,13 @@ export interface VariableDeclaration {
 	line: number;
 }
 
-/** The #-variable token at the given position, if any. */
+/**
+ * The #-variable token at the given position, if any.
+ *
+ * @param document document to inspect
+ * @param position cursor position
+ * @returns variable name and range, or undefined
+ */
 export function variableAt(
 	document: vscode.TextDocument,
 	position: vscode.Position,
@@ -64,7 +77,14 @@ export function findVariableDeclarations(document: vscode.TextDocument, name: st
 	return decls;
 }
 
-/** Declaration nearest before the use, falling back to the first one. */
+/**
+ * Finds the declaration nearest before the use, falling back to the first one.
+ *
+ * @param document document to scan
+ * @param name variable name like "#500"
+ * @param useOffset document offset of the use site
+ * @returns declaration, or undefined
+ */
 export function findVariableInit(
 	document: vscode.TextDocument,
 	name: string,
@@ -85,7 +105,13 @@ export function findVariableInit(
 	return best;
 }
 
-/** All occurrences of `#name` outside comments/strings, as document ranges. */
+/**
+ * All occurrences of `#name` outside comments/strings, as document ranges.
+ *
+ * @param document document to scan
+ * @param name variable name like "#500"
+ * @returns reference locations
+ */
 function variableReferences(document: vscode.TextDocument, name: string): vscode.Location[] {
 	const masked = maskCommentsAndStrings(document.getText());
 	const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -105,6 +131,15 @@ function variableReferences(document: vscode.TextDocument, name: string): vscode
 
 /** Reference provider so Shift+F12 / "Go to References" works on #variables. */
 class GcodeVariableReferenceProvider implements vscode.ReferenceProvider {
+	/**
+	 * Returns all `#name` references when the position is on a variable.
+	 *
+	 * @param document document containing the position
+	 * @param position cursor position
+	 * @param _context reference context (unused)
+	 * @param _token cancellation token (unused)
+	 * @returns reference locations, or undefined
+	 */
 	provideReferences(
 		document: vscode.TextDocument,
 		position: vscode.Position,
@@ -116,8 +151,12 @@ class GcodeVariableReferenceProvider implements vscode.ReferenceProvider {
 	}
 }
 
+/** Context key set while the cursor is on a #-variable (gates menu items). */
 const CONTEXT_KEY = "gcode.onVariable";
 
+/**
+ * Updates {@link CONTEXT_KEY} from the active editor's cursor position.
+ */
 function refreshContextKey(): void {
 	const editor = vscode.window.activeTextEditor;
 	const doc = editor?.document;

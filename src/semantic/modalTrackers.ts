@@ -2,11 +2,17 @@ import * as vscode from "vscode";
 import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
 import { ModalCodeInfo, ModalTracker, trackDocument } from "./modalModel";
 
+/**
+ * Per-document tracker plus the document version it was built from.
+ */
 interface CachedTracker {
+	/** `TextDocument.version` the tracker was built against */
 	version: number;
+	/** the cached tracker */
 	tracker: ModalTracker;
 }
 
+/** debounce delay before a tracker is dropped after an edit */
 const REBUILD_DEBOUNCE_MS = 300;
 
 /**
@@ -17,10 +23,15 @@ const REBUILD_DEBOUNCE_MS = 300;
  * fires after a document's tracker is dropped so consumers can refresh.
  */
 export class ModalTrackerCache implements vscode.Disposable {
+	/** document uri -> cached tracker + version */
 	private readonly trackers = new Map<string, CachedTracker>();
+	/** pending debounced rebuild timer */
 	private rebuildTimer: NodeJS.Timeout | undefined;
+	/** VS Code subscriptions to dispose */
 	private readonly subscriptions: vscode.Disposable[] = [];
+	/** fires when a tracker is dropped after a debounced edit */
 	private readonly changeEmitter = new vscode.EventEmitter<void>();
+	/** event fired after a document's tracker is dropped */
 	readonly onDidRebuild = this.changeEmitter.event;
 
 	/**
@@ -58,6 +69,9 @@ export class ModalTrackerCache implements vscode.Disposable {
 		}, REBUILD_DEBOUNCE_MS);
 	}
 
+	/**
+	 * Clears the rebuild timer and disposes the emitter/subscriptions.
+	 */
 	dispose(): void {
 		if (this.rebuildTimer) {
 			clearTimeout(this.rebuildTimer);

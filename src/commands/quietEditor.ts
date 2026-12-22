@@ -1,13 +1,21 @@
+/**
+ * Command writing recommended language-scoped editor settings into the
+ * user's settings.json files (all Settings Profiles).
+ */
 import * as vscode from "vscode";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { applyEdits, modify } from "jsonc-parser";
 
-/** Language-scoped editor settings this extension recommends turning off. */
+/**
+ * Language-scoped editor settings this extension recommends turning off:
+ * `editor.colorDecorators` ("#500" looks like a hex color -> color picker)
+ * and `editor.suggest.showWords` (word-based suggestions echo the document).
+ */
 const QUIET_SETTINGS: Record<string, boolean> = {
-	"editor.colorDecorators": false, // "#500" looks like a hex color -> color picker
-	"editor.suggest.showWords": false, // word-based suggestions echo the document
+	"editor.colorDecorators": false,
+	"editor.suggest.showWords": false,
 };
 
 /**
@@ -17,7 +25,6 @@ const QUIET_SETTINGS: Record<string, boolean> = {
  */
 function userDir(): string {
 	const appName = vscode.env.appName;
-	// "Visual Studio Code" -> "Code", "Visual Studio Code - Insiders" -> "Code - Insiders"
 	const appDir = appName.replace(/^Visual Studio\s+/i, "");
 	const knownDirs = [
 		appDir,
@@ -64,8 +71,6 @@ function userSettingsPaths(): string[] {
 			if (!entry.isDirectory()) {
 				continue;
 			}
-			// Skip non-profile dirs like "agents" (globalStorage only). Real
-			// profile dirs contain settings.json or extensions.json.
 			const sub = path.join(profilesDir, entry.name);
 			const isProfile =
 				fs.existsSync(path.join(sub, "settings.json")) || fs.existsSync(path.join(sub, "extensions.json"));

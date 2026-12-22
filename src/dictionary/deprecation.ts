@@ -1,3 +1,11 @@
+/**
+ * Version-gated deprecation schedule for the legacy profile-dictionary
+ * file layout (`codes.json`-style files instead of `<letter>-codes.json`).
+ *
+ * The stage is derived from the running extension's version so every
+ * release advances it automatically — no manual step required. See
+ * {@link LegacyFileStage} for the stage semantics.
+ */
 import * as fs from "fs";
 import * as path from "path";
 
@@ -15,8 +23,15 @@ import * as path from "path";
  */
 export type LegacyFileStage = 1 | 2 | 3;
 
+/** memoized own-version string read from package.json */
 let cachedVersion: string | undefined;
 
+/**
+ * Reads the extension's own version from package.json (cached after the
+ * first call); falls back to "0.0.0" when unreadable.
+ *
+ * @returns the version string, e.g. "1.8.3"
+ */
 function ownVersion(): string {
 	if (cachedVersion === undefined) {
 		try {
@@ -34,8 +49,12 @@ function ownVersion(): string {
 /**
  * Resolves the deprecation stage for a version string (defaults to the
  * running extension's own version). See {@link LegacyFileStage}.
+ *
+ * @param version version string like "1.8.3"; undefined uses the extension's own version
+ * @returns the active {@link LegacyFileStage} for that version
  */
 export function legacyFileStage(version?: string): LegacyFileStage {
+	/** version under inspection, defaulting to the running extension's version */
 	const v = version ?? ownVersion();
 	const [major = 0, minor = 0] = v.split(".").map((n) => parseInt(n, 10) || 0);
 	if (major >= 2 || minor >= 9) {
