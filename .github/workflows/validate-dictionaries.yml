@@ -10,12 +10,12 @@ on:
         branches: [main]
         paths:
             - "dictionaries/**"
-            - "scripts/validate-dictionaries.mjs"
+            - "scripts/validate-dictionaries.mts"
             - ".github/workflows/validate-dictionaries.yml"
     pull_request:
         paths:
             - "dictionaries/**"
-            - "scripts/validate-dictionaries.mjs"
+            - "scripts/validate-dictionaries.mts"
             - ".github/workflows/validate-dictionaries.yml"
 
 permissions:
@@ -33,7 +33,7 @@ jobs:
                     | tar -xz --strip-components=1
             - uses: actions/setup-node@v4
               with:
-                  node-version: 20
+                  node-version: 22
                   cache: npm
             - run: npm ci
-            - run: node scripts/validate-dictionaries.mjs
+            - run: node scripts/validate-dictionaries.mts

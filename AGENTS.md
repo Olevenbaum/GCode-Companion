@@ -24,10 +24,22 @@
 
 - TypeScript, tabs for indentation in `src/`, 4 spaces inside dictionary
   JSON files.
+- **Documentation (JSDoc only):** every type, interface, class, function,
+  and module-level variable/constant gets a `/** */` doc block — including
+  private helpers. Use `@param`/`@returns` tags and cross-reference
+  related symbols with `{@linkcode}` — for types/interfaces/classes,
+  enums, functions, methods AND constant/literal values. Reserve
+  `{@link}` exclusively for external links (websites, URLs). Use blank
+  comment lines to separate paragraphs.
+  No `//` line comments in `src/` production code (tests excepted); the only
+  `//` allowed is inside string/regex literals (e.g. webview HTML, URL
+  patterns). When adding or changing code, document the new/changed symbols
+  in the same commit — do not leave undocumented exports or revert existing
+  doc blocks.
 - Dictionary entries: `code → string | {description, group, parameters,
 variants, counters}`; profile code files are named `<letter>-codes.json`.
 - `npm run package` writes VSIX builds to `release-assets/` (gitignored);
   don't commit them.
-- Dictionary schema check: `node scripts/validate-dictionaries.mjs`
+- Dictionary schema check: `node scripts/validate-dictionaries.mts`
   (also runs in CI on dictionary changes).
 - Verify with `npm run compile` and `npm test` before committing.

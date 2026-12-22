@@ -84,8 +84,8 @@ function normalizeWord(raw: string): string {
 
 /**
  * Incrementally tracks modal state while scanning a document. Feed it one
- * masked line at a time via {@link processLine}; afterwards query
- * {@link stateAtLine}/{@link stateBeforeLine} for the state at any line.
+ * masked line at a time via {@linkcode processLine}; afterwards query
+ * {@linkcode stateAtLine}/{@linkcode stateBeforeLine} for the state at any line.
  */
 export class ModalTracker {
 	private state: ModalState = {};
@@ -168,7 +168,7 @@ export class ModalTracker {
 
 	/**
 	 * Applies one code word to the modal state and updates the active-code
-	 * set via {@link updateActiveCodes}.
+	 * set via {@linkcode updateActiveCodes}.
 	 *
 	 * @param code normalized code word
 	 */
@@ -300,7 +300,7 @@ export class ModalTracker {
  * comments/strings first so tokens inside them are ignored.
  *
  * @param text full document text
- * @param mask function blanking comments/strings (e.g. {@link maskCommentsAndStrings})
+ * @param mask function blanking comments/strings (e.g. {@linkcode maskCommentsAndStrings})
  * @param codeInfo optional dictionary lookup for modal group/counters
  * @returns fully processed tracker
  */

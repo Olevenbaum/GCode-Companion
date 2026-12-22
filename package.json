@@ -547,7 +547,8 @@
 		"pretest:integration": "npm run compile",
 		"test:integration": "node ./out/test/runTest.js",
 		"format": "prettier --write .",
-		"format:check": "prettier --check ."
+		"format:check": "prettier --check .",
+		"validate:dictionaries": "node scripts/validate-dictionaries.mts"
 	},
 	"devDependencies": {
 		"@types/mocha": "^10.0.10",
