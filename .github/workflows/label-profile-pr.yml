@@ -1,0 +1,35 @@
+name: Label profile pull requests
+
+# Adds the "new profile" label to pull requests that add a new bundled
+# machine/manufacturer profile — i.e. PRs containing added files directly
+# inside dictionaries/{manufacturers,machines}/<profile-folder>/.
+# Runs with GITHUB_TOKEN so it works for contributors' PRs too (their
+# own tokens usually lack label permission upstream).
+
+on:
+    pull_request:
+        types: [opened, reopened, synchronize]
+
+permissions:
+    contents: read
+    pull-requests: read
+    issues: write
+
+jobs:
+    label:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Add "new profile" label when a profile folder is added
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  PR_NUMBER: ${{ github.event.pull_request.number }}
+              run: |
+                  gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --paginate \
+                    --jq '.[] | select(.status == "added") | .filename' > added.txt
+                  if grep -qE '^dictionaries/(manufacturers|machines)/[^/]+/.+' added.txt; then
+                    gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/labels" \
+                      -f "labels[]=new profile" || true
+                    echo "Labeled PR #${PR_NUMBER} as 'new profile'"
+                  else
+                    echo "No new profile folder detected — skipping."
+                  fi
