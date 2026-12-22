@@ -23,6 +23,7 @@ import { GcodeFormattingProvider } from "./format/gcodeFormatter";
 import { ModalStatusBarItem, programStateFilters, visibleStateStats } from "./semantic/modalStatusBar";
 import { ModalTrackerCache } from "./semantic/modalTrackers";
 import { ProgramStateViewProvider } from "./webview/programStateView";
+import { ProfileView, pickProfileToView } from "./webview/profileView";
 import { disableEditorNoise } from "./commands/quietEditor";
 import { addLineNumbers, removeLineNumbers } from "./commands/lineNumbers";
 import { applyProgramMarkers } from "./commands/programMarkers";
@@ -41,6 +42,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
 	const dictionaryView = new DictionaryView(dictionary);
 	const dictionaryEditor = new DictionaryEditorView(dictionary);
+	const profileView = new ProfileView(dictionary);
 	const statusBar = new ProfileStatusBarItem(dictionary);
 	const diagnostics = new GcodeDiagnostics(dictionary);
 	const trackerCache = new ModalTrackerCache((code, doc) =>
@@ -114,6 +116,15 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("gcode.selectProfile", () => showProfilePicker(dictionary, "workspace")),
 		vscode.commands.registerCommand("gcode.selectDefaultProfile", () => showProfilePicker(dictionary, "global")),
 		vscode.commands.registerCommand("gcode.showDictionary", () => dictionaryView.show()),
+		vscode.commands.registerCommand("gcode.showProfileDictionary", async (ref?: { kind?: string; id?: string }) => {
+			const target =
+				ref?.kind === "manufacturer" || ref?.kind === "machine"
+					? ({ kind: ref.kind, id: ref.id } as const)
+					: await pickProfileToView(dictionary);
+			if (target?.id) {
+				profileView.show(target as Parameters<ProfileView["show"]>[0]);
+			}
+		}),
 		vscode.commands.registerCommand("gcode.editDictionary", () => dictionaryEditor.show()),
 		vscode.commands.registerCommand("gcode.exportProfile", () => exportProfile(dictionary)),
 		vscode.commands.registerCommand("gcode.importProfile", () => importProfile(dictionary)),

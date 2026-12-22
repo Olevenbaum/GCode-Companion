@@ -730,6 +730,7 @@ export class DictionaryService implements vscode.Disposable {
 				manufacturer?: string;
 				format?: ProfileFormat;
 				hiddenStats?: string[];
+				source?: string;
 			};
 			try {
 				meta = JSON.parse(fs.readFileSync(metaFile, "utf8"));
@@ -767,6 +768,10 @@ export class DictionaryService implements vscode.Disposable {
 				}
 				entry.profile.hiddenStats = [...merged];
 			}
+			// "source" documentation link; later (user) layers may refine it
+			if (typeof meta.source === "string" && meta.source.trim()) {
+				entry.profile.source = meta.source.trim();
+			}
 
 			const locations = new Map<string, CodeLocation>();
 			const codes = loadCodeFiles(profileDir, META_FILES, locations);
@@ -780,6 +785,39 @@ export class DictionaryService implements vscode.Disposable {
 				});
 			}
 		}
+	}
+
+	/**
+	 * Entries defined by a single profile's own dictionary files only —
+	 * no general codes and no inherited manufacturer layer. Used by the
+	 * profile browser view.
+	 */
+	profileEntries(ref: ProfileRef): CodeEntry[] {
+		const entry =
+			ref.kind === "manufacturer"
+				? this.findProfile("manufacturer", ref.id!)
+				: ref.kind === "machine"
+					? this.findProfile("machine", ref.id!)
+					: undefined;
+		if (!entry) {
+			return [];
+		}
+		const entries: CodeEntry[] = [];
+		this.pushLayers(
+			entries,
+			entry.layers,
+			entry.profile.kind === "manufacturer" ? "manufacturer" : "machine",
+		);
+		return entries;
+	}
+
+	/** The Profile object for a ref, if it exists in the registry. */
+	profileInfo(ref: ProfileRef): Profile | undefined {
+		return ref.kind === "manufacturer"
+			? this.findProfile("manufacturer", ref.id!)?.profile
+			: ref.kind === "machine"
+				? this.findProfile("machine", ref.id!)?.profile
+				: undefined;
 	}
 
 	private findProfile(kind: "manufacturer" | "machine", id: string): ProfileEntry | undefined {

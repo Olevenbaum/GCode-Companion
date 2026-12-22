@@ -61,10 +61,34 @@ Each root supports the same structure as the bundled dictionaries:
   the folder with `manufacturer.json`/`machine.json` + `g-codes.json`/`m-codes.json` templates.
   The id is derived from the name (lowercased, dashes).
 - **Share a profile upstream**: `G-Code Companion: Submit Custom Profile as Pull
-  Request` lets you pick one of your custom profiles and opens a pull request on
-  GitHub — the extension forks the repository (if needed), pushes the profile
-  folder to a new branch and opens the PR for you. Requires signing in to VS Code
+  Request` lets you pick one of your custom profiles, optionally rename it to
+  an official display name, confirm, and opens a pull request on GitHub — the
+  extension forks the repository (if needed), pushes the profile folder to a
+  new branch and opens the PR for you. Requires signing in to VS Code
   with your GitHub account when prompted.
+- **Browse a profile's codes**: `G-Code Companion: Show Profile Codes` opens a
+  webview with only the codes defined by that profile — no general codes and
+  no inherited manufacturer layer — plus a link to the profile's declared
+  documentation source.
+
+## Documentation source
+
+`manufacturer.json` / `machine.json` accept an optional `"source"` string —
+a link to the machine's or control's documentation that the code definitions
+are based on. It is shown as a link in the profile browser
+(`Show Profile Codes`) and included in pull requests submitted via
+`Submit Custom Profile as Pull Request`, so reviewers can verify the
+definitions against the real documentation. User profiles may refine the
+value over bundled ones, like other meta fields.
+
+```json
+{
+    "id": "haas-vf2",
+    "label": "HAAS VF-2",
+    "manufacturer": "haas",
+    "source": "https://www.haascnc.com/service/training-and-support.html"
+}
+```
 
 Code entries inside `g-codes.json`/`m-codes.json` (split by letter, like the general dictionaries) use the same format as
 [dictionary files](dictionary-format.md) — plain strings or full objects with

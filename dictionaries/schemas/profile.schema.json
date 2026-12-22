@@ -50,6 +50,10 @@
             "description": "Program-state stat ids to hide in the Program State view for this profile, e.g. [\"tool\"]. Machine profiles union this with their manufacturer's list.",
             "type": "array",
             "items": { "type": "string" }
+        },
+        "source": {
+            "description": "Documentation URL or reference the code definitions are based on. Shown as a link in the profile browser and included in submitted pull requests.",
+            "type": "string"
         }
     }
 }

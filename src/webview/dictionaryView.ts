@@ -34,20 +34,20 @@ const SOURCE_SHORT: Record<CodeEntry["source"], string> = {
 
 const LETTER_ORDER = ["G", "M", "T"];
 
-type SortMode = "alpha" | "group";
+export type SortMode = "alpha" | "group";
 
-function byCode(a: CodeEntry, b: CodeEntry): number {
+export function byCode(a: CodeEntry, b: CodeEntry): number {
 	return a.code.localeCompare(b.code, undefined, { numeric: true });
 }
 
 /** Sort by modal group (undefined last), then alphabetically within a group. */
-function byGroupThenCode(a: CodeEntry, b: CodeEntry): number {
+export function byGroupThenCode(a: CodeEntry, b: CodeEntry): number {
 	const ga = a.group ?? 999;
 	const gb = b.group ?? 999;
 	return ga - gb || byCode(a, b);
 }
 
-function groupHeading(group: number): string {
+export function groupHeading(group: number): string {
 	const name = MODAL_GROUPS[group];
 	return `Group ${String(group).padStart(2, "0")}${name ? ` — ${name}` : ""}`;
 }
@@ -57,7 +57,7 @@ function groupHeading(group: number): string {
  * group and each group gets a collapsible header; entries without a group
  * trail at the end in a plain table.
  */
-function entriesTable(items: CodeEntry[], sort: SortMode, row: (e: CodeEntry) => string): string {
+export function entriesTable(items: CodeEntry[], sort: SortMode, row: (e: CodeEntry) => string): string {
 	const sorted = [...items].sort(sort === "group" ? byGroupThenCode : byCode);
 	if (sort !== "group") {
 		return "<table>" + sorted.map(row).join("") + "</table>";
@@ -89,12 +89,12 @@ function entriesTable(items: CodeEntry[], sort: SortMode, row: (e: CodeEntry) =>
 	return out;
 }
 
-function letterOf(code: string): string {
+export function letterOf(code: string): string {
 	return code.charAt(0).toUpperCase();
 }
 
 /** Groups entries by leading letter: G, M, T first, then anything else. */
-function groupByLetter(entries: CodeEntry[]): [string, CodeEntry[]][] {
+export function groupByLetter(entries: CodeEntry[]): [string, CodeEntry[]][] {
 	const groups = new Map<string, CodeEntry[]>();
 	for (const e of entries) {
 		const l = letterOf(e.code);
@@ -112,7 +112,7 @@ function groupByLetter(entries: CodeEntry[]): [string, CodeEntry[]][] {
 	});
 }
 
-function escapeHtml(s: string): string {
+export function escapeHtml(s: string): string {
 	return s
 		.replace(/&/g, "&amp;")
 		.replace(/</g, "&lt;")
@@ -124,7 +124,7 @@ function escapeHtml(s: string): string {
 // Minimal inline-markdown renderer for dictionary text: `code`, **bold**,
 // *italic*. Input is HTML-escaped first, so dictionary content cannot inject
 // markup — only the literal patterns below are converted.
-function mdInline(s: string): string {
+export function mdInline(s: string): string {
 	return escapeHtml(s)
 		.replace(/`([^`]+)`/g, "<code>$1</code>")
 		.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")

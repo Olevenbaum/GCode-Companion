@@ -234,6 +234,11 @@
 				"category": "G-Code Companion"
 			},
 			{
+				"command": "gcode.showProfileDictionary",
+				"title": "Show Profile Codes",
+				"category": "G-Code Companion"
+			},
+			{
 				"command": "gcode.openUserDictionary",
 				"title": "Open User Dictionary File",
 				"category": "G-Code Companion"
@@ -315,6 +320,9 @@
 				},
 				{
 					"command": "gcode.showDictionary"
+				},
+				{
+					"command": "gcode.showProfileDictionary"
 				},
 				{
 					"command": "gcode.openUserDictionary"

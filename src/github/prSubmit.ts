@@ -16,6 +16,8 @@ export interface ProfileToSubmit {
 	label: string;
 	/** official display name for the PR; also written into the meta file's "label" when set */
 	displayName?: string;
+	/** documentation source declared by the profile, included in the PR body */
+	source?: string;
 	/** local directory containing the profile files */
 	dir: string;
 }
@@ -187,6 +189,7 @@ export async function submitProfileAsPR(profile: ProfileToSubmit): Promise<void>
 						`Adds a new **${profile.kind}** profile, created with G-Code Companion.`,
 						"",
 						`- **Profile**: ${displayName} (\`${profile.id}\`)`,
+						...(profile.source ? [`- **Source**: ${profile.source}`] : []),
 						"",
 						"### Files",
 						fileList,
@@ -292,6 +295,7 @@ export async function pickCustomProfileAndSubmit(service: DictionaryService): Pr
 		id: chosen.ref.id!,
 		label: currentLabel,
 		displayName: name,
+		source: service.profileInfo(chosen.ref)?.source,
 		dir,
 	});
 }

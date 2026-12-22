@@ -55,6 +55,8 @@ export interface ManufacturerProfile {
     kind: 'manufacturer';
     id: string;
     label: string;
+    /** documentation URL the code definitions are based on, if declared */
+    source?: string;
     /** merged format settings from all layers of this profile */
     format?: ProfileFormat;
     /**
@@ -72,6 +74,8 @@ export interface MachineProfile {
     label: string;
     /** id of the manufacturer this machine belongs to, if any */
     manufacturer?: string;
+    /** documentation URL the code definitions are based on, if declared */
+    source?: string;
     /** merged format settings from all layers of this profile */
     format?: ProfileFormat;
     /**

@@ -53,10 +53,10 @@ body:
     id: source
     attributes:
       label: Source / documentation
-      description: Link to the machine's or control's documentation these codes come from
+      description: Link to the machine's or control's documentation these codes come from — required so the definitions can be verified against it
       placeholder: "https://..."
     validations:
-      required: false
+      required: true
   - type: textarea
     id: notes
     attributes:
