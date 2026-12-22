@@ -412,43 +412,15 @@ export function validateDictionaryRoot(
 			PROFILE_DIR_NAMES.has(rel.split(path.sep)[0].toLowerCase()) &&
 			!META_FILE_NAMES.has(path.basename(file).toLowerCase());
 		if (isProfileFile) {
-			const base = path.basename(file);
-			const letterMatch = LETTER_CODE_FILE.exec(base);
-			if (!letterMatch) {
-				const msg = `"${base}" — profile dictionaries must be split per letter: use g-codes.json, m-codes.json and/or t-codes.json (codes.json and other names are deprecated)`;
-				if (legacyFileStage() >= 2) {
-					errors.push(msg);
-				} else {
-					warnings.push(msg);
-				}
-			} else {
-				const letter = letterMatch[1].toUpperCase();
-				try {
-					const data = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>;
-					const wrong = Object.keys(data).filter((k) => !k.toUpperCase().startsWith(letter));
-					if (wrong.length > 0) {
-						warnings.push(
-							`${wrong.length} entr${wrong.length === 1 ? "y does" : "ies do"} not start with ${letter} (${wrong.slice(0, 5).join(", ")}${wrong.length > 5 ? ", …" : ""}) — move them to the matching *-codes.json file`,
-						);
-					}
-				} catch {}
-			}
+			checkLetterFileName(file, path.basename(file), errors, warnings);
 		}
 
 		if (errors.length > 0 || warnings.length > 0) {
 			issues.push({ file, errors, warnings });
 		}
-		if (path.basename(file).toLowerCase() === "machine.json" && allManufacturers.size > 0) {
-			try {
-				const data = JSON.parse(fs.readFileSync(file, "utf8")) as { manufacturer?: string };
-				if (data.manufacturer && !allManufacturers.has(data.manufacturer)) {
-					issues.push({
-						file,
-						errors: [`"manufacturer": "${data.manufacturer}" does not match any known manufacturer id`],
-						warnings: [],
-					});
-				}
-			} catch {}
+		const mfrErrors = manufacturerRefErrors(file, allManufacturers);
+		if (mfrErrors.length > 0) {
+			issues.push({ file, errors: mfrErrors, warnings: [] });
 		}
 	}
 
@@ -470,6 +442,107 @@ export function validateDictionaryRoot(
 					warnings: [],
 				});
 			}
+		}
+	}
+	return { issues, fileCount };
+}
+
+/**
+ * Applies the `<letter>-codes.json` naming rule and the wrong-letter
+ * warning to a single profile code file, appending to `errors`/`warnings`.
+ *
+ * @param file absolute path of the JSON file
+ * @param base file name used in messages
+ * @param errors error strings to append to
+ * @param warnings warning strings to append to
+ */
+function checkLetterFileName(file: string, base: string, errors: string[], warnings: string[]): void {
+	const letterMatch = LETTER_CODE_FILE.exec(base);
+	if (!letterMatch) {
+		const msg = `"${base}" — profile dictionaries must be split per letter: use g-codes.json, m-codes.json and/or t-codes.json (codes.json and other names are deprecated)`;
+		if (legacyFileStage() >= 2) {
+			errors.push(msg);
+		} else {
+			warnings.push(msg);
+		}
+		return;
+	}
+	const letter = letterMatch[1].toUpperCase();
+	try {
+		const data = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>;
+		const wrong = Object.keys(data).filter((k) => !k.toUpperCase().startsWith(letter));
+		if (wrong.length > 0) {
+			warnings.push(
+				`${wrong.length} entr${wrong.length === 1 ? "y does" : "ies do"} not start with ${letter} (${wrong.slice(0, 5).join(", ")}${wrong.length > 5 ? ", …" : ""}) — move them to the matching *-codes.json file`,
+			);
+		}
+	} catch {}
+}
+
+/**
+ * Returns the "manufacturer does not match any known id" error for a
+ * machine.json file, or an empty array when the reference is fine.
+ *
+ * @param file absolute path of the JSON file
+ * @param allManufacturers set of valid manufacturer ids
+ * @returns error strings; empty when not applicable or valid
+ */
+function manufacturerRefErrors(file: string, allManufacturers: Set<string>): string[] {
+	if (path.basename(file).toLowerCase() !== "machine.json" || allManufacturers.size === 0) {
+		return [];
+	}
+	try {
+		const data = JSON.parse(fs.readFileSync(file, "utf8")) as { manufacturer?: string };
+		if (data.manufacturer && !allManufacturers.has(data.manufacturer)) {
+			return [`"manufacturer": "${data.manufacturer}" does not match any known manufacturer id`];
+		}
+	} catch {}
+	return [];
+}
+
+/**
+ * Validates a single profile folder ({kind}s/{id}/) rather than a whole
+ * dictionary root: every *.json inside is checked, non-meta files must
+ * follow the `<letter>-codes.json` naming rule, and machine.json's
+ * "manufacturer" is cross-checked against `knownManufacturers`.
+ *
+ * @param dir absolute path of the profile directory
+ * @param metaName expected meta file name ("manufacturer.json" or "machine.json")
+ * @param knownManufacturers optional set of valid manufacturer ids for cross-checks
+ * @returns {@linkcode FileIssues} per offending file plus the number of files checked
+ */
+export function validateProfileDir(
+	dir: string,
+	metaName: string,
+	knownManufacturers?: Set<string>,
+): { issues: FileIssues[]; fileCount: number } {
+	const issues: FileIssues[] = [];
+	let fileCount = 0;
+	if (!fs.existsSync(dir)) {
+		return { issues, fileCount };
+	}
+	if (!fs.existsSync(path.join(dir, metaName))) {
+		issues.push({
+			file: dir,
+			errors: [`missing ${metaName} — profile folders need a meta file to be recognized`],
+			warnings: [],
+		});
+	}
+	const allManufacturers = knownManufacturers ?? manufacturerIdsIn(path.dirname(path.dirname(dir)));
+	for (const file of jsonFiles(dir)) {
+		fileCount++;
+		const base = path.basename(file);
+		const errors = validateJsonFile(file);
+		const warnings: string[] = [];
+		if (!META_FILE_NAMES.has(base.toLowerCase())) {
+			checkLetterFileName(file, base, errors, warnings);
+		}
+		if (errors.length > 0 || warnings.length > 0) {
+			issues.push({ file, errors, warnings });
+		}
+		const mfrErrors = manufacturerRefErrors(file, allManufacturers);
+		if (mfrErrors.length > 0) {
+			issues.push({ file, errors: mfrErrors, warnings: [] });
 		}
 	}
 	return { issues, fileCount };

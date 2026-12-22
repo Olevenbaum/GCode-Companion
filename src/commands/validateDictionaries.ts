@@ -2,7 +2,14 @@ import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
 import { DictionaryService } from "../dictionary/dictionaryService";
-import { manufacturerIdsIn, validateDictionaryRoot, validateJsonFile } from "../dictionary/validate";
+import {
+	FileIssues,
+	manufacturerIdsIn,
+	validateDictionaryRoot,
+	validateJsonFile,
+	validateProfileDir,
+} from "../dictionary/validate";
+import { ProfileRef } from "../dictionary/types";
 import { getOutputChannel } from "../outputChannel";
 
 /**
@@ -66,20 +73,99 @@ export async function validateDictionaries(
 		const flagged = issues.filter((i) => i.errors.length > 0 || i.warnings.length > 0);
 		if (flagged.length > 0) {
 			channel.appendLine(`${t.label}:`);
-			for (const issue of flagged) {
-				errorCount += issue.errors.length;
-				warningCount += issue.warnings.length;
-				channel.appendLine(`  ${issue.file}`);
-				for (const e of issue.errors) {
-					channel.appendLine(`    ERROR: ${e}`);
-				}
-				for (const w of issue.warnings) {
-					channel.appendLine(`    warning: ${w}`);
-				}
-			}
+			const counts = printIssues(channel, flagged);
+			errorCount += counts.errors;
+			warningCount += counts.warnings;
 		}
 	}
 
+	finishValidation(channel, fileCount, errorCount, warningCount);
+}
+
+/**
+ * Validates only the dictionary files of a single profile — every layer
+ * directory the profile has (bundled + user overrides). Results go to
+ * the "G-Code Companion" output channel.
+ *
+ * @param context extension context (for the bundled root)
+ * @param dictionary dictionary service to resolve the profile's dirs
+ * @param ref profile to validate
+ */
+export async function validateProfile(
+	context: vscode.ExtensionContext,
+	dictionary: DictionaryService,
+	ref: ProfileRef,
+): Promise<void> {
+	const channel = getOutputChannel();
+	channel.clear();
+	channel.show(true);
+
+	const dirs = dictionary.profileDirs(ref);
+	const label = dictionary.profileLabel(ref);
+	channel.appendLine(`G-Code Companion profile validation — ${label}\n`);
+	if (dirs.length === 0) {
+		channel.appendLine("No dictionary directory found for this profile.");
+		return;
+	}
+
+	const bundledRoot = path.join(context.extensionPath, "dictionaries");
+	const knownManufacturers = new Set<string>();
+	for (const root of [bundledRoot, dictionary.globalProfileRoot(), dictionary.workspaceProfileRoot()]) {
+		for (const id of manufacturerIdsIn(root)) {
+			knownManufacturers.add(id);
+		}
+	}
+
+	const metaName = ref.kind === "manufacturer" ? "manufacturer.json" : "machine.json";
+	let fileCount = 0;
+	let errorCount = 0;
+	let warningCount = 0;
+	for (const dir of dirs) {
+		const { issues, fileCount: n } = validateProfileDir(dir, metaName, knownManufacturers);
+		fileCount += n;
+		const flagged = issues.filter((i) => i.errors.length > 0 || i.warnings.length > 0);
+		if (flagged.length > 0) {
+			channel.appendLine(`${dir}:`);
+			const counts = printIssues(channel, flagged);
+			errorCount += counts.errors;
+			warningCount += counts.warnings;
+		}
+	}
+
+	finishValidation(channel, fileCount, errorCount, warningCount);
+}
+
+/**
+ * Prints flagged issues to the channel and returns the error/warning
+ * counts they contained.
+ */
+function printIssues(channel: vscode.OutputChannel, issues: FileIssues[]): { errors: number; warnings: number } {
+	let errors = 0;
+	let warnings = 0;
+	for (const issue of issues) {
+		errors += issue.errors.length;
+		warnings += issue.warnings.length;
+		channel.appendLine(`  ${issue.file}`);
+		for (const e of issue.errors) {
+			channel.appendLine(`    ERROR: ${e}`);
+		}
+		for (const w of issue.warnings) {
+			channel.appendLine(`    warning: ${w}`);
+		}
+	}
+	return { errors, warnings };
+}
+
+/**
+ * Appends the "Checked N file(s)" summary and shows the result
+ * notification shared by both validation entry points.
+ */
+function finishValidation(
+	channel: vscode.OutputChannel,
+	fileCount: number,
+	errorCount: number,
+	warningCount: number,
+): void {
 	channel.appendLine(
 		`\nChecked ${fileCount} file(s): ${errorCount === 0 ? "no errors" : `${errorCount} error(s)`}, ${warningCount} warning(s).`,
 	);

@@ -417,6 +417,24 @@ export class DictionaryService implements vscode.Disposable {
 	}
 
 	/**
+	 * Every directory holding this profile's own dictionary files across
+	 * all layers (bundled + user-global + user-workspace), deduplicated.
+	 * Used by profile-scoped validation.
+	 *
+	 * @param ref profile reference to locate
+	 * @returns layer directories, empty when the profile is unknown/none
+	 */
+	profileDirs(ref: ProfileRef): string[] {
+		const entry =
+			ref.kind === "manufacturer"
+				? this.findProfile("manufacturer", ref.id!)
+				: ref.kind === "machine"
+					? this.findProfile("machine", ref.id!)
+					: undefined;
+		return [...new Set((entry?.layers ?? []).map((l) => l.dir).filter((d): d is string => !!d))];
+	}
+
+	/**
 	 * Sets the workspace-level profile override, stored in
 	 * `.vscode/gcode.json` (or workspaceState when no folder is open).
 	 *

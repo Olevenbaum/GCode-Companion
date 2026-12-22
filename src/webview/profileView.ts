@@ -159,6 +159,22 @@ export class ProfileView {
 			mfrHtml = `<button id="mfr" data-ref='${escapeHtml(JSON.stringify(mfrRef))}'>Manufacturer: ${escapeHtml(mfrLabel)}</button>`;
 		}
 
+		const currentValue = `${ref.kind}:${ref.id ?? ""}`;
+		const profileOptions = (
+			kind: "manufacturer" | "machine",
+			profiles: { id: string; label: string; verified?: boolean }[],
+		) =>
+			profiles
+				.map(
+					(p) =>
+						`<option value="${kind}:${escapeHtml(p.id)}"${`${kind}:${p.id}` === currentValue ? " selected" : ""}>${escapeHtml(p.label)}${p.verified ? " ✓" : ""}</option>`,
+				)
+				.join("");
+		const switcherHtml = `<div class="profilebar"><label for="f-profile">Profile</label><select id="f-profile" aria-label="Switch profile">
+    <optgroup label="Manufacturers">${profileOptions("manufacturer", this.service.manufacturers())}</optgroup>
+    <optgroup label="Machines">${profileOptions("machine", this.service.machines())}</optgroup>
+</select></div>`;
+
 		const verifiedBadge = profile?.verified
 			? ` <span class="badge" title="Definitions checked against the declared sources">&#10003; verified</span>`
 			: "";
@@ -217,6 +233,11 @@ export class ProfileView {
                       background: color-mix(in srgb, var(--gcode-accent) 26%, var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground))); }
     #status { min-height: 1.2em; font-size: 12px; color: var(--vscode-descriptionForeground); margin: 2px 0 6px; }
     #status.error { color: var(--vscode-errorForeground); }
+    .profilebar { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; }
+    .profilebar label { font-size: 12px; color: var(--vscode-descriptionForeground); }
+    .profilebar select { flex: 0 1 360px; padding: 3px 6px;
+                      background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground);
+                      border: 1px solid var(--vscode-dropdown-border, transparent); border-radius: 3px; }
     button#mfr { margin-top: 6px; padding: 3px 10px;
                  background: var(--vscode-button-secondaryBackground);
                  background: color-mix(in srgb, var(--gcode-accent) 14%, var(--vscode-button-secondaryBackground));
@@ -232,6 +253,7 @@ export class ProfileView {
     &middot; ${entries.length} code definitions
     &middot; only this profile's own files — general and inherited codes are not shown
 </p>
+${switcherHtml}
 <div class="actions">${actions}</div>
 <div id="status" role="status" aria-live="polite"></div>
 <p class="meta">
@@ -289,6 +311,16 @@ ${body}
     if (mfr) {
         mfr.addEventListener('click', function () {
             vscode.postMessage({ type: 'openProfile', ref: JSON.parse(mfr.dataset.ref) });
+        });
+    }
+    var profSel = document.getElementById('f-profile');
+    if (profSel) {
+        profSel.addEventListener('change', function () {
+            var v = profSel.value;
+            var sep = v.indexOf(':');
+            if (sep > 0) {
+                vscode.postMessage({ type: 'openProfile', ref: { kind: v.slice(0, sep), id: v.slice(sep + 1) } });
+            }
         });
     }
     var statusEl = document.getElementById('status');

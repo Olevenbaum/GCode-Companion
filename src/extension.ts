@@ -38,7 +38,7 @@ import { disableEditorNoise } from "./commands/quietEditor";
 import { addLineNumbers, removeLineNumbers } from "./commands/lineNumbers";
 import { applyProgramMarkers } from "./commands/programMarkers";
 import { recalculateChecksums } from "./commands/checksums";
-import { validateDictionaries } from "./commands/validateDictionaries";
+import { validateDictionaries, validateProfile } from "./commands/validateDictionaries";
 import { getOutputChannel } from "./outputChannel";
 
 /**
@@ -87,8 +87,8 @@ export function activate(context: vscode.ExtensionContext): void {
 					);
 					break;
 				case "validate":
-					profileView.postStatus("Running dictionary validation — see the output panel.");
-					await validateDictionaries(context, dictionary);
+					profileView.postStatus(`Validating "${label}"…`);
+					await validateProfile(context, dictionary, ref);
 					break;
 			}
 		} catch (e) {
@@ -189,12 +189,21 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand("gcode.selectDefaultProfile", () => showProfilePicker(dictionary, "global")),
 		vscode.commands.registerCommand("gcode.showDictionary", () => dictionaryView.show()),
 		vscode.commands.registerCommand("gcode.showProfileDictionary", async (ref?: { kind?: string; id?: string }) => {
-			const target =
-				ref?.kind === "manufacturer" || ref?.kind === "machine"
-					? ({ kind: ref.kind, id: ref.id } as const)
-					: await pickProfileToView(dictionary);
-			if (target?.id) {
-				profileView.show(target as Parameters<ProfileView["show"]>[0]);
+			if (ref?.kind === "manufacturer" || ref?.kind === "machine") {
+				if (ref.id) {
+					profileView.show({ kind: ref.kind, id: ref.id });
+				}
+				return;
+			}
+			const doc = vscode.window.activeTextEditor?.document;
+			const active = dictionary.activeProfile(doc?.languageId === "gcode" ? doc : undefined);
+			if (active.ref.kind !== "none") {
+				profileView.show(active.ref);
+				return;
+			}
+			const target = await pickProfileToView(dictionary);
+			if (target && target.kind !== "none") {
+				profileView.show(target);
 			}
 		}),
 		vscode.commands.registerCommand("gcode.editDictionary", () => dictionaryEditor.show()),
@@ -306,20 +315,48 @@ function revealFolder(dir: string): void {
 	void vscode.env.openExternal(vscode.Uri.file(dir));
 }
 
-/** Opens every JSON file of a profile's directory in the editor. */
+/**
+ * Lets the user pick which of a profile's JSON files to open in the
+ * editor (multi-select). Files open as permanent tabs — preview mode
+ * would replace each previously opened file.
+ */
 async function openProfileFiles(dictionary: DictionaryService, ref: ProfileRef): Promise<void> {
 	const dir = dictionary.profileDir(ref);
 	if (!dir) {
 		vscode.window.showInformationMessage("G-Code Companion: profile directory not found.");
 		return;
 	}
-	const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
+	const files = fs
+		.readdirSync(dir)
+		.filter((f) => f.endsWith(".json"))
+		.sort();
 	if (files.length === 0) {
 		vscode.window.showInformationMessage("G-Code Companion: no JSON files in this profile folder.");
 		return;
 	}
-	for (const f of files) {
+	let selected = files;
+	if (files.length > 1) {
+		interface Item {
+			label: string;
+		}
+		const pick = vscode.window.createQuickPick<Item>();
+		pick.items = files.map((f) => ({ label: f }));
+		pick.canSelectMany = true;
+		pick.placeholder = "Select the profile files to edit";
+		pick.title = "Edit profile files";
+		const picked = await new Promise<Item[]>((resolve) => {
+			pick.onDidAccept(() => resolve([...pick.selectedItems]));
+			pick.onDidHide(() => resolve([]));
+			pick.show();
+		});
+		pick.dispose();
+		if (picked.length === 0) {
+			return;
+		}
+		selected = picked.map((p) => p.label);
+	}
+	for (const f of selected) {
 		const doc = await vscode.workspace.openTextDocument(path.join(dir, f));
-		await vscode.window.showTextDocument(doc);
+		await vscode.window.showTextDocument(doc, { preview: false });
 	}
 }
