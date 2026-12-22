@@ -28,6 +28,8 @@ export interface ProfileToSubmit {
 	sources?: string[];
 	/** local directory containing the profile files */
 	dir: string;
+	/** bundled profile dir when updating a shipped profile — enables merged-file uploads */
+	bundledDir?: string;
 }
 
 /** Minimal shape of a GitHub repository needed by the submission flow. */
@@ -91,6 +93,139 @@ function listFiles(dir: string, base: string = dir): string[] {
 			out.push(...listFiles(full, base));
 		} else if (entry.isFile()) {
 			out.push(path.relative(base, full).split(path.sep).join("/"));
+		}
+	}
+	return out;
+}
+
+/**
+ * Canonical JSON serialization with sorted object keys — used to detect
+ * whether a merged upload file actually differs from its bundled
+ * counterpart.
+ *
+ * @param v value to serialize
+ * @returns canonical JSON string
+ */
+function canonical(v: unknown): string {
+	if (Array.isArray(v)) {
+		return `[${v.map(canonical).join(",")}]`;
+	}
+	if (v !== null && typeof v === "object") {
+		const keys = Object.keys(v as Record<string, unknown>).sort();
+		return `{${keys.map((k) => `${JSON.stringify(k)}:${canonical((v as Record<string, unknown>)[k])}`).join(",")}}`;
+	}
+	return JSON.stringify(v) ?? "undefined";
+}
+
+/** Normalizes a meta `source`/`sources` value to a deduplicated string array. */
+function sourceList(v: unknown): string[] {
+	const arr = Array.isArray(v) ? v : v !== undefined ? [v] : [];
+	return [...new Set(arr.filter((s): s is string => typeof s === "string" && s.trim() !== "").map((s) => s.trim()))];
+}
+
+/**
+ * Merges a user meta file over its bundled counterpart for upload:
+ * shallow merge with deep-merged `format`, unioned `hiddenStats`/`source`,
+ * and `verified` preserved only from the bundled file (user layers cannot
+ * self-verify upstream either).
+ *
+ * @param bundled parsed bundled meta (may be undefined)
+ * @param user parsed user meta
+ * @returns merged meta object
+ */
+function mergeMeta(
+	bundled: Record<string, unknown> | undefined,
+	user: Record<string, unknown>,
+): Record<string, unknown> {
+	const merged: Record<string, unknown> = { ...(bundled ?? {}), ...user };
+	const bFormat = bundled?.format;
+	const uFormat = user.format;
+	if ((bFormat && typeof bFormat === "object") || (uFormat && typeof uFormat === "object")) {
+		merged.format = {
+			...(bFormat && typeof bFormat === "object" ? (bFormat as Record<string, unknown>) : {}),
+			...(uFormat && typeof uFormat === "object" ? (uFormat as Record<string, unknown>) : {}),
+		};
+	}
+	const hidden = new Set<string>();
+	for (const list of [bundled?.hiddenStats, user.hiddenStats]) {
+		if (Array.isArray(list)) {
+			for (const s of list) {
+				if (typeof s === "string") {
+					hidden.add(s);
+				}
+			}
+		}
+	}
+	if (hidden.size > 0) {
+		merged.hiddenStats = [...hidden];
+	}
+	const sources = [...new Set([...sourceList(bundled?.source), ...sourceList(user.source)])];
+	if (sources.length > 0) {
+		merged.source = sources;
+	} else {
+		delete merged.source;
+	}
+	if (bundled?.verified === true) {
+		merged.verified = true;
+	} else {
+		delete merged.verified;
+	}
+	return merged;
+}
+
+/** A file queued for upload to the pull-request branch. */
+interface UploadFile {
+	/** path relative to the profile dir, `/`-separated */
+	rel: string;
+	/** file content to PUT */
+	content: Buffer;
+}
+
+const META_FILE_RE = /^(manufacturer|machine)\.json$/i;
+
+/**
+ * Computes the files to upload for a profile submission. For new profiles
+ * every file is uploaded verbatim; for updates to a bundled profile each
+ * JSON file is merged over its bundled counterpart (per-code for code
+ * files, field-wise for meta) and only files whose effective content
+ * changed are returned — so the PR contains exactly the user's changes
+ * without clobbering bundled definitions the user never touched.
+ *
+ * @param dir user profile directory
+ * @param bundledDir bundled profile directory, undefined for new profiles
+ * @returns files to upload with their final content
+ */
+function planUploads(dir: string, bundledDir: string | undefined): UploadFile[] {
+	const out: UploadFile[] = [];
+	for (const rel of listFiles(dir)) {
+		const userPath = path.join(dir, rel);
+		const userContent = fs.readFileSync(userPath);
+		const bundledPath = bundledDir ? path.join(bundledDir, rel) : undefined;
+		const bundledContent = bundledPath && fs.existsSync(bundledPath) ? fs.readFileSync(bundledPath) : undefined;
+
+		if (!bundledDir || !rel.toLowerCase().endsWith(".json") || bundledContent === undefined) {
+			if (bundledContent === undefined || !userContent.equals(bundledContent)) {
+				out.push({ rel, content: userContent });
+			}
+			continue;
+		}
+
+		let merged: unknown;
+		try {
+			const userJson = JSON.parse(userContent.toString("utf8")) as Record<string, unknown>;
+			const bundledJson = JSON.parse(bundledContent.toString("utf8")) as Record<string, unknown>;
+			merged = META_FILE_RE.test(path.basename(rel))
+				? mergeMeta(bundledJson, userJson)
+				: { ...bundledJson, ...userJson };
+		} catch {
+			if (!userContent.equals(bundledContent)) {
+				out.push({ rel, content: userContent });
+			}
+			continue;
+		}
+		const bundledCanonical = canonical(JSON.parse(bundledContent.toString("utf8")));
+		if (canonical(merged) !== bundledCanonical) {
+			out.push({ rel, content: Buffer.from(JSON.stringify(merged, null, "    ") + "\n", "utf8") });
 		}
 	}
 	return out;
@@ -175,12 +310,15 @@ export async function submitProfileAsPR(profile: ProfileToSubmit): Promise<void>
 					forkLogin = me.login;
 				}
 
-				const branch = `add-profile-${profile.id}-${Date.now().toString(36)}`;
+				const branch = `profile-${profile.kind}-${profile.id
+					.toLowerCase()
+					.replace(/[^a-z0-9]+/g, "-")
+					.replace(/^-+|-+$/g, "")}`;
 				progress.report({ message: "Creating branch…" });
+				const branchExists = await api<unknown>(token, "GET", `/repos/${targetRepo}/git/ref/heads/${branch}`);
 				await createBranch(token, targetRepo, baseBranch, branch);
 				head = forkLogin ? `${forkLogin}:${branch}` : branch;
 
-				const files = listFiles(profile.dir);
 				const kindDir = KIND_DIRS[profile.kind];
 				const folderName = path.basename(profile.dir);
 				const metaName = `${profile.kind === "machine" ? "machine" : "manufacturer"}.json`;
@@ -188,15 +326,16 @@ export async function submitProfileAsPR(profile: ProfileToSubmit): Promise<void>
 					profile.displayName?.trim() && profile.displayName.trim() !== profile.label
 						? profile.displayName.trim()
 						: undefined;
+				const uploads = planUploads(profile.dir, profile.bundledDir);
 				const message = `Add ${profile.kind} profile "${displayName}"`;
-				for (let i = 0; i < files.length; i++) {
-					const rel = files[i];
+				for (let i = 0; i < uploads.length; i++) {
+					const up = uploads[i];
 					progress.report({
-						message: `Uploading ${rel} (${i + 1}/${files.length})…`,
+						message: `Uploading ${up.rel} (${i + 1}/${uploads.length})…`,
 					});
-					const repoPath = `dictionaries/${kindDir}/${folderName}/${rel}`;
-					let content = fs.readFileSync(path.join(profile.dir, rel));
-					if (rename && rel === metaName) {
+					const repoPath = `dictionaries/${kindDir}/${folderName}/${up.rel}`;
+					let content = up.content;
+					if (rename && up.rel === metaName) {
 						try {
 							const meta = JSON.parse(content.toString("utf8")) as Record<string, unknown>;
 							meta.label = rename;
@@ -211,7 +350,26 @@ export async function submitProfileAsPR(profile: ProfileToSubmit): Promise<void>
 				}
 
 				progress.report({ message: "Opening pull request…" });
-				const fileList = files.map((f) => `- \`dictionaries/${kindDir}/${folderName}/${f}\``).join("\n");
+				const fileList = uploads.map((f) => `- \`dictionaries/${kindDir}/${folderName}/${f.rel}\``).join("\n");
+				const headOwner = forkLogin ?? OWNER;
+				const existing = await api<{ html_url: string }[]>(
+					token,
+					"GET",
+					`/repos/${OWNER}/${REPO}/pulls?head=${encodeURIComponent(`${headOwner}:${branch}`)}&state=open&per_page=1`,
+				);
+				if (existing?.length) {
+					void vscode.window
+						.showInformationMessage(
+							`G-Code Companion: changes pushed — pull request already exists: ${existing[0].html_url}`,
+							"Open pull request",
+						)
+						.then((choice) => {
+							if (choice === "Open pull request") {
+								void vscode.env.openExternal(vscode.Uri.parse(existing[0].html_url));
+							}
+						});
+					return;
+				}
 				const pr = await api<{ html_url: string }>(token, "POST", `/repos/${OWNER}/${REPO}/pulls`, {
 					title: `Add ${profile.kind} profile: ${displayName}`,
 					head,
@@ -223,6 +381,7 @@ export async function submitProfileAsPR(profile: ProfileToSubmit): Promise<void>
 						...(profile.sources?.length
 							? [`- **Sources**:`, ...profile.sources.map((s) => `  - ${s}`)]
 							: []),
+						...(branchExists ? [`- **Branch**: reused existing \`${branch}\``] : []),
 						"",
 						"### Files",
 						fileList,
@@ -309,12 +468,21 @@ export async function submitProfileRef(service: DictionaryService, ref: ProfileR
 	const dir = service.customProfileDir(ref);
 	if (!dir) {
 		vscode.window.showInformationMessage(
-			"G-Code Companion: only custom profiles can be submitted — this profile is bundled with the extension.",
+			"G-Code Companion: only custom profiles can be submitted — this profile is bundled with the extension and has no local overrides.",
 		);
 		return;
 	}
 	const kind = ref.kind as "manufacturer" | "machine";
 	const currentLabel = service.profileLabel(ref);
+	const bundledDir = service.bundledProfileDir(ref);
+
+	const pending = planUploads(dir, bundledDir);
+	if (bundledDir && pending.length === 0) {
+		vscode.window.showInformationMessage(
+			`G-Code Companion: no local changes to "${currentLabel}" — nothing to submit.`,
+		);
+		return;
+	}
 
 	const name = await vscode.window.showInputBox({
 		prompt: `Display name for the ${kind} profile in the pull request`,
@@ -343,5 +511,6 @@ export async function submitProfileRef(service: DictionaryService, ref: ProfileR
 		displayName: name,
 		sources: service.profileInfo(ref)?.sources,
 		dir,
+		bundledDir,
 	});
 }

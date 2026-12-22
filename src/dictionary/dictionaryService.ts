@@ -399,6 +399,24 @@ export class DictionaryService implements vscode.Disposable {
 	}
 
 	/**
+	 * Directory of the profile's bundled layer, if the profile ships with
+	 * the extension. Used to diff user overrides against the shipped
+	 * definitions before submitting changes upstream.
+	 *
+	 * @param ref profile reference to locate
+	 * @returns the bundled profile directory, or undefined for user-only profiles
+	 */
+	bundledProfileDir(ref: ProfileRef): string | undefined {
+		const entry =
+			ref.kind === "manufacturer"
+				? this.findProfile("manufacturer", ref.id!)
+				: ref.kind === "machine"
+					? this.findProfile("machine", ref.id!)
+					: undefined;
+		return entry?.layers.find((l) => l.source === "bundled")?.dir;
+	}
+
+	/**
 	 * Sets the workspace-level profile override, stored in
 	 * `.vscode/gcode.json` (or workspaceState when no folder is open).
 	 *
