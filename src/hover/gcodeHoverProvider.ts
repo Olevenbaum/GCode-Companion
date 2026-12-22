@@ -1,3 +1,9 @@
+/**
+ * Hover provider for G/M/T codes: resolves the dictionary entry for the
+ * code under the cursor, selects the variant matching the line's
+ * parameter values and renders description, parameters, modal group and
+ * source.
+ */
 import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { CodeEntry, CodeVariant } from "../dictionary/types";
@@ -13,6 +19,7 @@ import { MODAL_GROUPS } from "../dictionary/modalGroups";
 import { compareCodes } from "../dictionary/codeOrder";
 import { escapeMarkdown } from "../markdown";
 
+/** Matches G/M/T code words including decimals, global regex for line scans. */
 const CODE_AT = /[GMTgmt]\d*(\.\d+)?/g;
 
 /**
@@ -20,15 +27,25 @@ const CODE_AT = /[GMTgmt]\d*(\.\d+)?/g;
  * parameter values and renders the winning dictionary layer via `lookup()`.
  */
 export class GcodeHoverProvider implements vscode.HoverProvider {
+	/**
+	 * @param dictionary dictionary service for entry lookup
+	 */
 	constructor(private readonly dictionary: DictionaryService) {}
 
+	/**
+	 * Returns hover markdown for the G/M/T code under the cursor, or
+	 * undefined when the position isn't on a known code.
+	 *
+	 * @param document active document
+	 * @param position cursor position
+	 * @param token cancellation token
+	 * @returns hover, or undefined
+	 */
 	provideHover(
 		document: vscode.TextDocument,
 		position: vscode.Position,
 		token: vscode.CancellationToken,
 	): vscode.ProviderResult<vscode.Hover> {
-		// Scan the whole line so codes with decimals (G68.2) match fully —
-		// getWordRangeAtPosition splits at the dot and would only see "G68".
 		const line = document.lineAt(position.line).text;
 		let range: vscode.Range | undefined;
 		let code = "";
@@ -49,23 +66,25 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 			return undefined;
 		}
 
-		// Parameter values on the rest of the line select the variant (P2 etc.)
 		const tail = line.slice(range.end.character).split(/[;(]/)[0];
 		const params = parseParamValues(tail);
-		// Pass the full code range (e.g. all of G68.2) so VS Code highlights
-		// the whole token instead of just the word under the cursor.
 		return new vscode.Hover(this.markdown(entry, params), range);
 	}
 
+	/**
+	 * Renders the hover markdown for an entry: header, variant, parameter
+	 * table, modal group, counters, variants list and source link.
+	 *
+	 * @param entry resolved dictionary entry
+	 * @param params parameter values parsed from the line
+	 * @returns markdown string
+	 */
 	private markdown(entry: CodeEntry, params: Map<string, string>): vscode.MarkdownString {
 		const md = new vscode.MarkdownString();
 		md.appendMarkdown(`**${entry.code}** — ${entry.description}\n\n`);
 
 		const selection = selectVariant(entry, params);
-		// Variant-specific docs only apply when a selector value actually
-		// matched on this line — otherwise show the full parameter set.
 		const variant = selection?.matched ? selection.variant : undefined;
-		// Variant docs layer over the entry's parameter specs
 		const paramSpecs = effectiveParams(entry, variant);
 
 		if (variant && selection) {
@@ -73,11 +92,8 @@ export class GcodeHoverProvider implements vscode.HoverProvider {
 			md.appendMarkdown(`**Variant:** ${variant.label ?? `#${selection.index + 1}`}${sel}\n\n`);
 		}
 
-		// Parameter letters: the variant's own set when one is active,
-		// else all documented parameters
 		const letters = variant?.parameters ? [...variant.parameters] : Object.keys(paramSpecs);
 		const documented = letters.filter((l) => paramSpecs[l.toUpperCase()]);
-		// Always surface selector params even if the variant omits them
 		for (const p of selectorParams(entry)) {
 			const up = p.toUpperCase();
 			if (!documented.includes(up) && paramSpecs[up]) {

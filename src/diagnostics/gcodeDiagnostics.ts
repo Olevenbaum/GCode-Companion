@@ -1,9 +1,17 @@
+/**
+ * Publishes VS Code diagnostics for g-code documents: undeclared #-variables,
+ * syntax errors (sequence numbers, code words, GOTO targets), selector and
+ * parameter mismatches against the dictionary, line-structure violations and
+ * per-line `*nn` checksums, plus modal-state warnings delegated to
+ * {@link checkModalState}. All findings respect the `gcode.warn*` settings.
+ */
 import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { parameterIssues, selectorIssues } from "../dictionary/variantSelection";
 import { modalGroupLabel } from "../dictionary/modalGroups";
 import { checkModalState } from "./modalChecks";
 
+/** Matches #-variables like #1, #500.25 (global regex, reset before use). */
 const VARIABLE = /#(\d+(?:\.\d+)?)/g;
 
 /**
@@ -40,7 +48,6 @@ export function maskCommentsAndStrings(text: string): string {
 			continue;
 		}
 		if (c === ";") {
-			// line comment: blank until newline
 			while (i < chars.length && chars[i] !== "\n") {
 				chars[i] = " ";
 				i++;
@@ -65,14 +72,19 @@ export function maskCommentsAndStrings(text: string): string {
 }
 
 /**
- Marks #-variables that are used before they are assigned in the same file.
- Comments (...) and ; comments as well as "strings" are masked out first so
- tokens inside them are ignored.
+ * Marks #-variables that are used before they are assigned in the same file.
+ * Comments (...) and ; comments as well as "strings" are masked out first so
+ * tokens inside them are ignored.
  */
 export class GcodeDiagnostics implements vscode.Disposable {
+	/** diagnostic collection shown in the Problems panel */
 	private readonly collection = vscode.languages.createDiagnosticCollection("gcode-companion");
+	/** VS Code event subscriptions */
 	private readonly disposables: vscode.Disposable[] = [];
 
+	/**
+	 * @param dictionary dictionary service used for lookups and profile-aware settings
+	 */
 	constructor(private readonly dictionary: DictionaryService) {
 		const refresh = (doc: vscode.TextDocument) => {
 			if (doc.languageId === "gcode") {
@@ -115,11 +127,20 @@ export class GcodeDiagnostics implements vscode.Disposable {
 		}
 	}
 
+	/**
+	 * Disposes the diagnostic collection and subscriptions.
+	 */
 	dispose(): void {
 		this.collection.dispose();
 		this.disposables.forEach((d) => d.dispose());
 	}
 
+	/**
+	 * Recomputes and publishes diagnostics for one document, honouring the
+	 * `gcode.warn*`/`gcode.validateChecksums` settings.
+	 *
+	 * @param doc document to analyze
+	 */
 	private update(doc: vscode.TextDocument): void {
 		const config = vscode.workspace.getConfiguration("gcode", doc.uri);
 		const warnVars = config.get<boolean>("warnUndeclaredVariables", true);
@@ -139,8 +160,6 @@ export class GcodeDiagnostics implements vscode.Disposable {
 				new vscode.Diagnostic(new vscode.Range(doc.positionAt(start), doc.positionAt(end)), message, severity),
 			);
 		};
-		// Concrete syntax/structure problems are errors; heuristic
-		// modal-state findings stay warnings.
 		const error = (start: number, end: number, message: string) =>
 			report(start, end, message, vscode.DiagnosticSeverity.Error);
 		const warn = (start: number, end: number, message: string) =>
@@ -174,7 +193,6 @@ export class GcodeDiagnostics implements vscode.Disposable {
 
 	/** Warns on #-variables used before their first assignment in the file. */
 	private checkVariables(masked: string, warn: (start: number, end: number, message: string) => void): void {
-		// First pass: positions of all declarations (#N = ...)
 		const declaredAt = new Map<string, number>();
 		VARIABLE.lastIndex = 0;
 		let m: RegExpExecArray | null;
@@ -185,12 +203,11 @@ export class GcodeDiagnostics implements vscode.Disposable {
 			}
 		}
 
-		// Second pass: warn on uses that precede the declaration (or have none)
 		VARIABLE.lastIndex = 0;
 		while ((m = VARIABLE.exec(masked)) !== null) {
 			const after = masked.slice(m.index + m[0].length);
 			if (/^\s*=/.test(after)) {
-				continue; // this occurrence is the declaration itself
+				continue;
 			}
 			const declared = declaredAt.get(m[1]);
 			if (declared === undefined || declared > m.index) {
@@ -204,14 +221,10 @@ export class GcodeDiagnostics implements vscode.Disposable {
 	 * G/M/T code words without a number, and '#' not followed by digits.
 	 */
 	private checkSyntax(masked: string, warn: (start: number, end: number, message: string) => void): void {
-		// N sequence numbers: "N10" ok; "N", "N-5", "N10.5", "N0" warn.
-		// Skip matches that are actually words (next char is a letter).
 		const N_TOKEN = /\bN[ \t]*[-+]?\d*\.?\d*/g;
 		let m: RegExpExecArray | null;
 		while ((m = N_TOKEN.exec(masked)) !== null) {
 			const end = m.index + m[0].length;
-			// A letter directly after 'N' means this is a word (e.g. "NA"),
-			// not a sequence number. "N G1" still warns: the space breaks it.
 			if (/[A-Za-z]/.test(masked[m.index + 1] ?? "")) {
 				continue;
 			}
@@ -223,26 +236,22 @@ export class GcodeDiagnostics implements vscode.Disposable {
 			}
 		}
 
-		// G/M/T code words must be followed by a number. Skip alphabetic
-		// words (GOTO, TOOL, MOD, TAN...) — a letter directly after means word.
 		const CODE_LETTER = /\b[GMT]/g;
 		while ((m = CODE_LETTER.exec(masked)) !== null) {
 			const next = masked[m.index + 1];
 			if (next !== undefined && /[A-Za-z]/.test(next)) {
-				continue; // fused word like GOTO or TOOL
+				continue;
 			}
 			const rest = masked.slice(m.index + 1);
 			const k = /^[ \t]*/.exec(rest)![0].length;
 			const afterSpace = rest[k];
 			if (afterSpace !== undefined && /[A-Za-z]/.test(afterSpace)) {
-				// "G X5": code letter, space, then a letter -> missing number
 				warn(m.index, m.index + 1, `'${m[0]}' code is missing its number (e.g. ${m[0]}1, ${m[0]}81)`);
 			} else if (afterSpace === undefined || !/[\d.#]/.test(afterSpace)) {
 				warn(m.index, m.index + 1, `'${m[0]}' code is missing its number (e.g. ${m[0]}1, ${m[0]}81)`);
 			}
 		}
 
-		// '#' must be followed by a variable number
 		const HASH = /#(?!\d)/g;
 		while ((m = HASH.exec(masked)) !== null) {
 			warn(m.index, m.index + 1, "'#' must be followed by a variable number (e.g. #500)");
@@ -257,8 +266,6 @@ export class GcodeDiagnostics implements vscode.Disposable {
 	 * themselves GOTO targets don't count as definitions.
 	 */
 	private checkGoto(masked: string, warn: (start: number, end: number, message: string) => void): void {
-		// Collect defined sequence numbers (N100, but not N20.5 fragments
-		// and not the N of a GOTO target itself); warn on duplicates
 		const defined = new Set<string>();
 		const seenAt = new Map<string, number>();
 		const N_DEF = /\bN(\d+)(?![\d.])/g;
@@ -276,7 +283,6 @@ export class GcodeDiagnostics implements vscode.Disposable {
 			defined.add(m[1]);
 		}
 
-		// GOTO may fuse with its number (GOTO10) or take N100 / bare 100
 		const GOTO = /\bGOTO(?=[\d\s]|$)/gi;
 		while ((m = GOTO.exec(masked)) !== null) {
 			let i = m.index + m[0].length;
@@ -334,7 +340,6 @@ export class GcodeDiagnostics implements vscode.Disposable {
 	): void {
 		let pos = 0;
 		for (const line of masked.split("\n")) {
-			// Params belong to the last code word on the line (G90 G0 X0 -> G0)
 			const codeMatch = [...line.matchAll(/[GMTgmt]\d*(?:\.\d+)?/g)].at(-1);
 			if (codeMatch) {
 				const entry = this.dictionary.lookup(normalizeCode(codeMatch[0]), doc);
@@ -361,8 +366,6 @@ export class GcodeDiagnostics implements vscode.Disposable {
 	): void {
 		let pos = 0;
 		for (const line of masked.split("\n")) {
-			// (?<![A-Za-z]) keeps fused forms like N10G1 / M30T2 working while
-			// skipping words such as GOTO or LOG4. T codes are not collected.
 			const codes = [...line.matchAll(/(?<![A-Za-z])[GMgm]\d+(?:\.\d+)?/g)];
 
 			const mCodes = codes.filter((c) => /[Mm]/.test(c[0][0]));

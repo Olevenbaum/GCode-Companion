@@ -12,9 +12,16 @@ import {
 	writeDictionaryFile,
 } from "../dictionary/store";
 
+/**
+ * A user-editable dictionary JSON file plus the directory in which new
+ * code files may be created.
+ */
 interface EditableTarget {
+	/** absolute file path, used as the message id */
 	id: string;
+	/** human-readable label shown in the target dropdown */
 	label: string;
+	/** absolute file path on disk */
 	file: string;
 	/** directory in which new code files may be created, if any */
 	profileDir?: string;
@@ -28,8 +35,14 @@ interface EditableTarget {
 export class DictionaryEditorView {
 	private panel: vscode.WebviewPanel | undefined;
 
+	/**
+	 * @param service dictionary service supplying editable targets
+	 */
 	constructor(private readonly service: DictionaryService) {}
 
+	/**
+	 * Opens the editor side panel, or focuses it when already open.
+	 */
 	show(): void {
 		if (this.panel) {
 			this.panel.reveal(vscode.ViewColumn.Beside);
@@ -49,9 +62,13 @@ export class DictionaryEditorView {
 		});
 	}
 
+	/**
+	 * Editable targets enriched with the directory new code files may be
+	 * created in: profile dirs and general dirs under the user roots.
+	 *
+	 * @returns targets with optional `profileDir`
+	 */
 	private targets(): (EditableTarget & { profileDir?: string })[] {
-		// editableTargets() returns {id,label,file}; recover the directory a
-		// new code file may be created in: profile dirs and general dirs.
 		const out: (EditableTarget & { profileDir?: string })[] = [];
 		const profileRoots = [this.service.globalProfileRoot(), this.service.workspaceProfileRoot()];
 		for (const t of this.service.editableTargets()) {
@@ -70,6 +87,11 @@ export class DictionaryEditorView {
 		return out;
 	}
 
+	/**
+	 * Routes a message posted by the webview to the matching handler.
+	 *
+	 * @param msg raw message object from `onDidReceiveMessage`
+	 */
 	private async onMessage(msg: any): Promise<void> {
 		if (!msg || typeof msg !== "object") {
 			return;
@@ -102,14 +124,30 @@ export class DictionaryEditorView {
 		}
 	}
 
+	/**
+	 * Posts a message to the webview, tolerating a disposed panel.
+	 *
+	 * @param msg payload to send
+	 */
 	private post(msg: unknown): void {
 		void this.panel?.webview.postMessage(msg);
 	}
 
+	/**
+	 * Finds an editable target by its file-path id.
+	 *
+	 * @param id target id from a webview message
+	 * @returns the target, or undefined
+	 */
 	private targetById(id: string): EditableTarget | undefined {
 		return this.targets().find((t) => t.id === id);
 	}
 
+	/**
+	 * Reads a target file and posts its entries to the webview.
+	 *
+	 * @param id target id
+	 */
 	private postEntries(id: string): void {
 		const target = this.targetById(id);
 		if (!target) {
@@ -121,6 +159,11 @@ export class DictionaryEditorView {
 		this.post({ type: "entries", id, entries, file: target.file });
 	}
 
+	/**
+	 * Validates and upserts a single entry, then rescans and reposts.
+	 *
+	 * @param msg `{target, code, value}` save message
+	 */
 	private async saveEntry(msg: any): Promise<void> {
 		const target = this.targetById(String(msg.target ?? ""));
 		const code = String(msg.code ?? "").trim();
@@ -144,6 +187,11 @@ export class DictionaryEditorView {
 		}
 	}
 
+	/**
+	 * Confirms, then removes an entry and refreshes the webview list.
+	 *
+	 * @param msg `{target, code}` delete message
+	 */
 	private async deleteEntry(msg: any): Promise<void> {
 		const target = this.targetById(String(msg.target ?? ""));
 		const code = String(msg.code ?? "").trim();
@@ -164,6 +212,11 @@ export class DictionaryEditorView {
 		this.postEntries(target.id);
 	}
 
+	/**
+	 * Creates a new empty JSON code file inside the target's profile dir.
+	 *
+	 * @param msg `{target, name}` new-file message
+	 */
 	private async newFile(msg: any): Promise<void> {
 		const target = this.targetById(String(msg.target ?? ""));
 		const name = String(msg.name ?? "").trim();
@@ -190,6 +243,11 @@ export class DictionaryEditorView {
 		this.post({ type: "targets", targets: this.targets() });
 	}
 
+	/**
+	 * Copies a target file to a user-chosen location.
+	 *
+	 * @param id target id
+	 */
 	private async exportTarget(id: string): Promise<void> {
 		const target = this.targetById(id);
 		if (!target) {
@@ -207,6 +265,12 @@ export class DictionaryEditorView {
 		this.post({ type: "result", ok: true, message: `Exported to ${uri.fsPath}` });
 	}
 
+	/**
+	 * Imports a JSON file into a target, after validation, with a
+	 * merge-or-replace choice.
+	 *
+	 * @param id target id
+	 */
 	private async importTarget(id: string): Promise<void> {
 		const target = this.targetById(id);
 		if (!target) {
@@ -258,6 +322,13 @@ export class DictionaryEditorView {
 		this.postEntries(target.id);
 	}
 
+	/**
+	 * Builds the editor webview HTML: target picker, entry table, edit
+	 * form and the client-side script that talks to {@link onMessage}.
+	 *
+	 * @param nonce CSP nonce for the inline script
+	 * @returns complete HTML string for `webview.html`
+	 */
 	private render(nonce: string): string {
 		const groups = Object.entries(MODAL_GROUPS)
 			.map(([n, name]) => ({ n: Number(n), name }))

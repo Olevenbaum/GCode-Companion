@@ -20,6 +20,10 @@ export class ProfileView {
 	private ref: ProfileRef | undefined;
 	private sort: SortMode = "alpha";
 
+	/**
+	 * @param service dictionary service for profile lookups
+	 * @param onAction callback invoked when the webview posts an action message
+	 */
 	constructor(
 		private readonly service: DictionaryService,
 		private readonly onAction?: (action: ProfileAction, ref: ProfileRef) => void,
@@ -74,6 +78,13 @@ export class ProfileView {
 		}
 	}
 
+	/**
+	 * Builds the full webview HTML for the current {@link ref}: header
+	 * with sources/badge, action toolbar, filters, and origin-grouped
+	 * entry tables.
+	 *
+	 * @returns complete HTML string for `webview.html`
+	 */
 	private render(): string {
 		const ref = this.ref;
 		if (!ref || ref.kind === "none") {
@@ -84,7 +95,6 @@ export class ProfileView {
 		const entries = this.service.profileEntries(ref);
 		const nonce = randomUUID();
 
-		// Group by origin so bundled definitions and user overrides stay distinct
 		const origins = new Map<string, CodeEntry[]>();
 		for (const e of entries) {
 			const list = origins.get(e.origin) ?? [];
@@ -120,7 +130,6 @@ export class ProfileView {
 			? profile.sources.map(link).join("<br>")
 			: "<em>none declared</em>";
 
-		// Machine profiles also surface their manufacturer profile's sources
 		let mfrSourcesHtml = "";
 		let mfrRef: ProfileRef | undefined;
 		if (ref.kind === "machine" && profile?.kind === "machine" && profile.manufacturer) {
@@ -131,7 +140,6 @@ export class ProfileView {
 			}
 		}
 
-		// Machine profiles link to their manufacturer profile's view
 		let mfrHtml = "";
 		if (mfrRef) {
 			const mfrLabel = this.service.profileLabel(mfrRef);
@@ -272,6 +280,12 @@ ${body}
 </html>`;
 	}
 
+	/**
+	 * Renders one entry as a filterable table row.
+	 *
+	 * @param e entry to render
+	 * @returns `<tr>` HTML
+	 */
 	private row(e: CodeEntry): string {
 		const paramDocs = e.parameters
 			? Object.values(e.parameters)

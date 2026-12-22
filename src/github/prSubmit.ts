@@ -1,12 +1,20 @@
+/**
+ * GitHub pull-request submission for custom profiles: authenticates via
+ * VS Code's GitHub provider, forks/branches/uploads through the REST API
+ * and opens the PR. See {@link submitProfileRef} for the UI flow.
+ */
 import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { ProfileRef } from "../dictionary/types";
 
+/** Upstream repository profiles are submitted to. */
 const OWNER = "Olevenbaum";
 const REPO = "GCode-Companion";
+/** GitHub REST API base URL. */
 const API = "https://api.github.com";
+/** ProfileRef kind -> dictionaries/ subdirectory name. */
 const KIND_DIRS = { manufacturer: "manufacturers", machine: "machines" } as const;
 
 /** A custom profile folder that can be submitted upstream as a pull request. */
@@ -22,16 +30,31 @@ export interface ProfileToSubmit {
 	dir: string;
 }
 
+/** Minimal shape of a GitHub repository needed by the submission flow. */
 interface GhRepo {
+	/** "owner/name" */
 	full_name: string;
+	/** default branch PRs target */
 	default_branch: string;
+	/** caller's permission level on the repo */
 	permissions?: { push?: boolean };
 }
 
+/** Minimal shape of the authenticated GitHub user. */
 interface GhUser {
+	/** user login */
 	login: string;
 }
 
+/**
+ * Calls the GitHub REST API with the user's token.
+ *
+ * @param token OAuth access token
+ * @param method HTTP method
+ * @param apiPath path appended to {@link API}
+ * @param body optional JSON request body
+ * @returns parsed JSON response; undefined on 404
+ */
 async function api<T>(token: string, method: string, apiPath: string, body?: unknown): Promise<T> {
 	const res = await fetch(`${API}${apiPath}`, {
 		method,
@@ -53,6 +76,13 @@ async function api<T>(token: string, method: string, apiPath: string, body?: unk
 	return (await res.json()) as T;
 }
 
+/**
+ * Recursively lists files under `dir` as `/`-separated relative paths.
+ *
+ * @param dir directory to scan
+ * @param base root the relative paths are computed against
+ * @returns relative file paths
+ */
 function listFiles(dir: string, base: string = dir): string[] {
 	const out: string[] = [];
 	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -73,7 +103,6 @@ async function ensureFork(token: string, login: string): Promise<GhRepo> {
 		return existing;
 	}
 	await api(token, "POST", `/repos/${OWNER}/${REPO}/forks`);
-	// Fork creation is asynchronous; poll until it is ready.
 	for (let i = 0; i < 20; i++) {
 		await new Promise((r) => setTimeout(r, 3000));
 		const fork = await api<GhRepo>(token, "GET", `/repos/${login}/${REPO}`);
@@ -84,6 +113,14 @@ async function ensureFork(token: string, login: string): Promise<GhRepo> {
 	throw new Error(`Timed out waiting for your fork of ${OWNER}/${REPO} to be created.`);
 }
 
+/**
+ * Creates `branch` on `repo` from `baseBranch`; reuses an existing branch.
+ *
+ * @param token OAuth access token
+ * @param repo "owner/name" of the target repo
+ * @param baseBranch branch to fork from
+ * @param branch new branch name
+ */
 async function createBranch(token: string, repo: string, baseBranch: string, branch: string): Promise<void> {
 	const ref = await api<{ object: { sha: string } }>(token, "GET", `/repos/${repo}/git/ref/heads/${baseBranch}`);
 	try {
@@ -91,9 +128,7 @@ async function createBranch(token: string, repo: string, baseBranch: string, bra
 			ref: `refs/heads/${branch}`,
 			sha: ref.object.sha,
 		});
-	} catch {
-		// branch already exists (e.g. resubmission) - reuse it
-	}
+	} catch {}
 }
 
 /**
@@ -132,7 +167,7 @@ export async function submitProfileAsPR(profile: ProfileToSubmit): Promise<void>
 				let forkLogin: string | undefined;
 				if (upstream.permissions?.push) {
 					targetRepo = `${OWNER}/${REPO}`;
-					head = ""; // filled in after branch creation
+					head = "";
 				} else {
 					progress.report({ message: `Checking fork for ${me.login}…` });
 					const fork = await ensureFork(token, me.login);
@@ -161,16 +196,12 @@ export async function submitProfileAsPR(profile: ProfileToSubmit): Promise<void>
 					});
 					const repoPath = `dictionaries/${kindDir}/${folderName}/${rel}`;
 					let content = fs.readFileSync(path.join(profile.dir, rel));
-					// Rewrite the meta file's label so the submitted profile carries
-					// the official name the user provided.
 					if (rename && rel === metaName) {
 						try {
 							const meta = JSON.parse(content.toString("utf8")) as Record<string, unknown>;
 							meta.label = rename;
 							content = Buffer.from(JSON.stringify(meta, null, "    ") + "\n", "utf8");
-						} catch {
-							// unparseable meta file: upload verbatim, label stays as-is
-						}
+						} catch {}
 					}
 					await api(token, "PUT", `/repos/${targetRepo}/contents/${repoPath}`, {
 						message,
@@ -285,8 +316,6 @@ export async function submitProfileRef(service: DictionaryService, ref: ProfileR
 	const kind = ref.kind as "manufacturer" | "machine";
 	const currentLabel = service.profileLabel(ref);
 
-	// Optional official name — users often pick recognizable nicknames that
-	// don't map to anything upstream; let them submit a proper label instead.
 	const name = await vscode.window.showInputBox({
 		prompt: `Display name for the ${kind} profile in the pull request`,
 		value: currentLabel,
@@ -294,7 +323,7 @@ export async function submitProfileRef(service: DictionaryService, ref: ProfileR
 		ignoreFocusOut: true,
 	});
 	if (name === undefined) {
-		return; // Esc — abort the submission entirely
+		return;
 	}
 
 	const confirmed = await vscode.window.showWarningMessage(

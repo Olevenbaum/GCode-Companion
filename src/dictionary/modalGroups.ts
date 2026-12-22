@@ -1,4 +1,10 @@
 /**
+ * Modal groups for G-code (RS274/NGC-style), used by dictionary entries
+ * (`group` field), hover documentation, the dictionary views' group
+ * filter/sort, and the program-state tracker.
+ */
+
+/**
  * Modal groups for G-code (RS274/NGC-style). Only a subset of groups is
  * commonly used; group 0 means the code is non-modal.
  */
@@ -23,11 +29,17 @@ export const MODAL_GROUPS: Record<number, string> = {
 	22: "Mirror image",
 };
 
-/** Human-readable label like "Motion (group 1)"; undefined group -> undefined. */
+/**
+ * Human-readable label like "Motion (group 1)"; undefined group -> undefined.
+ *
+ * @param group modal group number from a {@link CodeEntry}, or undefined
+ * @returns e.g. "Motion (group 1)", "Group 99" for unknown numbers, or undefined
+ */
 export function modalGroupLabel(group: number | undefined): string | undefined {
 	if (group === undefined) {
 		return undefined;
 	}
+	/** display name of the group, undefined for numbers not in {@link MODAL_GROUPS} */
 	const name = MODAL_GROUPS[group];
 	return name ? `${name} (group ${group})` : `Group ${group}`;
 }

@@ -1,13 +1,24 @@
+/**
+ * Status bar item showing the active machine profile and its scope
+ * (file/workspace/global); clicking opens the profile scope picker.
+ */
 import * as vscode from "vscode";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { showProfileScopePicker } from "./profilePicker";
 
+/** Short scope labels for status bar text and tooltip. */
 const SCOPE_LABELS = {
 	file: "file",
 	workspace: "workspace",
 	global: "global",
 } as const;
 
+/**
+ * Escapes text for interpolation into the HTML tooltip table.
+ *
+ * @param text raw label
+ * @returns HTML-escaped text
+ */
 function escapeHtml(text: string): string {
 	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -17,6 +28,9 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 	private readonly item: vscode.StatusBarItem;
 	private readonly subscriptions: vscode.Disposable[] = [];
 
+	/**
+	 * @param service dictionary service supplying the active profile
+	 */
 	constructor(private readonly service: DictionaryService) {
 		this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
 		this.item.command = "gcode.selectProfileScope";
@@ -28,6 +42,10 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 		);
 	}
 
+	/**
+	 * Recomputes the status bar text/tooltip for the active g-code
+	 * document's effective profile; hides outside g-code files.
+	 */
 	private update(): void {
 		const doc = vscode.window.activeTextEditor?.document;
 		if (!doc || doc.languageId !== "gcode") {
@@ -37,8 +55,6 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 		const { label, scope } = this.service.activeProfile(doc);
 		const scopeText = scope === "global" ? "" : ` (${SCOPE_LABELS[scope]})`;
 		this.item.text = `$(library) Profile: ${label}${scopeText}`;
-		// Markdown tables size to their content, so a plain | table | can never
-		// stretch; an HTML table with width:100% fills the hover box instead.
 		const md = new vscode.MarkdownString(
 			`**Machine Profile**\n\n` +
 				`<table style="width:100%; min-width:32ch; max-width:70ch; border-collapse:collapse">` +
@@ -54,6 +70,9 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 		this.item.show();
 	}
 
+	/**
+	 * Disposes the status bar item and subscriptions.
+	 */
 	dispose(): void {
 		this.item.dispose();
 		this.subscriptions.forEach((s) => s.dispose());

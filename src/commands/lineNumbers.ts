@@ -1,3 +1,6 @@
+/**
+ * Commands for adding/removing N sequence numbers in g-code files.
+ */
 import * as vscode from "vscode";
 
 /** Lines that never get a sequence number: blank, comment-only, % markers. */
@@ -69,7 +72,6 @@ export async function addLineNumbers(): Promise<void> {
 			if (mode === "toolChange" && !isToolChange(line.text)) {
 				continue;
 			}
-			// Strip an existing leading N-number (with its whitespace), keep indent.
 			const m = /^([ \t]*)(?:N[\d.]+[ \t]*)?/.exec(line.text)!;
 			const rest = line.text.slice(m[0].length);
 			if (rest.trim() === "") {
@@ -93,7 +95,6 @@ export async function removeLineNumbers(): Promise<void> {
 	await editor.edit((edit) => {
 		for (let i = 0; i < doc.lineCount; i++) {
 			const line = doc.lineAt(i);
-			// Keep leading indent; remove "N123" and the whitespace after it.
 			const m = /^([ \t]*)N[\d.]+[ \t]*/.exec(line.text);
 			if (m) {
 				edit.delete(new vscode.Range(i, m[1].length, i, m[0].length));

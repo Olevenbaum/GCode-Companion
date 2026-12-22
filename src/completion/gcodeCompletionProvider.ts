@@ -1,3 +1,9 @@
+/**
+ * Completion provider for G/M/T codes, macro keywords and `#` variables.
+ * Entries are deduplicated by code keeping the most specific dictionary
+ * layer; parameter-value completions and variant-aware snippets are
+ * generated from the entry's `variants`/`selector` metadata.
+ */
 import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { CodeEntry, CodeVariant } from "../dictionary/types";
@@ -14,13 +20,17 @@ import { escapeMarkdown } from "../markdown";
 /** Characters that can start or continue a completable G-code token. */
 export const TRIGGER_CHARACTERS = ["G", "M", "T", "g", "m", "t", "#", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
+/** A macro-language keyword offered in completion. */
 interface KeywordSpec {
+	/** displayed label, also the default insert text */
 	label: string;
 	/** VS Code snippet; plain text when omitted */
 	snippet?: string;
+	/** short explanation shown as item detail */
 	detail: string;
 }
 
+/** Macro keywords (IF/WHILE/GOTO/comparators/logic) offered in completion. */
 const MACRO_KEYWORDS: KeywordSpec[] = [
 	{ label: "IF", snippet: "IF [${1:condition}]", detail: "Macro: if condition then ... endif" },
 	{ label: "IF … THEN", snippet: "IF [${1:condition}] THEN ${2}", detail: "Macro: if condition then <statement>" },
@@ -58,24 +68,38 @@ const MACRO_KEYWORDS: KeywordSpec[] = [
  * plain code completion working while the code word is still being typed.
  */
 const PARAM_VALUE = "(?:#\\d[\\d.]*|[0-9.]*)";
+/** Matches "CODE param param …" at end of the typed prefix (parameter context). */
 const PARAM_CONTEXT = new RegExp(
 	`(?<![A-Za-z0-9.])([GMTgmt]\\d+(?:\\.\\d+)?)[ \\t]+((?:[A-FH-LN-SU-Z][ \\t]*[-+]?${PARAM_VALUE}[ \\t]*)*)$`,
 );
+/** Matches one letter+value parameter pair inside a parameter tail. */
 const PARAM_TOKEN = new RegExp(`([A-FH-LN-SU-Z])[ \\t]*[-+]?${PARAM_VALUE}`, "g");
 
 /** A "#" followed by optional digits/dot at the end of the typed prefix. */
 const VARIABLE_TAIL = /#([\d.]*)$/;
+/** All "#N =" assignments in masked text (global regex, reset before use). */
 const VARIABLE_ASSIGN = /#(\d+(?:\.\d+)?)\s*=/g;
 
 /**
- * Completion provider for G/M/T codes, macro keywords and `#` variables.
- * Entries are deduplicated by code keeping the most specific dictionary
- * layer; parameter-value completions and variant-aware snippets are
- * generated from the entry's `variants`/`selector` metadata.
+ * The {@link vscode.CompletionItemProvider} registered for g-code files.
  */
 export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
+	/**
+	 * @param dictionary dictionary service supplying entries and variants
+	 */
 	constructor(private readonly dictionary: DictionaryService) {}
 
+	/**
+	 * Computes completion items for the cursor position: #-variables,
+	 * parameter letters, macro keywords or G/M/T code words, whichever
+	 * context applies.
+	 *
+	 * @param document active document
+	 * @param position cursor position
+	 * @param token cancellation token
+	 * @param context how completion was triggered
+	 * @returns completion items, or undefined to decline
+	 */
 	provideCompletionItems(
 		document: vscode.TextDocument,
 		position: vscode.Position,
@@ -84,8 +108,6 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 	): vscode.ProviderResult<vscode.CompletionItem[]> {
 		const linePrefix = document.lineAt(position.line).text.slice(0, position.character);
 
-		// Variable context: cursor sits right after "#" or "#123" — suggest
-		// variables assigned earlier in this file (also inside parameter lists)
 		const inComment = linePrefix.includes(";") || linePrefix.split("(").length > linePrefix.split(")").length;
 		if (!inComment) {
 			const varMatch = VARIABLE_TAIL.exec(linePrefix);
@@ -94,14 +116,11 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			}
 		}
 
-		// Parameter context: cursor sits after "G68.2 ..." on the same line
 		const paramItems = this.parameterCompletions(document, linePrefix);
 		if (paramItems) {
 			return paramItems;
 		}
 
-		// Keyword context: a plain alphabetic word (IF, WHILE, EQ, ...) —
-		// not a G/M/T code (those contain digits or are a single letter)
 		const word = document.getWordRangeAtPosition(position);
 		const wordText = word ? document.getText(word) : "";
 		if (!inComment && /^[A-Za-z]+$/.test(wordText) && !/^[GMT]$/i.test(wordText)) {
@@ -111,25 +130,18 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			);
 		}
 
-		// Code context: completing the G/M/T word itself
 		const wordRange = document.getWordRangeAtPosition(position, /[GMTgmt]\d*(\.\d*)?/);
 		if (!wordRange) {
 			return undefined;
 		}
-		// Normalize so G01/G001/G1 all match the same entries (leading zeros ignored)
 		const raw = document.getText(wordRange).toUpperCase().replace(/\.$/, "");
 		const prefix = normalizeCode(raw);
 		if (!/^[GMT]/.test(prefix)) {
 			return undefined;
 		}
-		// Preserve the user's zero-padding: "G01" suggests "G01", "G001" -> "G001"
 		const digits = /^[GMT](\d*)/.exec(raw)?.[1] ?? "";
 		const padWidth = digits.length;
 
-		// Later layers win (machine > manufacturer > general, then user files
-		// and inline comments) — same precedence as lookup(). Dedupe by code so
-		// a code defined at several levels is only suggested once, from the
-		// most specific layer.
 		const byCode = new Map<string, CodeEntry>();
 		const entries = this.dictionary.entries(document);
 		for (const entry of entries) {
@@ -155,7 +167,7 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 	): vscode.CompletionItem[] {
 		const upto = document.getText(new vscode.Range(new vscode.Position(0, 0), position));
 		const masked = maskCommentsAndStrings(upto);
-		const assigned = new Map<string, string>(); // "500" -> "100" (expr)
+		const assigned = new Map<string, string>();
 		VARIABLE_ASSIGN.lastIndex = 0;
 		let m: RegExpExecArray | null;
 		while ((m = VARIABLE_ASSIGN.exec(masked)) !== null) {
@@ -165,7 +177,6 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			assigned.set(m[1], expr);
 		}
 
-		// Replace "#<typed>" so accepting a suggestion yields "#500", not "##500"
 		const range = new vscode.Range(position.translate(0, -(typed.length + 1)), position);
 		const items: vscode.CompletionItem[] = [];
 		for (const [num, expr] of assigned) {
@@ -194,7 +205,6 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		document: vscode.TextDocument,
 		linePrefix: string,
 	): vscode.CompletionItem[] | undefined {
-		// Don't offer parameters inside comments
 		if (linePrefix.includes(";") || linePrefix.split("(").length > linePrefix.split(")").length) {
 			return undefined;
 		}
@@ -208,7 +218,6 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			return [];
 		}
 
-		// Split the typed parameter tail into letter -> value pairs
 		const tail = ctx[2] ?? "";
 		const used = new Set<string>();
 		const values = parseParamValues(tail);
@@ -219,23 +228,18 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			if (hasValue) {
 				used.add(letter);
 			} else {
-				// bare letter at the end = the one currently being typed
 				typedLetter = letter;
 			}
 		}
 
 		const items: vscode.CompletionItem[] = [];
 
-		// Usage variants are only offered before any parameter value was typed
 		if (!used.size) {
 			for (const [i, variant] of (entry.variants ?? []).entries()) {
 				items.push(this.variantItem(entry, variant, i));
 			}
 		}
 
-		// When a selector value was typed (e.g. P2), narrow the parameter
-		// suggestions to that variant's letters. Without a match, offer
-		// the full documented set — no variant is active yet.
 		const selection = selectVariant(entry, values);
 		const variant = selection?.matched ? selection.variant : undefined;
 		const paramDocs = effectiveParams(entry, variant);
@@ -259,7 +263,6 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			item.insertText = letter;
 			item.filterText = letter;
 			item.sortText = `0-${letter}`;
-			// Pre-select the just-typed letter so accepting replaces it cleanly
 			if (typedLetter === letter) {
 				item.preselect = true;
 			}
@@ -268,6 +271,12 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		return items;
 	}
 
+	/**
+	 * Builds a completion item for a macro keyword.
+	 *
+	 * @param spec keyword definition
+	 * @returns configured completion item
+	 */
 	private keywordItem(spec: KeywordSpec): vscode.CompletionItem {
 		const item = new vscode.CompletionItem(spec.label, vscode.CompletionItemKind.Keyword);
 		item.detail = spec.detail;
@@ -278,10 +287,26 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		return item;
 	}
 
+	/**
+	 * Markdown documentation for a parameter letter.
+	 *
+	 * @param entry owning code entry
+	 * @param letter parameter letter
+	 * @param doc parameter description
+	 * @returns markdown string
+	 */
 	private paramDocs(entry: CodeEntry, letter: string, doc: string): vscode.MarkdownString {
 		return new vscode.MarkdownString(`**${letter}** — ${doc}\n\n*${entry.code} — ${entry.description}*`);
 	}
 
+	/**
+	 * Builds a snippet completion item for one usage variant.
+	 *
+	 * @param entry owning code entry
+	 * @param variant variant to offer
+	 * @param index variant position (for labels/sort order)
+	 * @returns configured completion item
+	 */
 	private variantItem(entry: CodeEntry, variant: CodeVariant, index: number): vscode.CompletionItem {
 		const label = variant.label ?? `Usage ${index + 1}`;
 		const item = new vscode.CompletionItem(label, vscode.CompletionItemKind.Snippet);
@@ -327,6 +352,13 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 		return `${m[1]}${m[2].padStart(width, "0")}${m[3] ?? ""}`;
 	}
 
+	/**
+	 * Converts a dictionary entry into a code completion item.
+	 *
+	 * @param entry dictionary entry to offer
+	 * @param padWidth digit count to pad the code's integer part to
+	 * @returns configured completion item
+	 */
 	private toCompletionItem(entry: CodeEntry, padWidth: number): vscode.CompletionItem {
 		const display = this.padCode(entry.code, padWidth);
 		const item = new vscode.CompletionItem(display, vscode.CompletionItemKind.Keyword);

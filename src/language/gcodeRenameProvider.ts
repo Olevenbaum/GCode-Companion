@@ -1,11 +1,19 @@
+/**
+ * F2 rename for #-variables and N sequence numbers: renaming a variable
+ * updates every #N occurrence; renaming a sequence number updates the
+ * N... labels plus bare GOTO references (GOTO 100 / GOTO100).
+ */
 import * as vscode from "vscode";
 import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
 
+/** #-variable token. */
 const VARIABLE = /#(\d+(?:\.\d+)?)(?![\d.])/g;
+/** N sequence number not part of a larger token. */
 const SEQUENCE = /(?<![A-Za-z])N(\d+)(?![\d.])/g;
 /** GOTO targets: "GOTO N100" is covered by SEQUENCE; these are the bare/fused forms. */
 const GOTO_NUMBER = /\bGOTO[ \t]*(\d+)(?![\d.])/gi;
 
+/** A renameable #-variable or N-number token found at an offset. */
 interface Token {
 	/** full match text, e.g. "#500" or "N100" */
 	text: string;
@@ -15,6 +23,13 @@ interface Token {
 	end: number;
 }
 
+/**
+ * Finds the #-variable or N-number token covering a document offset.
+ *
+ * @param masked comment/string-masked document text
+ * @param offset document offset to test
+ * @returns the token, or undefined
+ */
 function findToken(masked: string, offset: number): Token | undefined {
 	VARIABLE.lastIndex = 0;
 	let m: RegExpExecArray | null;
@@ -33,11 +48,18 @@ function findToken(masked: string, offset: number): Token | undefined {
 }
 
 /**
- * F2 rename for #-variables and N sequence numbers. Renaming a variable
- * updates every #N occurrence; renaming a sequence number updates the N...
- * labels plus bare GOTO references (GOTO 100 / GOTO100).
+ * The {@link vscode.RenameProvider} registered for g-code files.
+ * See the module doc for the token model.
  */
 export class GcodeRenameProvider implements vscode.RenameProvider {
+	/**
+	 * Validates the rename position and returns the token's range plus
+	 * the current text as placeholder.
+	 *
+	 * @param document document containing the token
+	 * @param position cursor position
+	 * @returns range + placeholder, or undefined when not renameable
+	 */
 	prepareRename(
 		document: vscode.TextDocument,
 		position: vscode.Position,
@@ -53,6 +75,15 @@ export class GcodeRenameProvider implements vscode.RenameProvider {
 		};
 	}
 
+	/**
+	 * Computes the edits for a rename: all `#N` occurrences for variables,
+	 * or N-labels plus bare GOTO numbers for sequence labels.
+	 *
+	 * @param document document containing the token
+	 * @param position cursor position
+	 * @param newName typed replacement ("#500"/"500" for variables, "N100"/"100" for sequences)
+	 * @returns workspace edit, or undefined for invalid input
+	 */
 	provideRenameEdits(
 		document: vscode.TextDocument,
 		position: vscode.Position,
@@ -85,12 +116,10 @@ export class GcodeRenameProvider implements vscode.RenameProvider {
 			return edit;
 		}
 
-		// Sequence number: N100 -> new digits (accept "200" or "N200")
 		const num = /^N?(\d+)$/.exec(newName.trim())?.[1];
 		if (!num) {
 			return undefined;
 		}
-		// N... labels and "GOTO N100" references
 		SEQUENCE.lastIndex = 0;
 		let m: RegExpExecArray | null;
 		while ((m = SEQUENCE.exec(masked)) !== null) {
@@ -102,7 +131,6 @@ export class GcodeRenameProvider implements vscode.RenameProvider {
 				);
 			}
 		}
-		// Bare GOTO references: GOTO 100 / GOTO100 — replace digits only
 		GOTO_NUMBER.lastIndex = 0;
 		while ((m = GOTO_NUMBER.exec(masked)) !== null) {
 			if (m[1] === token.number) {

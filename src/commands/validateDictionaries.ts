@@ -22,8 +22,6 @@ export async function validateDictionaries(
 	const wsProfileRoot = dictionary.workspaceProfileRoot();
 	const wsDictFile = dictionary.workspaceDictionaryPath();
 
-	// Collect every manufacturer id across roots so machine -> manufacturer
-	// links resolve even when defined in a different layer.
 	const knownManufacturers = new Set<string>();
 	for (const root of [bundledRoot, globalRoot, wsProfileRoot]) {
 		for (const id of manufacturerIdsIn(root)) {
@@ -38,11 +36,9 @@ export async function validateDictionaries(
 		{ label: "Bundled dictionaries", root: bundledRoot },
 		{ label: "User dictionaries & profiles (global)", root: globalRoot },
 	];
-	// Without a workspace the workspace roots collapse onto the global ones
 	if (path.resolve(wsProfileRoot) !== path.resolve(globalRoot)) {
 		targets.push({ label: "Workspace profiles", root: wsProfileRoot });
 	}
-	// The workspace dictionary file may live outside the profile root
 	if (path.dirname(wsDictFile) !== wsProfileRoot) {
 		targets.push({ label: "Workspace dictionary file", file: wsDictFile });
 	}

@@ -1,3 +1,8 @@
+/**
+ * Command: recomputes every per-line '*nn' checksum (XOR of the line's
+ * characters before the '*', Fanuc/RS274 style) in the active G-code
+ * document and reports how many were fixed.
+ */
 import * as vscode from "vscode";
 import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
 
@@ -24,12 +29,9 @@ export async function recalculateChecksums(): Promise<void> {
 		let m: RegExpExecArray | null;
 		while ((m = STAR.exec(line)) !== null) {
 			const star = m.index;
-			// '*' inside a comment is blanked in the masked text
 			if (maskedLines[i]?.[star] !== "*") {
 				continue;
 			}
-			// Only treat it as a checksum when nothing but whitespace or a
-			// comment follows — '*' inside [] expressions never qualifies.
 			const tail = line.slice(star + m[0].length);
 			if (!/^[ \t]*(;.*|\(.*)?$/.test(tail)) {
 				continue;

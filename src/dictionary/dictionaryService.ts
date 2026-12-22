@@ -1,3 +1,14 @@
+/**
+ * Central dictionary service: scans bundled and user dictionaries into a
+ * layered {@link DictionaryRegistry}, resolves the effective
+ * {@link ProfileRef} per document, builds merged {@link CodeEntry} lists,
+ * and keeps everything fresh via file watchers and VS Code events.
+ *
+ * Entry merge order (later wins for lookups): general codes, then the
+ * profile chain (manufacturer layers before machine layers for machine
+ * profiles), then flat user dictionary files, then inline `(G1: …)`
+ * comments from the active document.
+ */
 import * as vscode from "vscode";
 import * as fs from "fs";
 import * as os from "os";
@@ -13,62 +24,90 @@ import {
 	ProfileRef,
 } from "./types";
 
+/** workspaceState key holding the legacy workspace profile choice */
 const PROFILE_STATE_KEY = "gcode.profile";
+/** meta file names excluded when loading a profile's code files */
 const META_FILES = ["manufacturer.json", "machine.json"];
 
 /** Where a profile's codes come from, in increasing precedence. */
 type LayerSource = "bundled" | "user-global" | "user-workspace";
 
+/** One layer of code definitions inside a profile or the general set. */
 interface ProfileLayer {
+	/** which root this layer was scanned from */
 	source: LayerSource;
 	/** display origin, e.g. "Marlin firmware" or "Custom (workspace)" */
 	origin: string;
 	/** profile directory containing the codes file (only for profile layers) */
 	dir?: string;
+	/** raw code -> spec map loaded from the layer's JSON files */
 	codes: RawDictionary;
 	/** code key -> file/line, for clickable "Source" links on hover */
 	locations?: Map<string, CodeLocation>;
 }
 
+/** A single manufacturer/machine profile plus all its code layers. */
 interface ProfileEntry {
+	/** merged profile metadata (id, label, sources, format, …) */
 	profile: Profile;
 	/** code layers in precedence order: bundled < user-global < user-workspace */
 	layers: ProfileLayer[];
 }
 
+/** All profiles and general code layers found by the last scan. */
 interface DictionaryRegistry {
+	/** manufacturer profiles, one entry per id */
 	manufacturers: ProfileEntry[];
+	/** machine profiles, one entry per id */
 	machines: ProfileEntry[];
+	/** general-code layers in precedence order */
 	generalLayers: ProfileLayer[];
 }
 
+/**
+ * The dictionary service exposed to providers, views and commands.
+ * See the module doc for the merge model; use {@link entries} for the
+ * merged list and {@link lookup} for single-code resolution.
+ */
 export class DictionaryService implements vscode.Disposable {
 	private readonly context: vscode.ExtensionContext;
 	private readonly disposables: vscode.Disposable[] = [];
 	private readonly onDidChangeEmitter = new vscode.EventEmitter<void>();
+	/** fired whenever any cached dictionary data was invalidated */
 	readonly onDidChange = this.onDidChangeEmitter.event;
 
+	/** profiles + general layers from the most recent {@link scanAll} */
 	private registry: DictionaryRegistry;
+	/** cached merged general {@link CodeEntry} list */
 	private generalCache: CodeEntry[] | undefined;
+	/** cached merged flat user-file {@link CodeEntry} list */
 	private userFileCache: CodeEntry[] | undefined;
+	/** per-profile merged entries, keyed by {@link profileRefString} */
 	private readonly profileCache = new Map<string, CodeEntry[]>();
+	/** `(G1: …)` entries parsed from the active g-code document */
 	private inlineEntries: CodeEntry[] = [];
+	/** uri string of the document inlineEntries were parsed from */
 	private inlineDocUri: string | undefined;
 	/** per-file profile overrides + workspace profile, cached from .vscode/gcode.json */
 	private fileProfileData: { workspace?: string; profiles: Record<string, string> } | undefined;
 
+	/**
+	 * Builds the service: performs the initial scan, creates watched
+	 * directories, and registers file watchers, configuration listeners
+	 * and inline-comment tracking.
+	 *
+	 * @param context extension context (extensionPath, globalState, workspaceState)
+	 */
 	constructor(context: vscode.ExtensionContext) {
 		this.context = context;
 		this.registry = this.scanAll();
 
-		// Make sure the watched dictionary directories exist so file watchers work
 		fs.mkdirSync(this.globalProfileRoot(), { recursive: true });
 		const wsRoot = vscode.workspace.workspaceFolders?.[0];
 		if (wsRoot) {
 			fs.mkdirSync(this.workspaceProfileRoot(), { recursive: true });
 		}
 
-		// Reload everything when relevant settings change
 		this.disposables.push(
 			vscode.workspace.onDidChangeConfiguration((e) => {
 				if (
@@ -81,7 +120,6 @@ export class DictionaryService implements vscode.Disposable {
 			}),
 		);
 
-		// Watch the flat user dictionary files
 		this.disposables.push(
 			vscode.workspace
 				.createFileSystemWatcher(
@@ -103,7 +141,6 @@ export class DictionaryService implements vscode.Disposable {
 				.onDidChange(() => this.refreshFiles(), undefined, this.disposables),
 		);
 
-		// Watch user profile directories (any *.json added/changed/removed)
 		for (const root of [this.globalProfileRoot(), this.workspaceProfileRoot()]) {
 			if (!fs.existsSync(root)) {
 				continue;
@@ -121,7 +158,6 @@ export class DictionaryService implements vscode.Disposable {
 			);
 		}
 
-		// Keep per-file profile mappings in .vscode/gcode.json in sync with renames/deletes
 		this.disposables.push(
 			vscode.workspace.onDidRenameFiles((e) => this.onFilesRenamed(e)),
 			vscode.workspace.onDidDeleteFiles((e) => this.onFilesDeleted(e)),
@@ -144,7 +180,6 @@ export class DictionaryService implements vscode.Disposable {
 			);
 		}
 
-		// Parse inline (G1: description) comments from g-code documents
 		const updateInline = (doc?: vscode.TextDocument) => {
 			if (doc && doc.languageId === "gcode") {
 				this.inlineDocUri = doc.uri.toString();
@@ -187,19 +222,28 @@ export class DictionaryService implements vscode.Disposable {
 		}
 	}
 
+	/**
+	 * Disposes the change emitter and all registered watchers/listeners.
+	 */
 	dispose(): void {
 		this.onDidChangeEmitter.dispose();
 		this.disposables.forEach((d) => d.dispose());
 	}
 
-	// ------------------------------------------------------------------
-	// Public API
-	// ------------------------------------------------------------------
-
+	/**
+	 * All known manufacturer profiles.
+	 *
+	 * @returns registry manufacturer profiles in scan order
+	 */
 	manufacturers(): ManufacturerProfile[] {
 		return this.registry.manufacturers.map((e) => e.profile as ManufacturerProfile);
 	}
 
+	/**
+	 * All known machine profiles.
+	 *
+	 * @returns registry machine profiles in scan order
+	 */
 	machines(): MachineProfile[] {
 		return this.registry.machines.map((e) => e.profile as MachineProfile);
 	}
@@ -210,7 +254,6 @@ export class DictionaryService implements vscode.Disposable {
 		if (raw !== undefined) {
 			return parseProfileRef(raw);
 		}
-		// Legacy fallback: profiles chosen before gcode.json stored the workspace key
 		return this.context.workspaceState.get<ProfileRef>(PROFILE_STATE_KEY);
 	}
 
@@ -243,6 +286,12 @@ export class DictionaryService implements vscode.Disposable {
 		};
 	}
 
+	/**
+	 * Display label for a profile reference.
+	 *
+	 * @param ref profile reference to label
+	 * @returns human-readable label, or a fallback for unknown ids
+	 */
 	profileLabel(ref: ProfileRef): string {
 		if (ref.kind === "none") {
 			return "General codes only";
@@ -258,6 +307,9 @@ export class DictionaryService implements vscode.Disposable {
 	/**
 	 * Format/behavior settings for the active profile. Machine profiles layer
 	 * their "format" block over their manufacturer's (machine wins).
+	 *
+	 * @param doc document to resolve the profile for; defaults to the active g-code document
+	 * @returns merged format settings, empty object when none apply
 	 */
 	profileFormat(doc?: vscode.TextDocument): ProfileFormat {
 		const { ref } = this.activeProfile(doc ?? this.activeGcodeDocument());
@@ -276,6 +328,9 @@ export class DictionaryService implements vscode.Disposable {
 	/**
 	 * Program-state stat ids hidden for the active profile. Machine
 	 * profiles union their own list with their manufacturer's.
+	 *
+	 * @param doc document to resolve the profile for; defaults to the active g-code document
+	 * @returns deduplicated list of hidden stat ids
 	 */
 	profileHiddenStats(doc?: vscode.TextDocument): string[] {
 		const { ref } = this.activeProfile(doc ?? this.activeGcodeDocument());
@@ -291,11 +346,22 @@ export class DictionaryService implements vscode.Disposable {
 		return [];
 	}
 
+	/**
+	 * Serializes a {@link ProfileRef} for storage ("none" or "kind:id").
+	 *
+	 * @param ref profile reference to serialize
+	 * @returns storable string representation
+	 */
 	profileRefString(ref: ProfileRef): string {
 		return ref.kind === "none" ? "none" : `${ref.kind}:${ref.id}`;
 	}
 
-	/** True if the profile has any user-defined (non-bundled) code layers. */
+	/**
+	 * Whether the profile has any user-defined (non-bundled) code layers.
+	 *
+	 * @param ref profile reference to check
+	 * @returns true when at least one layer comes from a user root
+	 */
 	profileIsCustom(ref: ProfileRef): boolean {
 		return this.customProfileDir(ref) !== undefined;
 	}
@@ -318,6 +384,9 @@ export class DictionaryService implements vscode.Disposable {
 	 * Directory holding the profile's own dictionary files — prefers a
 	 * user-defined layer over the bundled one. Used by the profile view's
 	 * edit / open-folder / export actions.
+	 *
+	 * @param ref profile reference to locate
+	 * @returns the profile directory, or undefined when the profile is unknown/none
 	 */
 	profileDir(ref: ProfileRef): string | undefined {
 		const entry =
@@ -329,8 +398,13 @@ export class DictionaryService implements vscode.Disposable {
 		return entry?.layers.find((l) => l.source !== "bundled")?.dir ?? entry?.layers[0]?.dir;
 	}
 
+	/**
+	 * Sets the workspace-level profile override, stored in
+	 * `.vscode/gcode.json` (or workspaceState when no folder is open).
+	 *
+	 * @param ref profile to use for the whole workspace
+	 */
 	setWorkspaceProfile(ref: ProfileRef): void {
-		// 'none' as an explicit workspace choice is stored as a ref, not removed
 		if (this.fileProfilePath()) {
 			const data = this.loadFileProfileData();
 			data.workspace = this.profileRefString(ref);
@@ -339,18 +413,26 @@ export class DictionaryService implements vscode.Disposable {
 			this.invalidate();
 			return;
 		}
-		// No workspace folder open: fall back to workspace state
 		void this.context.workspaceState.update(PROFILE_STATE_KEY, ref);
 		this.refresh();
 	}
 
+	/**
+	 * Sets the global default profile via the `gcode.machineProfile`
+	 * setting. The configuration listener performs the refresh.
+	 *
+	 * @param ref profile to use as the default everywhere
+	 */
 	async setGlobalProfile(ref: ProfileRef): Promise<void> {
 		await vscode.workspace
 			.getConfiguration("gcode")
 			.update("machineProfile", this.profileRefString(ref), vscode.ConfigurationTarget.Global);
-		// onDidChangeConfiguration triggers refresh()
 	}
 
+	/**
+	 * Removes the workspace-level profile override so documents fall back
+	 * to the global default again.
+	 */
 	clearWorkspaceProfile(): void {
 		const data = this.loadFileProfileData();
 		if (this.fileProfilePath() && data.workspace !== undefined) {
@@ -365,6 +447,9 @@ export class DictionaryService implements vscode.Disposable {
 	 * All dictionary entries for the given document's effective profile
 	 * (per-file > workspace > global), in merge order. Defaults to the
 	 * active gcode document so callers that only have a code can omit it.
+	 *
+	 * @param doc document to resolve the profile for
+	 * @returns merged entries: general, profile chain, user files, inline comments
 	 */
 	entries(doc?: vscode.TextDocument): CodeEntry[] {
 		const ref = this.activeProfile(doc ?? this.activeGcodeDocument()).ref;
@@ -383,10 +468,16 @@ export class DictionaryService implements vscode.Disposable {
 		return [...this.generalCache, ...profileEntries, ...this.userFileCache, ...this.inlineEntries];
 	}
 
+	/**
+	 * Resolves a code against the merged entry list; later sources win.
+	 *
+	 * @param code raw code text (normalized before comparison)
+	 * @param doc document to resolve the profile for
+	 * @returns the winning {@link CodeEntry}, or undefined when unknown
+	 */
 	lookup(code: string, doc?: vscode.TextDocument): CodeEntry | undefined {
 		const normalized = normalizeCode(code);
 		const all = this.entries(doc);
-		// later sources win: scan in reverse
 		for (let i = all.length - 1; i >= 0; i--) {
 			if (all[i].code === normalized) {
 				return all[i];
@@ -424,11 +515,25 @@ export class DictionaryService implements vscode.Disposable {
 		return { group, counters: counters.size ? [...counters] : undefined };
 	}
 
+	/**
+	 * Path of the flat user dictionary file (global scope).
+	 * Honors `gcode.userDictionaryPath`, defaulting to `~/.gcode/dictionary.json`.
+	 *
+	 * @returns absolute file path
+	 */
 	globalDictionaryPath(): string {
 		const configured = vscode.workspace.getConfiguration("gcode").get<string>("userDictionaryPath", "");
 		return configured || path.join(os.homedir(), ".gcode", "dictionary.json");
 	}
 
+	/**
+	 * Path of the flat workspace dictionary file.
+	 * Honors `gcode.workspaceDictionaryPath`, defaults to
+	 * `<workspace>/.vscode/gcode-dictionary.json`, and falls back to the
+	 * global path when no folder is open.
+	 *
+	 * @returns absolute file path
+	 */
 	workspaceDictionaryPath(): string {
 		const configured = vscode.workspace.getConfiguration("gcode").get<string>("workspaceDictionaryPath", "");
 		if (configured) {
@@ -445,15 +550,16 @@ export class DictionaryService implements vscode.Disposable {
 		return path.dirname(this.globalDictionaryPath());
 	}
 
-	/** Root directory holding workspace-specific user profiles. */
+	/**
+	 * Root directory holding workspace-specific user profiles.
+	 * Returns the global root when no workspace folder is open.
+	 *
+	 * @returns absolute directory path
+	 */
 	workspaceProfileRoot(): string {
 		const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
 		return root ? path.join(root, ".vscode", "gcode") : this.globalProfileRoot();
 	}
-
-	// ------------------------------------------------------------------
-	// Editable dictionary targets (for the dictionary editor)
-	// ------------------------------------------------------------------
 
 	/**
 	 * All user-editable dictionary JSON files: the flat user dictionaries
@@ -487,7 +593,7 @@ export class DictionaryService implements vscode.Disposable {
 		for (const { dir: base, scope } of roots) {
 			const baseKey = path.resolve(base).toLowerCase();
 			if (scannedRoots.has(baseKey)) {
-				continue; // same root already scanned
+				continue;
 			}
 			scannedRoots.add(baseKey);
 			for (const kind of ["general", "manufacturers", "machines"]) {
@@ -522,16 +628,18 @@ export class DictionaryService implements vscode.Disposable {
 		return targets;
 	}
 
-	// ------------------------------------------------------------------
-	// Per-file profile overrides (.vscode/gcode.json)
-	// ------------------------------------------------------------------
-
 	/** Path of the per-workspace file storing file -> profile mappings. */
 	fileProfilePath(): string {
 		const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
 		return root ? path.join(root, ".vscode", "gcode.json") : "";
 	}
 
+	/**
+	 * Loads and caches the per-file profile map from `.vscode/gcode.json`,
+	 * tolerating malformed JSON and legacy shapes.
+	 *
+	 * @returns cached `{workspace?, profiles}` data
+	 */
 	private loadFileProfileData(): { workspace?: string; profiles: Record<string, string> } {
 		if (this.fileProfileData) {
 			return this.fileProfileData;
@@ -556,10 +664,19 @@ export class DictionaryService implements vscode.Disposable {
 		return data;
 	}
 
+	/**
+	 * The per-file override map only (see {@link loadFileProfileData}).
+	 *
+	 * @returns workspace-relative path -> profile ref string
+	 */
 	private loadFileProfiles(): Record<string, string> {
 		return this.loadFileProfileData().profiles;
 	}
 
+	/**
+	 * Persists the cached file-profile data back to `.vscode/gcode.json`
+	 * in `{version, workspace?, profiles}` form. No-op without a workspace.
+	 */
 	private saveFileProfiles(): void {
 		const p = this.fileProfilePath();
 		if (!p) {
@@ -601,6 +718,12 @@ export class DictionaryService implements vscode.Disposable {
 		this.invalidate();
 	}
 
+	/**
+	 * Rewrites per-file profile mappings when documents are renamed so
+	 * overrides follow their files.
+	 *
+	 * @param e VS Code file-rename event
+	 */
 	private onFilesRenamed(e: vscode.FileRenameEvent): void {
 		const map = this.loadFileProfiles();
 		let changed = false;
@@ -619,6 +742,11 @@ export class DictionaryService implements vscode.Disposable {
 		}
 	}
 
+	/**
+	 * Drops per-file profile mappings for deleted documents.
+	 *
+	 * @param e VS Code file-delete event
+	 */
 	private onFilesDeleted(e: vscode.FileDeleteEvent): void {
 		const map = this.loadFileProfiles();
 		let changed = false;
@@ -635,7 +763,10 @@ export class DictionaryService implements vscode.Disposable {
 		}
 	}
 
-	/** Re-read user dictionary files and refresh providers. */
+	/**
+	 * Re-read user dictionary files and refresh providers.
+	 * Clears all entry caches and fires {@link onDidChange}.
+	 */
 	refresh(): void {
 		this.generalCache = undefined;
 		this.userFileCache = undefined;
@@ -643,15 +774,17 @@ export class DictionaryService implements vscode.Disposable {
 		this.onDidChangeEmitter.fire();
 	}
 
-	/** Re-scan all dictionaries (bundled + user profiles). */
+	/**
+	 * Re-scan all dictionaries (bundled + user profiles).
+	 */
 	rescanAll(): void {
 		this.rescan();
 	}
 
-	// ------------------------------------------------------------------
-	// Internals
-	// ------------------------------------------------------------------
-
+	/**
+	 * Clears all entry caches and fires {@link onDidChange} without
+	 * rescanning the registry.
+	 */
 	private invalidate(): void {
 		this.generalCache = undefined;
 		this.userFileCache = undefined;
@@ -659,12 +792,18 @@ export class DictionaryService implements vscode.Disposable {
 		this.onDidChangeEmitter.fire();
 	}
 
+	/**
+	 * Invalidates only the flat user-file cache (profile registry
+	 * untouched) and fires {@link onDidChange}.
+	 */
 	private refreshFiles(): void {
-		// flat user files changed: invalidate; profile registry untouched
 		this.userFileCache = undefined;
 		this.onDidChangeEmitter.fire();
 	}
 
+	/**
+	 * Re-scans all dictionary roots and invalidates every cache.
+	 */
 	private rescan(): void {
 		this.registry = this.scanAll();
 		this.generalCache = undefined;
@@ -673,6 +812,12 @@ export class DictionaryService implements vscode.Disposable {
 		this.onDidChangeEmitter.fire();
 	}
 
+	/**
+	 * Scans the bundled, user-global and user-workspace roots into a
+	 * fresh {@link DictionaryRegistry}, skipping duplicate roots.
+	 *
+	 * @returns newly built registry
+	 */
 	private scanAll(): DictionaryRegistry {
 		const registry: DictionaryRegistry = { manufacturers: [], machines: [], generalLayers: [] };
 
@@ -704,7 +849,6 @@ export class DictionaryService implements vscode.Disposable {
 			return;
 		}
 
-		// general/*.json codes
 		const generalDir = path.join(base, "general");
 		const generalLocations = new Map<string, CodeLocation>();
 		const generalCodes = loadCodeFiles(generalDir, [], generalLocations);
@@ -721,6 +865,17 @@ export class DictionaryService implements vscode.Disposable {
 		this.scanProfiles(path.join(base, "machines"), "machine", source, originSuffix, registry);
 	}
 
+	/**
+	 * Scans every profile folder under `dir`, merging each folder's meta
+	 * file into the matching {@link ProfileEntry} and appending its code
+	 * files as a new layer. Folders without a meta file are skipped.
+	 *
+	 * @param dir directory containing per-profile folders
+	 * @param kind whether scanning manufacturers or machines
+	 * @param source which root the layers come from
+	 * @param originSuffix suffix appended to user-layer origin labels
+	 * @param registry registry to merge results into
+	 */
 	private scanProfiles(
 		dir: string,
 		kind: "manufacturer" | "machine",
@@ -767,15 +922,12 @@ export class DictionaryService implements vscode.Disposable {
 				entry = { profile, layers: [] };
 				list.push(entry);
 			} else if (kind === "machine" && meta.manufacturer) {
-				// a user re-definition of the same machine id may refine the manufacturer link
 				(entry.profile as MachineProfile).manufacturer = meta.manufacturer;
 			}
 
-			// "format" settings merge across layers; later (user) layers win
 			if (meta.format && typeof meta.format === "object") {
 				entry.profile.format = { ...entry.profile.format, ...meta.format };
 			}
-			// "hiddenStats" union across layers (manufacturer + machine + user overrides)
 			if (Array.isArray(meta.hiddenStats)) {
 				const merged = new Set(entry.profile.hiddenStats ?? []);
 				for (const s of meta.hiddenStats) {
@@ -785,7 +937,6 @@ export class DictionaryService implements vscode.Disposable {
 				}
 				entry.profile.hiddenStats = [...merged];
 			}
-			// "source" documentation links accumulate across layers
 			const metaSources = Array.isArray(meta.source)
 				? meta.source
 				: meta.source !== undefined
@@ -797,8 +948,6 @@ export class DictionaryService implements vscode.Disposable {
 			if (cleanSources.length > 0) {
 				entry.profile.sources = [...new Set([...(entry.profile.sources ?? []), ...cleanSources])];
 			}
-			// "verified" is a maintainer badge: only bundled profiles may claim it,
-			// so user layers cannot self-verify their own definitions.
 			if (meta.verified === true && source === "bundled") {
 				entry.profile.verified = true;
 			}
@@ -846,11 +995,29 @@ export class DictionaryService implements vscode.Disposable {
 				: undefined;
 	}
 
+	/**
+	 * Looks up a {@link ProfileEntry} by kind and id in the registry.
+	 *
+	 * @param kind profile kind to search
+	 * @param id profile id to match
+	 * @returns the entry, or undefined when unknown
+	 */
 	private findProfile(kind: "manufacturer" | "machine", id: string): ProfileEntry | undefined {
 		const list = kind === "manufacturer" ? this.registry.manufacturers : this.registry.machines;
 		return list.find((e) => e.profile.id === id);
 	}
 
+	/**
+	 * Converts a {@link RawDictionary} into {@link CodeEntry} objects and
+	 * appends them, skipping keys that normalize to nothing or lack a
+	 * description.
+	 *
+	 * @param entries target entry list
+	 * @param raw raw code -> spec map
+	 * @param source entry source tag for hover/diagnostics
+	 * @param origin display origin label
+	 * @param locations optional code key -> file/line map for source links
+	 */
 	private pushRaw(
 		entries: CodeEntry[],
 		raw: RawDictionary,
@@ -879,20 +1046,37 @@ export class DictionaryService implements vscode.Disposable {
 		}
 	}
 
+	/**
+	 * Appends the entries of every layer in order.
+	 *
+	 * @param entries target entry list
+	 * @param layers layers in precedence order
+	 * @param source entry source tag shared by all layers
+	 */
 	private pushLayers(entries: CodeEntry[], layers: ProfileLayer[], source: EntrySource): void {
 		for (const layer of layers) {
 			this.pushRaw(entries, layer.codes, source, layer.origin, layer.locations);
 		}
 	}
 
-	/** General codes (bundled, then user-global, then user-workspace layers). */
+	/**
+	 * General codes (bundled, then user-global, then user-workspace layers).
+	 *
+	 * @returns merged general entries
+	 */
 	private buildGeneralEntries(): CodeEntry[] {
 		const entries: CodeEntry[] = [];
 		this.pushLayers(entries, this.registry.generalLayers, "general");
 		return entries;
 	}
 
-	/** Manufacturer + machine code layers for one resolved profile. */
+	/**
+	 * Manufacturer + machine code layers for one resolved profile.
+	 * Machine profiles include their linked manufacturer's layers first.
+	 *
+	 * @param ref resolved profile reference
+	 * @returns merged profile entries, empty for unknown/none refs
+	 */
 	private buildProfileEntries(ref: ProfileRef): CodeEntry[] {
 		const entries: CodeEntry[] = [];
 		if (ref.kind === "manufacturer") {
@@ -916,7 +1100,11 @@ export class DictionaryService implements vscode.Disposable {
 		return entries;
 	}
 
-	/** Flat user dictionary files (global, then workspace). */
+	/**
+	 * Flat user dictionary files (global, then workspace).
+	 *
+	 * @returns merged user-file entries
+	 */
 	private buildUserFileEntries(): CodeEntry[] {
 		const entries: CodeEntry[] = [];
 		const globalLocations = new Map<string, CodeLocation>();
@@ -935,12 +1123,22 @@ export class DictionaryService implements vscode.Disposable {
 		return entries;
 	}
 
+	/**
+	 * The active editor's document when it is a g-code file.
+	 *
+	 * @returns active g-code document, or undefined
+	 */
 	private activeGcodeDocument(): vscode.TextDocument | undefined {
 		const doc = vscode.window.activeTextEditor?.document;
 		return doc?.languageId === "gcode" ? doc : undefined;
 	}
 
-	/** Parses `(G1: description)` / `(M3=description)` style inline comments. */
+	/**
+	 * Parses `(G1: description)` / `(M3=description)` style inline comments.
+	 *
+	 * @param text full document text to scan
+	 * @returns entries with source "inline"
+	 */
 	private parseInlineComments(text: string): CodeEntry[] {
 		const entries: CodeEntry[] = [];
 		const regex = /\(\s*[A-Za-z]\d+(?:\.\d+)?\s*[:=]\s*[^)]*\)/g;

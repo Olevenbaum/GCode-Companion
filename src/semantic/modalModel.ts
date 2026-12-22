@@ -60,9 +60,18 @@ export interface ModalCodeInfo {
 	counters?: readonly string[];
 }
 
+/** Matches G/M/T code words (e.g. G1, M104.2) outside words. */
 const CODE_WORD = /(?<![A-Za-z])[GMT]\d+(?:\.\d+)?/g;
+/** Matches letter+number parameter words (e.g. X10, F500). */
 const PARAM_WORD = /(?<![A-Za-z])([A-Za-z])\s*([+-]?\d+(?:\.\d+)?)/g;
 
+/**
+ * Normalizes a code/parameter word: uppercase letter, integer part
+ * without leading zeros, optional decimal part preserved.
+ *
+ * @param raw raw word text
+ * @returns normalized word like "G1" or "M104.2"
+ */
 function normalizeWord(raw: string): string {
 	const m = /^([A-Za-z])(\d+(?:\.\d+)?)$/.exec(raw.trim());
 	if (!m) {
@@ -101,8 +110,6 @@ export class ModalTracker {
 	 * codes and F/S/T parameters are applied left to right.
 	 */
 	processLine(line: string): void {
-		// Collect code words (G/M only — T is treated as the tool parameter)
-		// and parameter words, merged in document order.
 		const tokens: { index: number; code?: string; param?: string; value?: number }[] = [];
 		for (const m of line.matchAll(CODE_WORD)) {
 			const word = normalizeWord(m[0]);
@@ -113,7 +120,7 @@ export class ModalTracker {
 		for (const m of line.matchAll(PARAM_WORD)) {
 			const letter = m[1].toUpperCase();
 			if (letter === "G" || letter === "M" || letter === "O" || letter === "N") {
-				continue; // already handled as code words / line-level tokens
+				continue;
 			}
 			tokens.push({ index: m.index!, param: letter, value: parseFloat(m[2]) });
 		}
@@ -129,6 +136,12 @@ export class ModalTracker {
 		this.states.push({ ...this.state, activeCodes: this.snapshotActiveCodes() });
 	}
 
+	/**
+	 * Sorted copy of the currently active modal codes, or undefined when
+	 * none are tracked.
+	 *
+	 * @returns sorted code list for the state snapshot
+	 */
 	private snapshotActiveCodes(): string[] | undefined {
 		if (this.activeCodes.size === 0) {
 			return undefined;
@@ -153,6 +166,12 @@ export class ModalTracker {
 		return line <= 0 ? {} : this.stateAtLine(line - 1);
 	}
 
+	/**
+	 * Applies one code word to the modal state and updates the active-code
+	 * set via {@link updateActiveCodes}.
+	 *
+	 * @param code normalized code word
+	 */
 	private applyCode(code: string): void {
 		switch (code) {
 			case "G20":
@@ -213,8 +232,6 @@ export class ModalTracker {
 				this.state.spindle = "off";
 				break;
 			default:
-				// Work offsets G54–G59(.1–.3), canned cycles G73–G89
-				// and coordinate rotation G68/G68.x
 				if (/^G5[4-9](\.\d)?$/.test(code)) {
 					this.state.wcs = code;
 				} else if (/^G(7[3-9]|8[1-9])$/.test(code)) {
@@ -222,7 +239,6 @@ export class ModalTracker {
 				} else if (/^G68(\.\d+)?$/.test(code)) {
 					this.state.coordinateRotation = code;
 				} else if (/^G69(\.\d+)?$/.test(code)) {
-					// G69 and control-specific variants like G69.1 (Mitsubishi)
 					this.state.coordinateRotation = undefined;
 				}
 				break;
@@ -258,6 +274,12 @@ export class ModalTracker {
 		this.activeCodes.set(code, info ?? {});
 	}
 
+	/**
+	 * Applies one parameter word (F/S/T) to the modal state.
+	 *
+	 * @param letter parameter letter
+	 * @param value parsed numeric value
+	 */
 	private applyParam(letter: string, value: number): void {
 		switch (letter) {
 			case "F":
@@ -276,6 +298,11 @@ export class ModalTracker {
 /**
  * Builds a tracker for a whole document text. Lines are masked for
  * comments/strings first so tokens inside them are ignored.
+ *
+ * @param text full document text
+ * @param mask function blanking comments/strings (e.g. {@link maskCommentsAndStrings})
+ * @param codeInfo optional dictionary lookup for modal group/counters
+ * @returns fully processed tracker
  */
 export function trackDocument(
 	text: string,
