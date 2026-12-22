@@ -16,8 +16,8 @@ export interface ProfileToSubmit {
 	label: string;
 	/** official display name for the PR; also written into the meta file's "label" when set */
 	displayName?: string;
-	/** documentation source declared by the profile, included in the PR body */
-	source?: string;
+	/** documentation sources declared by the profile, included in the PR body */
+	sources?: string[];
 	/** local directory containing the profile files */
 	dir: string;
 }
@@ -189,7 +189,9 @@ export async function submitProfileAsPR(profile: ProfileToSubmit): Promise<void>
 						`Adds a new **${profile.kind}** profile, created with G-Code Companion.`,
 						"",
 						`- **Profile**: ${displayName} (\`${profile.id}\`)`,
-						...(profile.source ? [`- **Source**: ${profile.source}`] : []),
+						...(profile.sources?.length
+							? [`- **Sources**:`, ...profile.sources.map((s) => `  - ${s}`)]
+							: []),
 						"",
 						"### Files",
 						fileList,
@@ -261,12 +263,27 @@ export async function pickCustomProfileAndSubmit(service: DictionaryService): Pr
 	if (!chosen?.ref) {
 		return;
 	}
-	const dir = service.customProfileDir(chosen.ref);
-	if (!dir) {
+	await submitProfileRef(service, chosen.ref);
+}
+
+/**
+ * Submission flow for an already-known profile ref (e.g. from the profile
+ * view's "Submit as PR" button): display-name input, confirmation dialog,
+ * then the GitHub upload. Does nothing for profiles without a custom dir.
+ */
+export async function submitProfileRef(service: DictionaryService, ref: ProfileRef): Promise<void> {
+	if (ref.kind === "none" || !ref.id) {
 		return;
 	}
-	const kind = chosen.ref.kind as "manufacturer" | "machine";
-	const currentLabel = service.profileLabel(chosen.ref);
+	const dir = service.customProfileDir(ref);
+	if (!dir) {
+		vscode.window.showInformationMessage(
+			"G-Code Companion: only custom profiles can be submitted — this profile is bundled with the extension.",
+		);
+		return;
+	}
+	const kind = ref.kind as "manufacturer" | "machine";
+	const currentLabel = service.profileLabel(ref);
 
 	// Optional official name — users often pick recognizable nicknames that
 	// don't map to anything upstream; let them submit a proper label instead.
@@ -292,10 +309,10 @@ export async function pickCustomProfileAndSubmit(service: DictionaryService): Pr
 
 	await submitProfileAsPR({
 		kind,
-		id: chosen.ref.id!,
+		id: ref.id,
 		label: currentLabel,
 		displayName: name,
-		source: service.profileInfo(chosen.ref)?.source,
+		sources: service.profileInfo(ref)?.sources,
 		dir,
 	});
 }

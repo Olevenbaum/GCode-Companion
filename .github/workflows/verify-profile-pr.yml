@@ -1,0 +1,101 @@
+name: Verify profile pull request
+
+# When a PR adds or changes bundled machine/manufacturer profiles, hand it
+# to a Devin session that checks the code definitions against the
+# documentation sources declared in the PR / profile meta files.
+#
+# Requires a repository secret DEVIN_API_KEY (Devin API key from
+# https://app.devin.ai settings). Without it the job is skipped.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    paths:
+      - "dictionaries/manufacturers/**"
+      - "dictionaries/machines/**"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    if: ${{ vars.DEVIN_VERIFY_ENABLED == 'true' }}
+    steps:
+      - name: Collect pull request context
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --json title,body,headRefName > pr.json
+          {
+            echo "title<<EOF"
+            jq -r '.title' pr.json
+            echo "EOF"
+            echo "body<<EOF"
+            jq -r '.body // ""' pr.json
+            echo "EOF"
+            echo "branch=$(jq -r '.headRefName' pr.json)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Start Devin verification session
+        env:
+          DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
+          PR_TITLE: ${{ steps.pr.outputs.title }}
+          PR_BODY: ${{ steps.pr.outputs.body }}
+          PR_BRANCH: ${{ steps.pr.outputs.branch }}
+        run: |
+          PROMPT=$(cat <<PROMPT_EOF
+          You are verifying a pull request for the G-Code Companion VS Code extension
+          (https://github.com/Olevenbaum/GCode-Companion). The PR adds or modifies
+          bundled G-code machine/manufacturer profile dictionaries.
+
+          Pull request ##${{ github.event.pull_request.number }} on branch "${PR_BRANCH}":
+          Title: ${PR_TITLE}
+
+          PR body:
+          ${PR_BODY}
+
+          Your task:
+          1. Check out the PR branch and inspect every changed file under
+             dictionaries/manufacturers/ and dictionaries/machines/ — the
+             *-codes.json definition files and the manufacturer.json /
+             machine.json meta files.
+          2. Collect the documentation "source"/"sources" links declared in the
+             PR body and in the profile meta files.
+
+          SAFETY RULES — follow these strictly:
+          - Only ever open http(s) URLs. If a source link is missing, malformed,
+            uses a URL shortener, or points to a domain that does not appear to
+            be a legitimate documentation site, STOP immediately: do not fetch
+            it, and post a PR comment explaining that verification cannot
+            proceed because no trustworthy source was provided.
+          - COPYRIGHT: only consult official documentation published by the
+            machine/control manufacturer or the firmware project itself (their
+            own website, official manuals, official repositories). NEVER
+            download, store, mirror, or reproduce content from third-party PDF
+            hosts, document-sharing sites, or scraped copies. If the only
+            available source is a third-party-hosted PDF or mirror, flag it as
+            a copyright risk in your comment and do NOT verify against it.
+          - Do not modify any files, do not commit, do not merge, and do not
+            approve the PR formally — your output is a review comment only.
+
+          If at least one trustworthy official source is available:
+          3. Compare each code definition (code, description, parameters,
+             variants, modal group, counters) against the official
+             documentation. Note codes that are missing, incorrect, or have
+             wrong parameter sets.
+          4. Post ONE pull request review comment summarizing: which sources
+             you used, which codes you verified as correct, issues found
+             (with file/line references), and a verdict
+             (looks good / needs changes / cannot verify).
+          PROMPT_EOF
+          )
+          jq -n --arg prompt "$PROMPT" '{prompt: $prompt}' > payload.json
+          curl -sf -X POST "https://api.devin.ai/v1/sessions" \
+            -H "Authorization: Bearer $DEVIN_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d @payload.json

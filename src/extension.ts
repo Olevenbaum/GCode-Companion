@@ -4,7 +4,7 @@ import * as path from "path";
 import { DictionaryService } from "./dictionary/dictionaryService";
 import { DictionaryView } from "./webview/dictionaryView";
 import { DictionaryEditorView } from "./webview/dictionaryEditor";
-import { exportProfile, importProfile } from "./commands/profileTransfer";
+import { exportProfile, exportProfileByRef, importProfile } from "./commands/profileTransfer";
 import { UserDataSync } from "./dictionary/userDataSync";
 import { collectLegacyFiles } from "./dictionary/validate";
 import { legacyFileStage } from "./dictionary/deprecation";
@@ -17,13 +17,14 @@ import { GcodeRenameProvider } from "./language/gcodeRenameProvider";
 import { GcodeDocumentSymbolProvider } from "./language/gcodeDocumentSymbolProvider";
 import { registerVariableActions } from "./language/gcodeVariableActions";
 import { createMachineProfile, createManufacturerProfile } from "./profileFactory";
-import { pickCustomProfileAndSubmit } from "./github/prSubmit";
+import { pickCustomProfileAndSubmit, submitProfileRef } from "./github/prSubmit";
 import { GcodeDiagnostics } from "./diagnostics/gcodeDiagnostics";
 import { GcodeFormattingProvider } from "./format/gcodeFormatter";
 import { ModalStatusBarItem, programStateFilters, visibleStateStats } from "./semantic/modalStatusBar";
 import { ModalTrackerCache } from "./semantic/modalTrackers";
 import { ProgramStateViewProvider } from "./webview/programStateView";
-import { ProfileView, pickProfileToView } from "./webview/profileView";
+import { ProfileView, pickProfileToView, ProfileAction } from "./webview/profileView";
+import { ProfileRef } from "./dictionary/types";
 import { disableEditorNoise } from "./commands/quietEditor";
 import { addLineNumbers, removeLineNumbers } from "./commands/lineNumbers";
 import { applyProgramMarkers } from "./commands/programMarkers";
@@ -42,7 +43,36 @@ export function activate(context: vscode.ExtensionContext): void {
 
 	const dictionaryView = new DictionaryView(dictionary);
 	const dictionaryEditor = new DictionaryEditorView(dictionary);
-	const profileView = new ProfileView(dictionary);
+	const profileView = new ProfileView(dictionary, (action, ref) =>
+		void handleProfileAction(action, ref),
+	);
+	const handleProfileAction = async (action: ProfileAction, ref: ProfileRef): Promise<void> => {
+		switch (action) {
+			case "submit":
+				await submitProfileRef(dictionary, ref);
+				break;
+			case "edit":
+				await openProfileFiles(dictionary, ref);
+				break;
+			case "export":
+				await exportProfileByRef(dictionary, ref);
+				break;
+			case "openDir": {
+				const dir = dictionary.profileDir(ref);
+				if (dir) {
+					void vscode.env.openExternal(vscode.Uri.file(dir));
+				}
+				break;
+			}
+			case "reload":
+				await dictionary.rescanAll();
+				profileView.refresh();
+				break;
+			case "validate":
+				await validateDictionaries(context, dictionary);
+				break;
+		}
+	};
 	const statusBar = new ProfileStatusBarItem(dictionary);
 	const diagnostics = new GcodeDiagnostics(dictionary);
 	const trackerCache = new ModalTrackerCache((code, doc) =>
@@ -225,4 +255,22 @@ async function openDictionaryFile(file: string, defaultContent: string): Promise
 function revealFolder(dir: string): void {
 	fs.mkdirSync(dir, { recursive: true });
 	void vscode.env.openExternal(vscode.Uri.file(dir));
+}
+
+/** Opens every JSON file of a profile's directory in the editor. */
+async function openProfileFiles(dictionary: DictionaryService, ref: ProfileRef): Promise<void> {
+	const dir = dictionary.profileDir(ref);
+	if (!dir) {
+		vscode.window.showInformationMessage("G-Code Companion: profile directory not found.");
+		return;
+	}
+	const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
+	if (files.length === 0) {
+		vscode.window.showInformationMessage("G-Code Companion: no JSON files in this profile folder.");
+		return;
+	}
+	for (const f of files) {
+		const doc = await vscode.workspace.openTextDocument(path.join(dir, f));
+		await vscode.window.showTextDocument(doc);
+	}
 }

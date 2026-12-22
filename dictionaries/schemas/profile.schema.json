@@ -52,8 +52,15 @@
             "items": { "type": "string" }
         },
         "source": {
-            "description": "Documentation URL or reference the code definitions are based on. Shown as a link in the profile browser and included in submitted pull requests.",
-            "type": "string"
+            "description": "Documentation URLs or references the code definitions are based on — a string or an array of strings. Shown as links in the profile browser and the dictionary view, and included in submitted pull requests.",
+            "oneOf": [
+                { "type": "string", "minLength": 1 },
+                { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+            ]
+        },
+        "verified": {
+            "description": "Maintainer-set flag marking the profile's definitions as checked against their sources. Only honored on bundled profiles; shown as a badge in the profile views.",
+            "type": "boolean"
         }
     }
 }

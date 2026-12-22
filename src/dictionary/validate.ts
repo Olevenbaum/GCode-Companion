@@ -14,7 +14,7 @@ const VARIANT_KEYS = new Set(["label", "parameters", "required", "snippet", "sel
 const PARAM_SPEC_KEYS = new Set(["description", "type", "required", "allowedValues"]);
 const PARAM_TYPES = new Set(["integer", "number", "string"]);
 const SELECTOR_KEYS = new Set(["param", "value"]);
-const META_KEYS = new Set(["id", "label", "manufacturer", "format", "hiddenStats", "source"]);
+const META_KEYS = new Set(["id", "label", "manufacturer", "format", "hiddenStats", "source", "verified"]);
 const FORMAT_KEYS = new Set(["programStart", "programEnd", "allowMultipleMCodes", "lineTerminator"]);
 const TERMINATOR_MIXED_KEYS = new Set(["char", "placement"]);
 const META_FILE_NAMES = new Set(["manufacturer.json", "machine.json"]);
@@ -252,8 +252,14 @@ export function validateMetaData(data: unknown): string[] {
 			errors.push(`"hiddenStats" must be an array of non-empty stat id strings`);
 		}
 	}
-	if (meta.source !== undefined && (typeof meta.source !== "string" || meta.source.trim() === "")) {
-		errors.push(`"source" must be a non-empty string (documentation URL or reference)`);
+	if (meta.source !== undefined) {
+		const sources = Array.isArray(meta.source) ? meta.source : [meta.source];
+		if (sources.some((s) => typeof s !== "string" || s.trim() === "")) {
+			errors.push(`"source" must be a non-empty string or an array of non-empty strings (documentation URLs or references)`);
+		}
+	}
+	if (meta.verified !== undefined && typeof meta.verified !== "boolean") {
+		errors.push(`"verified" must be a boolean`);
 	}
 	return errors;
 }

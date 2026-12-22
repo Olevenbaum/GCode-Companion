@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { randomUUID } from "crypto";
 import { DictionaryService } from "../dictionary/dictionaryService";
-import { CodeEntry, MachineProfile, ProfileRef } from "../dictionary/types";
+import { CodeEntry, ProfileRef } from "../dictionary/types";
 import {
 	entriesTable,
 	escapeHtml,
@@ -12,18 +12,26 @@ import {
 	SortMode,
 } from "./dictionaryView";
 
+/** Actions the profile view's toolbar buttons can trigger. */
+export type ProfileAction = "submit" | "edit" | "export" | "openDir" | "reload" | "validate";
+
 /**
  * Webview panel showing only the codes defined by a single profile —
  * no general codes and no inherited manufacturer layer. Includes the
- * profile's declared documentation source and, for machine profiles, a
- * link to the manufacturer profile's own view.
+ * profile's declared documentation sources, a verified badge when the
+ * maintainer has checked the definitions, action buttons (submit as PR,
+ * edit, export, open folder, reload, validate) and, for machine
+ * profiles, a link to the manufacturer profile's own view.
  */
 export class ProfileView {
 	private panel: vscode.WebviewPanel | undefined;
 	private ref: ProfileRef | undefined;
 	private sort: SortMode = "alpha";
 
-	constructor(private readonly service: DictionaryService) {}
+	constructor(
+		private readonly service: DictionaryService,
+		private readonly onAction?: (action: ProfileAction, ref: ProfileRef) => void,
+	) {}
 
 	/** Opens (or retargets) the panel to the given profile. */
 	show(ref: ProfileRef): void {
@@ -51,6 +59,13 @@ export class ProfileView {
 				if (this.panel) {
 					this.panel.webview.html = this.render();
 				}
+			} else if (
+				msg?.type === "action" &&
+				["submit", "edit", "export", "openDir", "reload", "validate"].includes(msg.action) &&
+				this.ref &&
+				this.onAction
+			) {
+				this.onAction(msg.action as ProfileAction, this.ref);
 			}
 		});
 		this.panel.webview.html = this.render();
@@ -58,6 +73,13 @@ export class ProfileView {
 			this.panel = undefined;
 			this.ref = undefined;
 		});
+	}
+
+	/** Re-renders the panel contents (e.g. after a dictionary reload). */
+	refresh(): void {
+		if (this.panel && this.ref) {
+			this.panel.webview.html = this.render();
+		}
 	}
 
 	private render(): string {
@@ -102,20 +124,44 @@ export class ProfileView {
 			.map((g) => `<option value="${g}">${escapeHtml(groupHeading(g))}</option>`)
 			.join("");
 
-		const source = profile?.source?.trim();
-		const sourceHtml = source
-			? /^https?:\/\//i.test(source)
-				? `<a href="${escapeHtml(source)}">${escapeHtml(source)}</a>`
-				: escapeHtml(source)
+		const link = (s: string) =>
+			/^https?:\/\//i.test(s)
+				? `<a href="${escapeHtml(s)}">${escapeHtml(s)}</a>`
+				: escapeHtml(s);
+		const sourcesHtml = profile?.sources?.length
+			? profile.sources.map(link).join("<br>")
 			: "<em>none declared</em>";
+
+		// Machine profiles also surface their manufacturer profile's sources
+		let mfrSourcesHtml = "";
+		let mfrRef: ProfileRef | undefined;
+		if (ref.kind === "machine" && profile?.kind === "machine" && profile.manufacturer) {
+			mfrRef = { kind: "manufacturer", id: profile.manufacturer };
+			const mfrProfile = this.service.profileInfo(mfrRef);
+			if (mfrProfile?.sources?.length) {
+				mfrSourcesHtml = `<br>Manufacturer sources:<br>${mfrProfile.sources.map(link).join("<br>")}`;
+			}
+		}
 
 		// Machine profiles link to their manufacturer profile's view
 		let mfrHtml = "";
-		if (ref.kind === "machine" && profile?.kind === "machine" && profile.manufacturer) {
-			const mfrRef: ProfileRef = { kind: "manufacturer", id: profile.manufacturer };
+		if (mfrRef) {
 			const mfrLabel = this.service.profileLabel(mfrRef);
 			mfrHtml = `<button id="mfr" data-ref='${escapeHtml(JSON.stringify(mfrRef))}'>Manufacturer: ${escapeHtml(mfrLabel)}</button>`;
 		}
+
+		const verifiedBadge = profile?.verified
+			? ` <span class="badge" title="Definitions checked against the declared sources">&#10003; verified</span>`
+			: "";
+		const isCustom = this.service.profileIsCustom(ref);
+		const actions = [
+			isCustom ? `<button data-action="submit" title="Upload this profile and open a pull request">Submit as PR&hellip;</button>` : "",
+			`<button data-action="edit" title="Open this profile's JSON files in the editor">Edit files</button>`,
+			`<button data-action="export" title="Copy this profile's folder to a location you choose">Export&hellip;</button>`,
+			`<button data-action="openDir" title="Reveal the profile folder in the file explorer">Open folder</button>`,
+			`<button data-action="reload" title="Rescan dictionary files and refresh this view">Reload</button>`,
+			`<button data-action="validate" title="Run dictionary validation">Validate</button>`,
+		].join("");
 
 		return `<!DOCTYPE html>
 <html>
@@ -147,18 +193,26 @@ export class ProfileView {
     .filters select { padding: 3px 6px; background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, transparent); border-radius: 3px; }
     .filters .count { color: var(--vscode-descriptionForeground); font-size: 12px; }
     tr.entry-row.hidden { display: none; }
+    .badge { font-size: 11px; font-weight: 600; color: var(--vscode-charts-green, #3fb950);
+             border: 1px solid currentColor; border-radius: 8px; padding: 0 6px; vertical-align: middle; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+    .actions button { padding: 3px 10px; background: var(--vscode-button-secondaryBackground);
+                      color: var(--vscode-button-secondaryForeground); border: none; border-radius: 3px; cursor: pointer; }
+    .actions button:hover { background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground)); }
     button#mfr { margin-top: 6px; padding: 3px 10px; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: none; border-radius: 3px; cursor: pointer; }
 </style>
 </head>
 <body>
-<h1>${escapeHtml(label)}</h1>
+<h1>${escapeHtml(label)}${verifiedBadge}</h1>
 <p class="meta">
     ${ref.kind === "machine" ? "Machine profile" : "Manufacturer / family profile"}
     &middot; ${entries.length} code definitions
     &middot; only this profile's own files — general and inherited codes are not shown
 </p>
+<div class="actions">${actions}</div>
 <p class="meta">
-    Documentation source: ${sourceHtml}<br>
+    Documentation sources:<br>
+    ${sourcesHtml}${mfrSourcesHtml}<br>
     ${mfrHtml}
 </p>
 <div class="filters">
@@ -212,6 +266,12 @@ ${body}
             acquireVsCodeApi().postMessage({ type: 'openProfile', ref: JSON.parse(mfr.dataset.ref) });
         });
     }
+    var actionBtns = document.querySelectorAll('button[data-action]');
+    for (var b = 0; b < actionBtns.length; b++) {
+        actionBtns[b].addEventListener('click', function (ev) {
+            acquireVsCodeApi().postMessage({ type: 'action', action: ev.currentTarget.dataset.action });
+        });
+    }
     q.addEventListener('input', apply);
     fl.addEventListener('change', apply);
     fg.addEventListener('change', apply);
@@ -244,15 +304,15 @@ export async function pickProfileToView(service: DictionaryService): Promise<Pro
 	const items: Item[] = [];
 	for (const m of service.manufacturers()) {
 		items.push({
-			label: `$(organization) ${m.label}`,
+			label: `$(organization) ${m.label}${m.verified ? " $(verified)" : ""}`,
 			description: `manufacturer — ${m.id}`,
 			ref: { kind: "manufacturer", id: m.id },
 		});
 	}
 	for (const m of service.machines()) {
 		items.push({
-			label: `$(symbol-misc) ${m.label}`,
-			description: `machine — ${m.id}${(m as MachineProfile).manufacturer ? ` (${(m as MachineProfile).manufacturer})` : ""}`,
+			label: `$(symbol-misc) ${m.label}${m.verified ? " $(verified)" : ""}`,
+			description: `machine — ${m.id}${m.manufacturer ? ` (${m.manufacturer})` : ""}`,
 			ref: { kind: "machine", id: m.id },
 		});
 	}

@@ -68,27 +68,42 @@ Each root supports the same structure as the bundled dictionaries:
   with your GitHub account when prompted.
 - **Browse a profile's codes**: `G-Code Companion: Show Profile Codes` opens a
   webview with only the codes defined by that profile — no general codes and
-  no inherited manufacturer layer — plus a link to the profile's declared
-  documentation source.
+  no inherited manufacturer layer — plus links to the profile's declared
+  documentation sources and a toolbar with profile actions (submit as PR,
+  edit files, export, open folder, reload, validate).
 
-## Documentation source
+## Documentation sources
 
-`manufacturer.json` / `machine.json` accept an optional `"source"` string —
-a link to the machine's or control's documentation that the code definitions
-are based on. It is shown as a link in the profile browser
-(`Show Profile Codes`) and included in pull requests submitted via
-`Submit Custom Profile as Pull Request`, so reviewers can verify the
-definitions against the real documentation. User profiles may refine the
-value over bundled ones, like other meta fields.
+`manufacturer.json` / `machine.json` accept an optional `"source"` field —
+a link, or an array of links, to the machine's or control's documentation
+that the code definitions are based on. Sources accumulate across profile
+layers (a machine profile inherits its manufacturer's links). They are
+shown as links in the profile browser (`Show Profile Codes`), listed per
+level in the main dictionary view, and included in pull requests submitted
+via `Submit Custom Profile as Pull Request`, so reviewers can verify the
+definitions against the real documentation.
 
 ```json
 {
     "id": "haas-vf2",
     "label": "HAAS VF-2",
     "manufacturer": "haas",
-    "source": "https://www.haascnc.com/service/training-and-support.html"
+    "source": [
+        "https://www.haascnc.com/service/training-and-support.html",
+        "https://www.haascnc.com/service/alerts.html"
+    ]
 }
 ```
+
+A plain string still works when there is only one source.
+
+## Verified profiles
+
+`"verified": true` in a bundled profile's meta file marks its definitions
+as checked against the declared sources — the profile views show a
+**✓ verified** badge and the profile picker shows a verified icon.
+Only bundled profiles can carry the flag: user-defined layers cannot
+self-verify, so the badge always means a maintainer checked the profile.
 
 Code entries inside `g-codes.json`/`m-codes.json` (split by letter, like the general dictionaries) use the same format as
 [dictionary files](dictionary-format.md) — plain strings or full objects with

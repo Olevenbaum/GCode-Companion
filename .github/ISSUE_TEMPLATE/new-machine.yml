@@ -49,14 +49,16 @@ body:
         }
     validations:
       required: true
-  - type: input
+  - type: textarea
     id: source
     attributes:
-      label: Source / documentation
-      description: Link to the machine's or control's documentation these codes come from — required so the definitions can be verified against it
-      placeholder: "https://..."
+      label: Sources / documentation
+      description: Links to the machine's or control's official documentation these codes come from — one per line. Strongly recommended so the definitions can be verified against them.
+      placeholder: |
+        https://...
+        https://...
     validations:
-      required: true
+      required: false
   - type: textarea
     id: notes
     attributes:

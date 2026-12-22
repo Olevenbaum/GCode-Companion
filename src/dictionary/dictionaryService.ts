@@ -310,6 +310,21 @@ export class DictionaryService implements vscode.Disposable {
 		return entry?.layers.find((l) => l.source !== "bundled")?.dir;
 	}
 
+	/**
+	 * Directory holding the profile's own dictionary files — prefers a
+	 * user-defined layer over the bundled one. Used by the profile view's
+	 * edit / open-folder / export actions.
+	 */
+	profileDir(ref: ProfileRef): string | undefined {
+		const entry =
+			ref.kind === "manufacturer"
+				? this.findProfile("manufacturer", ref.id!)
+				: ref.kind === "machine"
+					? this.findProfile("machine", ref.id!)
+					: undefined;
+		return entry?.layers.find((l) => l.source !== "bundled")?.dir ?? entry?.layers[0]?.dir;
+	}
+
 	setWorkspaceProfile(ref: ProfileRef): void {
 		// 'none' as an explicit workspace choice is stored as a ref, not removed
 		if (this.fileProfilePath()) {
@@ -730,7 +745,8 @@ export class DictionaryService implements vscode.Disposable {
 				manufacturer?: string;
 				format?: ProfileFormat;
 				hiddenStats?: string[];
-				source?: string;
+				source?: string | string[];
+				verified?: boolean;
 			};
 			try {
 				meta = JSON.parse(fs.readFileSync(metaFile, "utf8"));
@@ -768,9 +784,16 @@ export class DictionaryService implements vscode.Disposable {
 				}
 				entry.profile.hiddenStats = [...merged];
 			}
-			// "source" documentation link; later (user) layers may refine it
-			if (typeof meta.source === "string" && meta.source.trim()) {
-				entry.profile.source = meta.source.trim();
+			// "source" documentation links accumulate across layers
+			const metaSources = Array.isArray(meta.source) ? meta.source : meta.source !== undefined ? [meta.source] : [];
+			const cleanSources = metaSources.filter((s): s is string => typeof s === "string" && s.trim() !== "").map((s) => s.trim());
+			if (cleanSources.length > 0) {
+				entry.profile.sources = [...new Set([...(entry.profile.sources ?? []), ...cleanSources])];
+			}
+			// "verified" is a maintainer badge: only bundled profiles may claim it,
+			// so user layers cannot self-verify their own definitions.
+			if (meta.verified === true && source === "bundled") {
+				entry.profile.verified = true;
 			}
 
 			const locations = new Map<string, CodeLocation>();

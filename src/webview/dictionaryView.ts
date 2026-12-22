@@ -187,6 +187,35 @@ export class DictionaryView {
 	private render(): string {
 		const { label, ref, overridden } = this.service.activeProfile();
 		const entries = this.service.entries();
+
+		// Documentation sources for every level contributing to this view:
+		// bundled general codes, then the manufacturer/machine profile chain.
+		const docLink = (s: string) =>
+			/^https?:\/\//i.test(s)
+				? `<a href="${escapeHtml(s)}">${escapeHtml(s)}</a>`
+				: escapeHtml(s);
+		const docParts = [
+			`General (bundled): <a href="https://github.com/Olevenbaum/GCode-Companion/tree/main/dictionaries/general">dictionaries/general</a>`,
+		];
+		const activeProfile = ref.kind === "none" ? undefined : this.service.profileInfo(ref);
+		const chain: { label: string; sources?: string[] }[] = [];
+		if (activeProfile?.kind === "machine" && activeProfile.manufacturer) {
+			const mfr = this.service.profileInfo({ kind: "manufacturer", id: activeProfile.manufacturer });
+			if (mfr) {
+				chain.push(mfr);
+			}
+		}
+		if (activeProfile) {
+			chain.push(activeProfile);
+		}
+		for (const p of chain) {
+			if (p.sources?.length) {
+				docParts.push(`${escapeHtml(p.label)}: ${p.sources.map(docLink).join(" &middot; ")}`);
+			}
+		}
+		const verifiedBadge = activeProfile?.verified
+			? ` <span class="badge" title="Definitions checked against the declared sources">&#10003; verified</span>`
+			: "";
 		const scope = vscode.workspace
 			.getConfiguration("gcode")
 			.get<"all" | "effective">("dictionaryView.scope", "all");
@@ -257,6 +286,8 @@ export class DictionaryView {
     td.code { font-family: var(--vscode-editor-font-family); font-weight: 600; white-space: nowrap; color: var(--vscode-symbolIcon-keywordForeground, var(--vscode-foreground)); }
     .params { color: var(--vscode-descriptionForeground); font-size: 12px; margin-top: 2px; }
     .meta { color: var(--vscode-descriptionForeground); font-size: 12px; margin-bottom: 8px; }
+    .badge { font-size: 11px; font-weight: 600; color: var(--vscode-charts-green, #3fb950);
+             border: 1px solid currentColor; border-radius: 8px; padding: 0 6px; vertical-align: middle; }
     code { font-family: var(--vscode-editor-font-family); }
     .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 4px; }
     .filters input[type="search"] { flex: 1 1 220px; padding: 4px 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); border-radius: 3px; }
@@ -273,8 +304,11 @@ export class DictionaryView {
 <body>
 <h1>G-Code Companion Dictionary</h1>
 <p class="meta">
-    Active profile: <strong>${escapeHtml(label)}</strong>${overridden ? " (workspace override)" : ""}
+    Active profile: <strong>${escapeHtml(label)}</strong>${verifiedBadge}${overridden ? " (workspace override)" : ""}
     &middot; ${shown} entries &middot; Reopen this view or run "G-Code Companion: Reload Dictionaries" after editing files.
+</p>
+<p class="meta">
+    Documentation: ${docParts.join("<br>")}
 </p>
 <div class="filters">
     <input id="f-q" type="search" placeholder="Search codes, descriptions, parameters…" aria-label="Search dictionary">

@@ -34,6 +34,24 @@ export async function exportProfile(dictionary: DictionaryService): Promise<void
 	if (!pick) {
 		return;
 	}
+	await exportProfileDir(pick.dir);
+}
+
+/**
+ * Exports a specific profile (bundled or custom) without the picker —
+ * used by the profile view's "Export" button. Copies the profile's own
+ * dictionary folder to a user-chosen destination.
+ */
+export async function exportProfileByRef(dictionary: DictionaryService, ref: ProfileRef): Promise<void> {
+	const dir = dictionary.profileDir(ref);
+	if (!dir || !fs.existsSync(dir)) {
+		vscode.window.showInformationMessage("G-Code Companion: profile directory not found.");
+		return;
+	}
+	await exportProfileDir(dir);
+}
+
+async function exportProfileDir(dir: string): Promise<void> {
 	const dest = await vscode.window.showOpenDialog({
 		canSelectFiles: false,
 		canSelectFolders: true,
@@ -43,7 +61,7 @@ export async function exportProfile(dictionary: DictionaryService): Promise<void
 	if (!dest?.length) {
 		return;
 	}
-	const target = path.join(dest[0].fsPath, path.basename(pick.dir));
+	const target = path.join(dest[0].fsPath, path.basename(dir));
 	if (fs.existsSync(target)) {
 		const overwrite = await vscode.window.showWarningMessage(
 			`${path.basename(target)} already exists in the destination.`,
@@ -55,7 +73,7 @@ export async function exportProfile(dictionary: DictionaryService): Promise<void
 		}
 		fs.rmSync(target, { recursive: true, force: true });
 	}
-	copyDir(pick.dir, target);
+	copyDir(dir, target);
 	void vscode.window.showInformationMessage(`G-Code Companion: exported profile to ${target}`);
 }
 

@@ -55,8 +55,14 @@ export interface ManufacturerProfile {
     kind: 'manufacturer';
     id: string;
     label: string;
-    /** documentation URL the code definitions are based on, if declared */
-    source?: string;
+    /** documentation URLs/references the code definitions are based on */
+    sources?: string[];
+    /**
+     * Maintainer-set flag: the profile's definitions were checked against
+     * its declared sources. Only honored from bundled profiles — user
+     * layers cannot self-verify.
+     */
+    verified?: boolean;
     /** merged format settings from all layers of this profile */
     format?: ProfileFormat;
     /**
@@ -74,8 +80,14 @@ export interface MachineProfile {
     label: string;
     /** id of the manufacturer this machine belongs to, if any */
     manufacturer?: string;
-    /** documentation URL the code definitions are based on, if declared */
-    source?: string;
+    /** documentation URLs/references the code definitions are based on */
+    sources?: string[];
+    /**
+     * Maintainer-set flag: the profile's definitions were checked against
+     * its declared sources. Only honored from bundled profiles — user
+     * layers cannot self-verify.
+     */
+    verified?: boolean;
     /** merged format settings from all layers of this profile */
     format?: ProfileFormat;
     /**
