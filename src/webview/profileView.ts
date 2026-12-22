@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { CodeEntry, ProfileRef } from "../dictionary/types";
 import { entriesTable, escapeHtml, groupByLetter, groupHeading, letterOf, mdInline, SortMode } from "./dictionaryView";
+import { mergePanelIntoWebviewGroup } from "./webviewPlacement";
 
 /** Actions the profile view's toolbar buttons can trigger. */
 export type ProfileAction = "submit" | "edit" | "export" | "openDir" | "reload" | "validate";
@@ -33,7 +34,7 @@ export class ProfileView {
 	show(ref: ProfileRef): void {
 		this.ref = ref;
 		if (this.panel) {
-			this.panel.reveal(vscode.ViewColumn.Beside);
+			this.panel.reveal();
 			this.panel.title = `Profile: ${this.service.profileLabel(ref)}`;
 			this.panel.webview.html = this.render();
 			return;
@@ -44,6 +45,7 @@ export class ProfileView {
 			vscode.ViewColumn.Beside,
 			{ enableScripts: true },
 		);
+		void mergePanelIntoWebviewGroup(this.panel);
 		this.panel.webview.onDidReceiveMessage((msg) => {
 			if (msg?.type === "openProfile" && msg.ref && typeof msg.ref === "object") {
 				const r = msg.ref as ProfileRef;
@@ -163,10 +165,10 @@ export class ProfileView {
 		const isCustom = this.service.profileIsCustom(ref);
 		const actions = [
 			isCustom
-				? `<button data-action="submit" title="Upload this profile and open a pull request">Submit as PR&hellip;</button>`
+				? `<button data-action="submit" title="Upload this profile and open a pull request">Submit as PR</button>`
 				: "",
 			`<button data-action="edit" title="Open this profile's JSON files in the editor">Edit files</button>`,
-			`<button data-action="export" title="Copy this profile's folder to a location you choose">Export&hellip;</button>`,
+			`<button data-action="export" title="Copy this profile's folder to a location you choose">Export</button>`,
 			`<button data-action="openDir" title="Reveal the profile folder in the file explorer">Open folder</button>`,
 			`<button data-action="reload" title="Rescan dictionary files and refresh this view">Reload</button>`,
 			`<button data-action="validate" title="Run dictionary validation">Validate</button>`,
@@ -178,11 +180,12 @@ export class ProfileView {
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; img-src https: data:">
 <style>
+    :root { --gcode-accent: #e8a33d; }
     body { font-family: var(--vscode-font-family); color: var(--vscode-foreground);
            background: var(--vscode-editor-background); padding: 16px 24px; font-size: 13px; }
-    h1 { font-size: 18px; }
+    h1 { font-size: 18px; border-bottom: 2px solid color-mix(in srgb, var(--gcode-accent) 55%, transparent); padding-bottom: 6px; }
     h3 { font-size: 13px; font-weight: 600; margin: 12px 0 4px; color: var(--vscode-descriptionForeground); }
-    h4 { font-size: 12px; font-weight: 600; margin: 10px 0 2px; color: var(--vscode-descriptionForeground); text-transform: uppercase; letter-spacing: .04em; }
+    h4 { font-size: 12px; font-weight: 600; margin: 10px 0 2px; color: var(--gcode-accent); text-transform: uppercase; letter-spacing: .04em; }
     details { margin: 4px 0; }
     details > summary { cursor: pointer; list-style: none; }
     details > summary::-webkit-details-marker { display: none; }
@@ -205,12 +208,21 @@ export class ProfileView {
     .badge { font-size: 11px; font-weight: 600; color: var(--vscode-charts-green, #3fb950);
              border: 1px solid currentColor; border-radius: 8px; padding: 0 6px; vertical-align: middle; }
     .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
-    .actions button { padding: 3px 10px; background: var(--vscode-button-secondaryBackground);
-                      color: var(--vscode-button-secondaryForeground); border: none; border-radius: 3px; cursor: pointer; }
-    .actions button:hover { background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground)); }
+    .actions button { padding: 3px 10px;
+                      background: var(--vscode-button-secondaryBackground);
+                      background: color-mix(in srgb, var(--gcode-accent) 14%, var(--vscode-button-secondaryBackground));
+                      color: var(--vscode-button-secondaryForeground); border: 1px solid color-mix(in srgb, var(--gcode-accent) 60%, transparent);
+                      border-radius: 3px; cursor: pointer; }
+    .actions button:hover { background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground));
+                      background: color-mix(in srgb, var(--gcode-accent) 26%, var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground))); }
     #status { min-height: 1.2em; font-size: 12px; color: var(--vscode-descriptionForeground); margin: 2px 0 6px; }
     #status.error { color: var(--vscode-errorForeground); }
-    button#mfr { margin-top: 6px; padding: 3px 10px; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: none; border-radius: 3px; cursor: pointer; }
+    button#mfr { margin-top: 6px; padding: 3px 10px;
+                 background: var(--vscode-button-secondaryBackground);
+                 background: color-mix(in srgb, var(--gcode-accent) 14%, var(--vscode-button-secondaryBackground));
+                 color: var(--vscode-button-secondaryForeground);
+                 border: 1px solid color-mix(in srgb, var(--gcode-accent) 60%, transparent);
+                 border-radius: 3px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -240,6 +252,7 @@ export class ProfileView {
 ${body}
 <script nonce="${nonce}">
 (function () {
+    var vscode = acquireVsCodeApi();
     var q = document.getElementById('f-q');
     var fl = document.getElementById('f-letter');
     var fg = document.getElementById('f-group');
@@ -270,12 +283,12 @@ ${body}
     }
 
     fsort.addEventListener('change', function () {
-        acquireVsCodeApi().postMessage({ type: 'sort', value: fsort.value });
+        vscode.postMessage({ type: 'sort', value: fsort.value });
     });
     var mfr = document.getElementById('mfr');
     if (mfr) {
         mfr.addEventListener('click', function () {
-            acquireVsCodeApi().postMessage({ type: 'openProfile', ref: JSON.parse(mfr.dataset.ref) });
+            vscode.postMessage({ type: 'openProfile', ref: JSON.parse(mfr.dataset.ref) });
         });
     }
     var statusEl = document.getElementById('status');
@@ -298,7 +311,7 @@ ${body}
         actionBtns[b].addEventListener('click', function (ev) {
             var action = ev.currentTarget.dataset.action;
             showStatus('Working…');
-            acquireVsCodeApi().postMessage({ type: 'action', action: action });
+            vscode.postMessage({ type: 'action', action: action });
         });
     }
     q.addEventListener('input', apply);

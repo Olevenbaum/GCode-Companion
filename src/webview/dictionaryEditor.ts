@@ -11,6 +11,7 @@ import {
 	upsertDictionaryEntry,
 	writeDictionaryFile,
 } from "../dictionary/store";
+import { mergePanelIntoWebviewGroup } from "./webviewPlacement";
 
 /**
  * A user-editable dictionary JSON file plus the directory in which new
@@ -45,7 +46,7 @@ export class DictionaryEditorView {
 	 */
 	show(): void {
 		if (this.panel) {
-			this.panel.reveal(vscode.ViewColumn.Beside);
+			this.panel.reveal();
 			return;
 		}
 		this.panel = vscode.window.createWebviewPanel(
@@ -54,6 +55,7 @@ export class DictionaryEditorView {
 			vscode.ViewColumn.Beside,
 			{ enableScripts: true },
 		);
+		void mergePanelIntoWebviewGroup(this.panel);
 		const nonce = randomUUID();
 		this.panel.webview.html = this.render(nonce);
 		this.panel.webview.onDidReceiveMessage((msg) => void this.onMessage(msg));
@@ -339,18 +341,22 @@ export class DictionaryEditorView {
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
 <style>
+    :root { --gcode-accent: #e8a33d; }
     body { font-family: var(--vscode-font-family); color: var(--vscode-foreground);
            background: var(--vscode-editor-background); padding: 16px 20px; font-size: 13px; }
-    h1 { font-size: 16px; }
+    h1 { font-size: 16px; border-bottom: 2px solid color-mix(in srgb, var(--gcode-accent) 55%, transparent); padding-bottom: 6px; }
     .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
     select, input, textarea, button {
         font-family: var(--vscode-font-family); font-size: 12px;
         background: var(--vscode-input-background); color: var(--vscode-input-foreground);
         border: 1px solid var(--vscode-input-border, transparent); border-radius: 3px; padding: 4px 6px;
     }
-    button { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: none; cursor: pointer; }
-    button.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
-    button:hover { opacity: .9; }
+    button { background: var(--vscode-button-background); color: var(--vscode-button-foreground);
+             border: 1px solid color-mix(in srgb, var(--gcode-accent) 55%, transparent); cursor: pointer; }
+    button.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);
+                       border: 1px solid color-mix(in srgb, var(--gcode-accent) 45%, transparent); }
+    button:hover { opacity: .9; background: color-mix(in srgb, var(--gcode-accent) 16%, var(--vscode-button-background)); }
+    button.secondary:hover { background: color-mix(in srgb, var(--gcode-accent) 16%, var(--vscode-button-secondaryBackground)); }
     table { border-collapse: collapse; width: 100%; }
     td { padding: 2px 10px 2px 0; vertical-align: top; }
     td.code { font-family: var(--vscode-editor-font-family); font-weight: 600; white-space: nowrap; }
@@ -373,9 +379,9 @@ export class DictionaryEditorView {
 <h1>G-Code Dictionary Editor</h1>
 <div class="bar">
     <select id="target" style="flex:1;min-width:260px"></select>
-    <button class="secondary" id="btn-newfile">New File…</button>
-    <button class="secondary" id="btn-import">Import…</button>
-    <button class="secondary" id="btn-export">Export…</button>
+    <button class="secondary" id="btn-newfile">New File</button>
+    <button class="secondary" id="btn-import">Import</button>
+    <button class="secondary" id="btn-export">Export</button>
     <button class="secondary" id="btn-refresh">Refresh</button>
 </div>
 <div class="bar">

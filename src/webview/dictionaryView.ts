@@ -9,6 +9,7 @@ import { randomUUID } from "crypto";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { CodeEntry } from "../dictionary/types";
 import { MODAL_GROUPS } from "../dictionary/modalGroups";
+import { mergePanelIntoWebviewGroup } from "./webviewPlacement";
 
 /** Long labels for each {@linkcode CodeEntry.source} shown in filter dropdowns. */
 const SOURCE_LABELS: Record<CodeEntry["source"], string> = {
@@ -45,6 +46,9 @@ const LETTER_ORDER = ["G", "M", "T"];
 
 /** How entries are sorted inside tables: plain code order or modal-group order. */
 export type SortMode = "alpha" | "group";
+
+/** Actions the dictionary view's toolbar buttons can trigger. */
+export type DictionaryAction = "reload" | "validate" | "edit" | "profile";
 
 /**
  * Natural-alphabetical comparator for code strings ("G1" < "G10").
@@ -184,15 +188,19 @@ export class DictionaryView {
 
 	/**
 	 * @param service dictionary service supplying entries and profile info
+	 * @param onAction callback invoked when the webview posts an action message
 	 */
-	constructor(private readonly service: DictionaryService) {}
+	constructor(
+		private readonly service: DictionaryService,
+		private readonly onAction?: (action: DictionaryAction) => void,
+	) {}
 
 	/**
 	 * Opens the dictionary side panel, or re-renders it when already open.
 	 */
 	show(): void {
 		if (this.panel) {
-			this.panel.reveal(vscode.ViewColumn.Beside);
+			this.panel.reveal();
 			this.panel.webview.html = this.render();
 			return;
 		}
@@ -202,6 +210,7 @@ export class DictionaryView {
 			vscode.ViewColumn.Beside,
 			{ enableScripts: true },
 		);
+		void mergePanelIntoWebviewGroup(this.panel);
 		this.panel.webview.onDidReceiveMessage((msg) => {
 			if (msg?.type === "setConfig" && typeof msg.key === "string" && typeof msg.value === "string") {
 				void vscode.workspace
@@ -212,6 +221,12 @@ export class DictionaryView {
 							this.panel.webview.html = this.render();
 						}
 					});
+			} else if (
+				msg?.type === "action" &&
+				["reload", "validate", "edit", "profile"].includes(msg.action) &&
+				this.onAction
+			) {
+				this.onAction(msg.action as DictionaryAction);
 			}
 		});
 		this.panel.webview.html = this.render();
@@ -307,12 +322,13 @@ export class DictionaryView {
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
 <style>
+    :root { --gcode-accent: #e8a33d; }
     body { font-family: var(--vscode-font-family); color: var(--vscode-foreground);
            background: var(--vscode-editor-background); padding: 16px 24px; font-size: 13px; }
-    h1 { font-size: 18px; }
+    h1 { font-size: 18px; border-bottom: 2px solid color-mix(in srgb, var(--gcode-accent) 55%, transparent); padding-bottom: 6px; }
     h2 { font-size: 15px; margin-top: 24px; border-bottom: 1px solid var(--vscode-panel-border); padding-bottom: 4px; }
     h3 { font-size: 13px; font-weight: 600; margin: 12px 0 4px; color: var(--vscode-descriptionForeground); }
-    h4 { font-size: 12px; font-weight: 600; margin: 10px 0 2px; color: var(--vscode-descriptionForeground); text-transform: uppercase; letter-spacing: .04em; }
+    h4 { font-size: 12px; font-weight: 600; margin: 10px 0 2px; color: var(--gcode-accent); text-transform: uppercase; letter-spacing: .04em; }
     h5 { font-size: 12px; font-weight: 600; margin: 8px 0 2px; color: var(--vscode-foreground); }
     details { margin: 4px 0; }
     details > summary { cursor: pointer; list-style: none; }
@@ -337,6 +353,15 @@ export class DictionaryView {
     .filters input[type="search"] { flex: 1 1 220px; padding: 4px 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); border-radius: 3px; }
     .filters select { padding: 3px 6px; background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, transparent); border-radius: 3px; }
     .filters .count { color: var(--vscode-descriptionForeground); font-size: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+    .actions button { padding: 3px 10px;
+                      background: var(--vscode-button-secondaryBackground);
+                      background: color-mix(in srgb, var(--gcode-accent) 14%, var(--vscode-button-secondaryBackground));
+                      color: var(--vscode-button-secondaryForeground);
+                      border: 1px solid color-mix(in srgb, var(--gcode-accent) 60%, transparent);
+                      border-radius: 3px; cursor: pointer; }
+    .actions button:hover { background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground));
+                      background: color-mix(in srgb, var(--gcode-accent) 26%, var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground))); }
     tr.entry-row.hidden { display: none; }
     tr.entry-row.reveal td { animation: gcode-reveal 2.5s ease-out; }
     @keyframes gcode-reveal {
@@ -354,6 +379,12 @@ export class DictionaryView {
 <p class="meta">
     Documentation: ${docParts.join("<br>")}
 </p>
+<div class="actions">
+    <button data-action="reload" title="Rescan dictionary files and refresh this view">Reload</button>
+    <button data-action="validate" title="Run dictionary validation">Validate</button>
+    <button data-action="edit" title="Open the graphical dictionary editor">Edit dictionary</button>
+    <button data-action="profile" title="Show only the active profile's own codes">Profile view</button>
+</div>
 <div class="filters">
     <input id="f-q" type="search" placeholder="Search codes, descriptions, parameters…" aria-label="Search dictionary">
     <select id="f-letter" aria-label="Filter by letter"><option value="">All letters</option>${letterOptions}</select>
@@ -377,6 +408,7 @@ ${body}
 </p>
 <script nonce="${nonce}">
 (function () {
+    var vscode = acquireVsCodeApi();
     var q = document.getElementById('f-q');
     var fl = document.getElementById('f-letter');
     var fs = document.getElementById('f-source');
@@ -412,11 +444,18 @@ ${body}
 
     function post(key, el) {
         el.addEventListener('change', function () {
-            acquireVsCodeApi().postMessage({ type: 'setConfig', key: key, value: el.value });
+            vscode.postMessage({ type: 'setConfig', key: key, value: el.value });
         });
     }
     post('sort', fsort);
     post('scope', fscope);
+
+    var actionBtns = document.querySelectorAll('button[data-action]');
+    for (var b = 0; b < actionBtns.length; b++) {
+        actionBtns[b].addEventListener('click', function (ev) {
+            vscode.postMessage({ type: 'action', action: ev.currentTarget.dataset.action });
+        });
+    }
 
     q.addEventListener('input', apply);
     fl.addEventListener('change', apply);

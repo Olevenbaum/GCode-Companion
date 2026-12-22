@@ -11,7 +11,7 @@ import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
 import { DictionaryService } from "./dictionary/dictionaryService";
-import { DictionaryView } from "./webview/dictionaryView";
+import { DictionaryView, DictionaryAction } from "./webview/dictionaryView";
 import { DictionaryEditorView } from "./webview/dictionaryEditor";
 import { exportProfile, exportProfileByRef, importProfile } from "./commands/profileTransfer";
 import { UserDataSync } from "./dictionary/userDataSync";
@@ -50,7 +50,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	const dictionary = new DictionaryService(context);
 	context.subscriptions.push(dictionary);
 
-	const dictionaryView = new DictionaryView(dictionary);
+	const dictionaryView = new DictionaryView(dictionary, (action) => void handleDictionaryAction(action));
 	const dictionaryEditor = new DictionaryEditorView(dictionary);
 	const profileView = new ProfileView(dictionary, (action, ref) => void handleProfileAction(action, ref));
 	/** Routes profile-view toolbar actions to their commands/helpers. */
@@ -94,6 +94,34 @@ export function activate(context: vscode.ExtensionContext): void {
 		} catch (e) {
 			const msg = e instanceof Error ? e.message : String(e);
 			profileView.postStatus(`Action failed: ${msg}`, true);
+			void vscode.window.showErrorMessage(`G-Code Companion: ${action} failed — ${msg}`);
+		}
+	};
+	/** Routes dictionary-view toolbar actions to their commands/helpers. */
+	const handleDictionaryAction = async (action: DictionaryAction): Promise<void> => {
+		try {
+			switch (action) {
+				case "reload":
+					dictionary.rescanAll();
+					dictionaryView.show();
+					break;
+				case "validate":
+					await validateDictionaries(context, dictionary);
+					break;
+				case "edit":
+					dictionaryEditor.show();
+					break;
+				case "profile": {
+					const { ref } = dictionary.activeProfile();
+					const target = ref.kind !== "none" ? ref : await pickProfileToView(dictionary);
+					if (target && target.kind !== "none") {
+						profileView.show(target);
+					}
+					break;
+				}
+			}
+		} catch (e) {
+			const msg = e instanceof Error ? e.message : String(e);
 			void vscode.window.showErrorMessage(`G-Code Companion: ${action} failed — ${msg}`);
 		}
 	};
