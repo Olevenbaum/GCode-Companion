@@ -1,36 +1,55 @@
 name: Verify profile pull request
 
-# When a PR adds or changes bundled machine/manufacturer profiles, hand it
-# to a Devin session that checks the code definitions against the
-# documentation sources declared in the PR / profile meta files.
+# Manually triggered verification: comment "/verify" on a pull request that
+# adds or changes bundled machine/manufacturer profiles. A Devin session is
+# started to check the code definitions against the documentation sources
+# declared in the PR / profile meta files. Repeat the comment any time new
+# commits or feedback land — each run starts a fresh verification.
 #
-# Requires a repository secret DEVIN_API_KEY (Devin API key from
-# https://app.devin.ai settings). Without it the job is skipped.
+# Requires:
+#   - repository secret DEVIN_API_KEY (Devin API key from
+#     https://app.devin.ai settings)
+#   - repository variable DEVIN_VERIFY_ENABLED=true (extra kill-switch)
+# Only comments by OWNER / MEMBER / COLLABORATOR are honored, so random
+# users cannot trigger paid Devin sessions.
 
 on:
-  pull_request:
-    types: [opened, edited, synchronize, reopened]
-    paths:
-      - "dictionaries/manufacturers/**"
-      - "dictionaries/machines/**"
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: read
   pull-requests: read
+  issues: write
 
 jobs:
   verify:
     runs-on: ubuntu-latest
-    if: ${{ vars.DEVIN_VERIFY_ENABLED == 'true' }}
+    # Only "/verify" comments on PRs, by people with repo write access,
+    # and only when the PR actually touches profile dictionaries.
+    if: >-
+      github.event.issue.pull_request &&
+      contains(github.event.comment.body, '/verify') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+      vars.DEVIN_VERIFY_ENABLED == 'true'
     steps:
       - name: Collect pull request context
         id: pr
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ github.event.issue.number }}
         run: |
           gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
-            --json title,body,headRefName > pr.json
+            --json title,body,headRefName,files > pr.json
+          TOUCHED=$(jq '[.files[].path | select(startswith("dictionaries/manufacturers/") or startswith("dictionaries/machines/"))] | length' pr.json)
+          if [ "$TOUCHED" -eq 0 ]; then
+            echo "This PR does not touch profile dictionaries — nothing to verify."
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+              --body "Profile verification skipped: this PR doesn't change anything under \`dictionaries/manufacturers/\` or \`dictionaries/machines/\`."
+            echo "touched=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "touched=true" >> "$GITHUB_OUTPUT"
           {
             echo "title<<EOF"
             jq -r '.title' pr.json
@@ -41,7 +60,19 @@ jobs:
             echo "branch=$(jq -r '.headRefName' pr.json)"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Acknowledge trigger
+        if: steps.pr.outputs.touched == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${{ github.event.comment.id }}/reactions" \
+            -f content=eyes >/dev/null || true
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --body "Verification started — a Devin session is checking the profile definitions against the declared sources. Results will appear as a review comment."
+
       - name: Start Devin verification session
+        if: steps.pr.outputs.touched == 'true'
         env:
           DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
           PR_TITLE: ${{ steps.pr.outputs.title }}
@@ -53,7 +84,7 @@ jobs:
           (https://github.com/Olevenbaum/GCode-Companion). The PR adds or modifies
           bundled G-code machine/manufacturer profile dictionaries.
 
-          Pull request ##${{ github.event.pull_request.number }} on branch "${PR_BRANCH}":
+          Pull request ##${{ github.event.issue.number }} on branch "${PR_BRANCH}":
           Title: ${PR_TITLE}
 
           PR body:
@@ -80,6 +111,8 @@ jobs:
             hosts, document-sharing sites, or scraped copies. If the only
             available source is a third-party-hosted PDF or mirror, flag it as
             a copyright risk in your comment and do NOT verify against it.
+          - This may be a re-verification after feedback: check whether
+            previously flagged issues were addressed before reporting.
           - Do not modify any files, do not commit, do not merge, and do not
             approve the PR formally — your output is a review comment only.
 
