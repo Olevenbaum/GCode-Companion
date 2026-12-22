@@ -3,10 +3,10 @@
  * "G-Code Companion: Validate Dictionaries" command. Mirrors the JSON
  * schemas in dictionaries/schemas/.
  *
- * Covers code dictionaries ({@linkcode validateCodeData}) — code-word keys,
+ * Covers code dictionaries ({@link validateCodeData}) — code-word keys,
  * entry objects with description/parameters/variants/counters — and
- * profile meta files ({@linkcode validateMetaData}) — id, format, hiddenStats,
- * source, verified. {@linkcode validateDictionaryRoot} adds structural checks:
+ * profile meta files ({@link validateMetaData}) — id, format, hiddenStats,
+ * source, verified. {@link validateDictionaryRoot} adds structural checks:
  * per-letter file naming, profile folders missing meta files, and machine
  * profiles referencing unknown manufacturers.
  */

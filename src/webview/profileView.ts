@@ -79,7 +79,7 @@ export class ProfileView {
 	}
 
 	/**
-	 * Builds the full webview HTML for the current {@linkcode ref}: header
+	 * Builds the full webview HTML for the current {@link ref}: header
 	 * with sources/badge, action toolbar, filters, and origin-grouped
 	 * entry tables.
 	 *

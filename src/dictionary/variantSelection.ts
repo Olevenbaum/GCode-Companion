@@ -155,7 +155,7 @@ export function paramRequired(entry: CodeEntry, variant: CodeVariant | undefined
 	return entry.parameters?.[l]?.required === true;
 }
 
-/** A malformed selector-parameter value found by {@linkcode selectorIssues}. */
+/** A malformed selector-parameter value found by {@link selectorIssues}. */
 export interface SelectorIssue {
 	/** offset of the parameter letter within the line */
 	start: number;
@@ -167,7 +167,7 @@ export interface SelectorIssue {
 	value: string;
 }
 
-/** A parameter problem found by {@linkcode parameterIssues}. */
+/** A parameter problem found by {@link parameterIssues}. */
 export interface ParameterIssue {
 	/** offset of the offending parameter (or tail end for missing-required) within the line */
 	start: number;
@@ -179,7 +179,7 @@ export interface ParameterIssue {
 
 /** matches G/M/T code words (with optional decimals) on a line */
 const CODE_WORDS = /[GMTgmt]\d*(?:\.\d+)?/g;
-/** like {@linkcode PARAM_ASSIGN} but indexed for matchAll offsets */
+/** like {@link PARAM_ASSIGN} but indexed for matchAll offsets */
 const PARAM_ASSIGN_INDEXED = /([A-Za-z])[ \t]*([-+]?(?:\d+\.?\d*|\.\d+)|#\d[\d.]*|\[[^\]\n]*\])/g;
 
 /**
