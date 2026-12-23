@@ -23,16 +23,15 @@ jobs:
                 language: ["javascript-typescript", "actions"]
         steps:
             # Repo uses SHA-256 object format, which actions/checkout cannot
-            # fetch (see test.yml) — tarball + minimal git repo instead.
+            # fetch (see test.yml) — plain git fetch works, so init a sha256
+            # repo and fetch the event commit directly.
             - name: Checkout repository
               run: |
-                  curl -fsSL "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
-                    | tar -xz --strip-components=1
                   git init -q --object-format=sha256
-                  git config user.email "github-actions[bot]@users.noreply.github.com"
-                  git config user.name "github-actions[bot]"
-                  git add -A
-                  git commit -qm "source"
+                  git remote add origin "https://github.com/${{ github.repository }}.git"
+                  git config advice.detachedHead false
+                  git fetch --depth=1 origin ${{ github.sha }}
+                  git checkout -q FETCH_HEAD
 
             - name: Initialize CodeQL
               uses: github/codeql-action/init@v4
