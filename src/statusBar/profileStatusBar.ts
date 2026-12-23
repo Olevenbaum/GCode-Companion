@@ -18,6 +18,8 @@ const SCOPE_LABELS = {
 export class ProfileStatusBarItem implements vscode.Disposable {
 	private readonly item: vscode.StatusBarItem;
 	private readonly subscriptions: vscode.Disposable[] = [];
+	/** last focused g-code document — file-scoped profiles stay visible on other editors */
+	private lastGcodeDoc: vscode.TextDocument | undefined;
 
 	/**
 	 * @param service dictionary service supplying the active profile
@@ -35,16 +37,23 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 
 	/**
 	 * Recomputes the status bar text/tooltip for the effective profile.
-	 * Uses the active g-code document when present (file scope wins);
-	 * otherwise falls back to workspace/global resolution so the item
-	 * stays visible while webviews, browsers or other editors are
-	 * focused.
+	 * Resolution sticks to the last focused g-code document, so a
+	 * file-scoped profile stays visible on non-gcode editors and only
+	 * changes when another g-code file is selected. With no profile
+	 * selected anywhere the item only shows while a g-code file is
+	 * focused, as the entry point to pick one.
 	 */
 	private update(): void {
 		const doc = vscode.window.activeTextEditor?.document;
-		const gcodeDoc = doc && doc.languageId === "gcode" ? doc : undefined;
+		if (this.lastGcodeDoc?.isClosed) {
+			this.lastGcodeDoc = undefined;
+		}
+		if (doc?.languageId === "gcode") {
+			this.lastGcodeDoc = doc;
+		}
+		const gcodeDoc = doc?.languageId === "gcode" ? doc : this.lastGcodeDoc;
 		const { ref, label, scope } = this.service.activeProfile(gcodeDoc);
-		if (ref.kind === "none") {
+		if (ref.kind === "none" && doc?.languageId !== "gcode") {
 			this.item.hide();
 			return;
 		}
