@@ -43,7 +43,11 @@ export class ProfileStatusBarItem implements vscode.Disposable {
 	private update(): void {
 		const doc = vscode.window.activeTextEditor?.document;
 		const gcodeDoc = doc && doc.languageId === "gcode" ? doc : undefined;
-		const { label, scope } = this.service.activeProfile(gcodeDoc);
+		const { ref, label, scope } = this.service.activeProfile(gcodeDoc);
+		if (ref.kind === "none") {
+			this.item.hide();
+			return;
+		}
 		const scopeText = scope === "global" ? "" : ` (${SCOPE_LABELS[scope]})`;
 		this.item.text = `$(library) Profile: ${label}${scopeText}`;
 		const md = new vscode.MarkdownString(

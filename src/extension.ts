@@ -26,6 +26,7 @@ import { GcodeRenameProvider } from "./language/gcodeRenameProvider";
 import { GcodeDocumentSymbolProvider } from "./language/gcodeDocumentSymbolProvider";
 import { registerVariableActions } from "./language/gcodeVariableActions";
 import { createMachineProfile, createManufacturerProfile } from "./profileFactory";
+import { ensureCustomProfileDir } from "./profileOverride";
 import { pickCustomProfileAndSubmit, submitProfileRef } from "./github/prSubmit";
 import { GcodeDiagnostics } from "./diagnostics/gcodeDiagnostics";
 import { GcodeFormattingProvider } from "./format/gcodeFormatter";
@@ -62,10 +63,15 @@ export function activate(context: vscode.ExtensionContext): void {
 					profileView.postStatus(`Preparing submission for "${label}"…`);
 					await submitProfileRef(dictionary, ref);
 					break;
-				case "edit":
+				case "edit": {
+					const dir = await ensureCustomProfileDir(dictionary, ref);
+					if (!dir) {
+						break;
+					}
 					profileView.postStatus(`Opening files for "${label}"…`);
-					await openProfileFiles(dictionary, ref);
+					await openProfileFiles(dir);
 					break;
+				}
 				case "export":
 					profileView.postStatus(`Exporting "${label}"…`);
 					await exportProfileByRef(dictionary, ref);
@@ -310,16 +316,11 @@ function revealFolder(dir: string): void {
 }
 
 /**
- * Lets the user pick which of a profile's JSON files to open in the
- * editor (multi-select). Files open as permanent tabs — preview mode
+ * Lets the user pick which of a profile directory's JSON files to open in
+ * the editor (multi-select). Files open as permanent tabs — preview mode
  * would replace each previously opened file.
  */
-async function openProfileFiles(dictionary: DictionaryService, ref: ProfileRef): Promise<void> {
-	const dir = dictionary.profileDir(ref);
-	if (!dir) {
-		vscode.window.showInformationMessage("G-Code Companion: profile directory not found.");
-		return;
-	}
+async function openProfileFiles(dir: string): Promise<void> {
 	const files = fs
 		.readdirSync(dir)
 		.filter((f) => f.endsWith(".json"))

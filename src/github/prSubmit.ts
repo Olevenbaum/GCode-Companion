@@ -8,6 +8,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { ProfileRef } from "../dictionary/types";
+import { ensureCustomProfileDir } from "../profileOverride";
 
 /** Upstream repository profiles are submitted to. */
 const OWNER = "Olevenbaum";
@@ -458,17 +459,18 @@ export async function pickCustomProfileAndSubmit(service: DictionaryService): Pr
 
 /**
  * Submission flow for an already-known profile ref (e.g. from the profile
- * view's "Submit as PR" button): display-name input, confirmation dialog,
- * then the GitHub upload. Does nothing for profiles without a custom dir.
+ * view's "Submit as PR" button): materializes a user override dir for
+ * bundled profiles, asks for a display name, confirms, then uploads.
+ * Does nothing when no local directory can be resolved.
  */
 export async function submitProfileRef(service: DictionaryService, ref: ProfileRef): Promise<void> {
 	if (ref.kind === "none" || !ref.id) {
 		return;
 	}
-	const dir = service.customProfileDir(ref);
+	const dir = await ensureCustomProfileDir(service, ref);
 	if (!dir) {
 		vscode.window.showInformationMessage(
-			"G-Code Companion: only custom profiles can be submitted — this profile is bundled with the extension and has no local overrides.",
+			"G-Code Companion: this profile has no local files that could be submitted.",
 		);
 		return;
 	}

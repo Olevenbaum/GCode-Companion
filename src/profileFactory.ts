@@ -8,6 +8,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { DictionaryService } from "./dictionary/dictionaryService";
 import { ProfileToSubmit, submitProfileAsPR } from "./github/prSubmit";
+import { pickScope, ScopeChoice } from "./profileOverride";
 
 /** Starter content for a new profile's g-codes.json / m-codes.json. */
 const G_CODES_TEMPLATE = `{
@@ -24,16 +25,6 @@ const M_CODES_TEMPLATE = `{
 /** Profile kinds the factory can scaffold. */
 type ProfileKind = "manufacturer" | "machine";
 
-/** A scope choice in the "where should the profile live" picker. */
-interface ScopeChoice {
-	/** display label */
-	label: string;
-	/** description (usually the target directory) */
-	description: string;
-	/** resolves the profile root directory for this scope */
-	root: () => string;
-}
-
 /** Turns a display name into a folder id: "My CNC 3000" -> "my-cnc-3000". */
 function slugify(name: string): string {
 	return name
@@ -41,40 +32,6 @@ function slugify(name: string): string {
 		.trim()
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-+|-+$/g, "");
-}
-
-/**
- * Quick-picks where a new profile lives: global user root or the current
- * workspace root.
- *
- * @param service dictionary service for root paths
- * @returns chosen scope, or undefined when cancelled
- */
-async function pickScope(service: DictionaryService): Promise<ScopeChoice | undefined> {
-	const choices: ScopeChoice[] = [
-		{
-			label: "$(globe) Global",
-			description: service.globalProfileRoot(),
-			root: () => service.globalProfileRoot(),
-		},
-	];
-	if (vscode.workspace.workspaceFolders?.length) {
-		choices.push({
-			label: "$(repo) This workspace",
-			description: service.workspaceProfileRoot(),
-			root: () => service.workspaceProfileRoot(),
-		});
-	}
-	const pick = vscode.window.createQuickPick<ScopeChoice>();
-	pick.items = choices;
-	pick.placeholder = "Where should the profile live?";
-	const chosen = await new Promise<ScopeChoice | undefined>((resolve) => {
-		pick.onDidAccept(() => resolve(pick.selectedItems[0]));
-		pick.onDidHide(() => resolve(undefined));
-		pick.show();
-	});
-	pick.dispose();
-	return chosen;
 }
 
 /**

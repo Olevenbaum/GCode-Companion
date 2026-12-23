@@ -21,6 +21,8 @@ export class ProfileView {
 	private panel: vscode.WebviewPanel | undefined;
 	private ref: ProfileRef | undefined;
 	private sort: SortMode = "alpha";
+	/** refs visited via in-view navigation, for the "back" button */
+	private backStack: ProfileRef[] = [];
 
 	/**
 	 * @param service dictionary service for profile lookups
@@ -33,6 +35,15 @@ export class ProfileView {
 
 	/** Opens (or retargets) the panel to the given profile. */
 	show(ref: ProfileRef): void {
+		this.backStack = [];
+		this.open(ref);
+	}
+
+	/**
+	 * Retargets the panel without clearing navigation history — used by
+	 * in-view links (manufacturer button, profile dropdown, back button).
+	 */
+	private open(ref: ProfileRef): void {
 		this.ref = ref;
 		if (this.panel) {
 			this.panel.reveal();
@@ -45,7 +56,18 @@ export class ProfileView {
 			if (msg?.type === "openProfile" && msg.ref && typeof msg.ref === "object") {
 				const r = msg.ref as ProfileRef;
 				if (r.kind === "manufacturer" || r.kind === "machine") {
-					this.show(r);
+					if (this.ref && (this.ref.kind !== r.kind || this.ref.id !== r.id)) {
+						this.backStack.push(this.ref);
+						if (this.backStack.length > 10) {
+							this.backStack.shift();
+						}
+					}
+					this.open(r);
+				}
+			} else if (msg?.type === "back") {
+				const prev = this.backStack.pop();
+				if (prev) {
+					this.open(prev);
 				}
 			} else if (msg?.type === "sort" && (msg.value === "alpha" || msg.value === "group")) {
 				this.sort = msg.value;
@@ -65,6 +87,7 @@ export class ProfileView {
 		this.panel.onDidDispose(() => {
 			this.panel = undefined;
 			this.ref = undefined;
+			this.backStack = [];
 		});
 	}
 
@@ -154,6 +177,11 @@ export class ProfileView {
 			mfrHtml = `<button id="mfr" data-ref='${escapeHtml(JSON.stringify(mfrRef))}'>Manufacturer: ${escapeHtml(mfrLabel)}</button>`;
 		}
 
+		const backRef = this.backStack[this.backStack.length - 1];
+		const backHtml = backRef
+			? `<button id="back" title="Return to the previously viewed profile">&larr; ${escapeHtml(this.service.profileLabel(backRef))}</button>`
+			: "";
+
 		const currentValue = `${ref.kind}:${ref.id ?? ""}`;
 		const profileOptions = (
 			kind: "manufacturer" | "machine",
@@ -173,11 +201,8 @@ export class ProfileView {
 		const verifiedBadge = profile?.verified
 			? ` <span class="badge" title="Definitions checked against the declared sources">&#10003; verified</span>`
 			: "";
-		const isCustom = this.service.profileIsCustom(ref);
 		const actions = [
-			isCustom
-				? `<button data-action="submit" title="Upload this profile and open a pull request">Submit as PR</button>`
-				: "",
+			`<button data-action="submit" title="Upload this profile's local changes and open a pull request">Submit as PR</button>`,
 			`<button data-action="edit" title="Open this profile's JSON files in the editor">Edit files</button>`,
 			`<button data-action="export" title="Copy this profile's folder to a location you choose">Export</button>`,
 			`<button data-action="openDir" title="Reveal the profile folder in the file explorer">Open folder</button>`,
@@ -249,7 +274,7 @@ export class ProfileView {
     &middot; only this profile's own files — general and inherited codes are not shown
 </p>
 ${switcherHtml}
-<div class="actions">${actions}</div>
+<div class="actions">${backHtml}${actions}</div>
 <div id="status" role="status" aria-live="polite"></div>
 <p class="meta">
     Documentation sources:<br>
@@ -306,6 +331,12 @@ ${body}
     if (mfr) {
         mfr.addEventListener('click', function () {
             vscode.postMessage({ type: 'openProfile', ref: JSON.parse(mfr.dataset.ref) });
+        });
+    }
+    var backBtn = document.getElementById('back');
+    if (backBtn) {
+        backBtn.addEventListener('click', function () {
+            vscode.postMessage({ type: 'back' });
         });
     }
     var profSel = document.getElementById('f-profile');
