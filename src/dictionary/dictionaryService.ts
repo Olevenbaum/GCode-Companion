@@ -313,16 +313,15 @@ export class DictionaryService implements vscode.Disposable {
 	 */
 	profileFormat(doc?: vscode.TextDocument): ProfileFormat {
 		const { ref } = this.activeProfile(doc ?? this.activeGcodeDocument());
-		if (ref.kind === "manufacturer") {
-			return this.findProfile("manufacturer", ref.id!)?.profile.format ?? {};
+		const entry = this.entryFor(ref);
+		if (!entry) {
+			return {};
 		}
-		if (ref.kind === "machine") {
-			const mach = this.findProfile("machine", ref.id!);
-			const mfrId = (mach?.profile as MachineProfile | undefined)?.manufacturer;
-			const mfrFormat = mfrId ? this.findProfile("manufacturer", mfrId)?.profile.format : undefined;
-			return { ...mfrFormat, ...mach?.profile.format };
+		if (entry.profile.kind === "machine") {
+			const mfrFormat = this.linkedManufacturer(entry.profile)?.profile.format;
+			return { ...mfrFormat, ...entry.profile.format };
 		}
-		return {};
+		return entry.profile.format ?? {};
 	}
 
 	/**
@@ -334,16 +333,15 @@ export class DictionaryService implements vscode.Disposable {
 	 */
 	profileHiddenStats(doc?: vscode.TextDocument): string[] {
 		const { ref } = this.activeProfile(doc ?? this.activeGcodeDocument());
-		if (ref.kind === "manufacturer") {
-			return this.findProfile("manufacturer", ref.id!)?.profile.hiddenStats ?? [];
+		const entry = this.entryFor(ref);
+		if (!entry) {
+			return [];
 		}
-		if (ref.kind === "machine") {
-			const mach = this.findProfile("machine", ref.id!);
-			const mfrId = (mach?.profile as MachineProfile | undefined)?.manufacturer;
-			const mfrStats = mfrId ? this.findProfile("manufacturer", mfrId)?.profile.hiddenStats : undefined;
-			return [...new Set([...(mfrStats ?? []), ...(mach?.profile.hiddenStats ?? [])])];
+		if (entry.profile.kind === "machine") {
+			const mfrStats = this.linkedManufacturer(entry.profile)?.profile.hiddenStats;
+			return [...new Set([...(mfrStats ?? []), ...(entry.profile.hiddenStats ?? [])])];
 		}
-		return [];
+		return entry.profile.hiddenStats ?? [];
 	}
 
 	/**
@@ -371,13 +369,7 @@ export class DictionaryService implements vscode.Disposable {
 	 * Returns the folder the user created (e.g. ~/.gcode/machines/my-cnc).
 	 */
 	customProfileDir(ref: ProfileRef): string | undefined {
-		const entry =
-			ref.kind === "manufacturer"
-				? this.findProfile("manufacturer", ref.id!)
-				: ref.kind === "machine"
-					? this.findProfile("machine", ref.id!)
-					: undefined;
-		return entry?.layers.find((l) => l.source !== "bundled")?.dir;
+		return this.entryFor(ref)?.layers.find((l) => l.source !== "bundled")?.dir;
 	}
 
 	/**
@@ -389,12 +381,7 @@ export class DictionaryService implements vscode.Disposable {
 	 * @returns the profile directory, or undefined when the profile is unknown/none
 	 */
 	profileDir(ref: ProfileRef): string | undefined {
-		const entry =
-			ref.kind === "manufacturer"
-				? this.findProfile("manufacturer", ref.id!)
-				: ref.kind === "machine"
-					? this.findProfile("machine", ref.id!)
-					: undefined;
+		const entry = this.entryFor(ref);
 		return entry?.layers.find((l) => l.source !== "bundled")?.dir ?? entry?.layers[0]?.dir;
 	}
 
@@ -407,13 +394,7 @@ export class DictionaryService implements vscode.Disposable {
 	 * @returns the bundled profile directory, or undefined for user-only profiles
 	 */
 	bundledProfileDir(ref: ProfileRef): string | undefined {
-		const entry =
-			ref.kind === "manufacturer"
-				? this.findProfile("manufacturer", ref.id!)
-				: ref.kind === "machine"
-					? this.findProfile("machine", ref.id!)
-					: undefined;
-		return entry?.layers.find((l) => l.source === "bundled")?.dir;
+		return this.entryFor(ref)?.layers.find((l) => l.source === "bundled")?.dir;
 	}
 
 	/**
@@ -425,13 +406,7 @@ export class DictionaryService implements vscode.Disposable {
 	 * @returns layer directories, empty when the profile is unknown/none
 	 */
 	profileDirs(ref: ProfileRef): string[] {
-		const entry =
-			ref.kind === "manufacturer"
-				? this.findProfile("manufacturer", ref.id!)
-				: ref.kind === "machine"
-					? this.findProfile("machine", ref.id!)
-					: undefined;
-		return [...new Set((entry?.layers ?? []).map((l) => l.dir).filter((d): d is string => !!d))];
+		return [...new Set((this.entryFor(ref)?.layers ?? []).map((l) => l.dir).filter((d): d is string => !!d))];
 	}
 
 	/**
@@ -1008,12 +983,7 @@ export class DictionaryService implements vscode.Disposable {
 	 * profile browser view.
 	 */
 	profileEntries(ref: ProfileRef): CodeEntry[] {
-		const entry =
-			ref.kind === "manufacturer"
-				? this.findProfile("manufacturer", ref.id!)
-				: ref.kind === "machine"
-					? this.findProfile("machine", ref.id!)
-					: undefined;
+		const entry = this.entryFor(ref);
 		if (!entry) {
 			return [];
 		}
@@ -1024,11 +994,7 @@ export class DictionaryService implements vscode.Disposable {
 
 	/** The Profile object for a ref, if it exists in the registry. */
 	profileInfo(ref: ProfileRef): Profile | undefined {
-		return ref.kind === "manufacturer"
-			? this.findProfile("manufacturer", ref.id!)?.profile
-			: ref.kind === "machine"
-				? this.findProfile("machine", ref.id!)?.profile
-				: undefined;
+		return this.entryFor(ref)?.profile;
 	}
 
 	/**
@@ -1041,6 +1007,35 @@ export class DictionaryService implements vscode.Disposable {
 	private findProfile(kind: "manufacturer" | "machine", id: string): ProfileEntry | undefined {
 		const list = kind === "manufacturer" ? this.registry.manufacturers : this.registry.machines;
 		return list.find((e) => e.profile.id === id);
+	}
+
+	/**
+	 * Looks up the {@linkcode ProfileEntry} a {@linkcode ProfileRef} points
+	 * at, dispatching on the ref's kind.
+	 *
+	 * @param ref profile reference to resolve
+	 * @returns the registry entry, or undefined for kind "none"/unknown ids
+	 */
+	private entryFor(ref: ProfileRef): ProfileEntry | undefined {
+		if (ref.kind === "manufacturer") {
+			return this.findProfile("manufacturer", ref.id!);
+		}
+		if (ref.kind === "machine") {
+			return this.findProfile("machine", ref.id!);
+		}
+		return undefined;
+	}
+
+	/**
+	 * Manufacturer {@linkcode ProfileEntry} linked from a machine profile,
+	 * if the machine declares one and it exists in the registry.
+	 *
+	 * @param profile machine profile to inspect
+	 * @returns the manufacturer entry, or undefined
+	 */
+	private linkedManufacturer(profile: Profile): ProfileEntry | undefined {
+		const mfrId = (profile as MachineProfile).manufacturer;
+		return mfrId ? this.findProfile("manufacturer", mfrId) : undefined;
 	}
 
 	/**
@@ -1115,23 +1110,18 @@ export class DictionaryService implements vscode.Disposable {
 	 */
 	private buildProfileEntries(ref: ProfileRef): CodeEntry[] {
 		const entries: CodeEntry[] = [];
-		if (ref.kind === "manufacturer") {
-			const entry = this.findProfile("manufacturer", ref.id!);
-			if (entry) {
-				this.pushLayers(entries, entry.layers, "manufacturer");
+		const entry = this.entryFor(ref);
+		if (!entry) {
+			return entries;
+		}
+		if (entry.profile.kind === "machine") {
+			const mfr = this.linkedManufacturer(entry.profile);
+			if (mfr) {
+				this.pushLayers(entries, mfr.layers, "manufacturer");
 			}
-		} else if (ref.kind === "machine") {
-			const mach = this.findProfile("machine", ref.id!);
-			const mfrId = (mach?.profile as MachineProfile | undefined)?.manufacturer;
-			if (mfrId) {
-				const mfr = this.findProfile("manufacturer", mfrId);
-				if (mfr) {
-					this.pushLayers(entries, mfr.layers, "manufacturer");
-				}
-			}
-			if (mach) {
-				this.pushLayers(entries, mach.layers, "machine");
-			}
+			this.pushLayers(entries, entry.layers, "machine");
+		} else {
+			this.pushLayers(entries, entry.layers, "manufacturer");
 		}
 		return entries;
 	}
@@ -1164,7 +1154,7 @@ export class DictionaryService implements vscode.Disposable {
 	 *
 	 * @returns active g-code document, or undefined
 	 */
-	private activeGcodeDocument(): vscode.TextDocument | undefined {
+	activeGcodeDocument(): vscode.TextDocument | undefined {
 		const doc = vscode.window.activeTextEditor?.document;
 		return doc?.languageId === "gcode" ? doc : undefined;
 	}

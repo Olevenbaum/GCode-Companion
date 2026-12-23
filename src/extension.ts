@@ -97,6 +97,14 @@ export function activate(context: vscode.ExtensionContext): void {
 			void vscode.window.showErrorMessage(`G-Code Companion: ${action} failed — ${msg}`);
 		}
 	};
+	/** Opens the profile view for the active profile, or the picker when none is set. */
+	const showActiveProfile = async (): Promise<void> => {
+		const active = dictionary.activeProfile(dictionary.activeGcodeDocument());
+		const target = active.ref.kind !== "none" ? active.ref : await pickProfileToView(dictionary);
+		if (target && target.kind !== "none") {
+			profileView.show(target);
+		}
+	};
 	/** Routes dictionary-view toolbar actions to their commands/helpers. */
 	const handleDictionaryAction = async (action: DictionaryAction): Promise<void> => {
 		try {
@@ -111,14 +119,9 @@ export function activate(context: vscode.ExtensionContext): void {
 				case "edit":
 					dictionaryEditor.show();
 					break;
-				case "profile": {
-					const { ref } = dictionary.activeProfile();
-					const target = ref.kind !== "none" ? ref : await pickProfileToView(dictionary);
-					if (target && target.kind !== "none") {
-						profileView.show(target);
-					}
+				case "profile":
+					await showActiveProfile();
 					break;
-				}
 			}
 		} catch (e) {
 			const msg = e instanceof Error ? e.message : String(e);
@@ -195,16 +198,7 @@ export function activate(context: vscode.ExtensionContext): void {
 				}
 				return;
 			}
-			const doc = vscode.window.activeTextEditor?.document;
-			const active = dictionary.activeProfile(doc?.languageId === "gcode" ? doc : undefined);
-			if (active.ref.kind !== "none") {
-				profileView.show(active.ref);
-				return;
-			}
-			const target = await pickProfileToView(dictionary);
-			if (target && target.kind !== "none") {
-				profileView.show(target);
-			}
+			await showActiveProfile();
 		}),
 		vscode.commands.registerCommand("gcode.editDictionary", () => dictionaryEditor.show()),
 		vscode.commands.registerCommand("gcode.exportProfile", () => exportProfile(dictionary)),

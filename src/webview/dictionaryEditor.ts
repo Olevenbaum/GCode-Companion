@@ -11,7 +11,7 @@ import {
 	upsertDictionaryEntry,
 	writeDictionaryFile,
 } from "../dictionary/store";
-import { mergePanelIntoWebviewGroup } from "./webviewPlacement";
+import { createPanel } from "./webviewPlacement";
 
 /**
  * A user-editable dictionary JSON file plus the directory in which new
@@ -49,13 +49,7 @@ export class DictionaryEditorView {
 			this.panel.reveal();
 			return;
 		}
-		this.panel = vscode.window.createWebviewPanel(
-			"gcodeDictionaryEditor",
-			"G-Code Dictionary Editor",
-			vscode.ViewColumn.Beside,
-			{ enableScripts: true },
-		);
-		void mergePanelIntoWebviewGroup(this.panel);
+		this.panel = createPanel("gcodeDictionaryEditor", "G-Code Dictionary Editor");
 		const nonce = randomUUID();
 		this.panel.webview.html = this.render(nonce);
 		this.panel.webview.onDidReceiveMessage((msg) => void this.onMessage(msg));

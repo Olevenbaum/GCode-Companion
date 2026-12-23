@@ -29,13 +29,7 @@ export async function validateDictionaries(
 	const globalRoot = dictionary.globalProfileRoot();
 	const wsProfileRoot = dictionary.workspaceProfileRoot();
 	const wsDictFile = dictionary.workspaceDictionaryPath();
-
-	const knownManufacturers = new Set<string>();
-	for (const root of [bundledRoot, globalRoot, wsProfileRoot]) {
-		for (const id of manufacturerIdsIn(root)) {
-			knownManufacturers.add(id);
-		}
-	}
+	const knownManufacturers = collectKnownManufacturers(bundledRoot, dictionary);
 
 	let fileCount = 0;
 	let errorCount = 0;
@@ -108,13 +102,7 @@ export async function validateProfile(
 		return;
 	}
 
-	const bundledRoot = path.join(context.extensionPath, "dictionaries");
-	const knownManufacturers = new Set<string>();
-	for (const root of [bundledRoot, dictionary.globalProfileRoot(), dictionary.workspaceProfileRoot()]) {
-		for (const id of manufacturerIdsIn(root)) {
-			knownManufacturers.add(id);
-		}
-	}
+	const knownManufacturers = collectKnownManufacturers(path.join(context.extensionPath, "dictionaries"), dictionary);
 
 	const metaName = ref.kind === "manufacturer" ? "manufacturer.json" : "machine.json";
 	let fileCount = 0;
@@ -133,6 +121,21 @@ export async function validateProfile(
 	}
 
 	finishValidation(channel, fileCount, errorCount, warningCount);
+}
+
+/**
+ * Union of manufacturer ids declared under manufacturers/<id>/ in the
+ * bundled, user-global and user-workspace roots — the valid set for
+ * machine.json "manufacturer" cross-checks.
+ */
+function collectKnownManufacturers(bundledRoot: string, dictionary: DictionaryService): Set<string> {
+	const ids = new Set<string>();
+	for (const root of [bundledRoot, dictionary.globalProfileRoot(), dictionary.workspaceProfileRoot()]) {
+		for (const id of manufacturerIdsIn(root)) {
+			ids.add(id);
+		}
+	}
+	return ids;
 }
 
 /**

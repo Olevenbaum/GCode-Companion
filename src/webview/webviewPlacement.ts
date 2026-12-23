@@ -13,6 +13,23 @@ import * as vscode from "vscode";
 const OWN_VIEW_TYPES = new Set(["gcodeDictionary", "gcodeProfile", "gcodeDictionaryEditor"]);
 
 /**
+ * Creates a webview panel with this extension's standard editor-area
+ * options and kicks off {@linkcode mergePanelIntoWebviewGroup} so the
+ * panel stacks into an existing webview-only tab group when possible.
+ *
+ * @param viewType unique view type identifying the panel
+ * @param title initial panel/editor title
+ * @returns the created {@linkcode vscode.WebviewPanel}
+ */
+export function createPanel(viewType: string, title: string): vscode.WebviewPanel {
+	const panel = vscode.window.createWebviewPanel(viewType, title, vscode.ViewColumn.Beside, {
+		enableScripts: true,
+	});
+	void mergePanelIntoWebviewGroup(panel);
+	return panel;
+}
+
+/**
  * Whether a tab's input is a webview panel.
  *
  * @param tab tab to inspect

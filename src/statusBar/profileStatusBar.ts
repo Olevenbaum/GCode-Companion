@@ -4,6 +4,7 @@
  */
 import * as vscode from "vscode";
 import { DictionaryService } from "../dictionary/dictionaryService";
+import { escapeHtml } from "../html";
 import { showProfileScopePicker } from "./profilePicker";
 
 /** Short scope labels for status bar text and tooltip. */
@@ -12,16 +13,6 @@ const SCOPE_LABELS = {
 	workspace: "workspace",
 	global: "global",
 } as const;
-
-/**
- * Escapes text for interpolation into the HTML tooltip table.
- *
- * @param text raw label
- * @returns HTML-escaped text
- */
-function escapeHtml(text: string): string {
-	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 
 /** Status bar item showing the active machine profile and its scope (file/workspace/global). */
 export class ProfileStatusBarItem implements vscode.Disposable {

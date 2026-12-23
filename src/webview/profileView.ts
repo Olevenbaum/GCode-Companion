@@ -2,8 +2,9 @@ import * as vscode from "vscode";
 import { randomUUID } from "crypto";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { CodeEntry, ProfileRef } from "../dictionary/types";
-import { entriesTable, escapeHtml, groupByLetter, groupHeading, letterOf, mdInline, SortMode } from "./dictionaryView";
-import { mergePanelIntoWebviewGroup } from "./webviewPlacement";
+import { escapeHtml } from "../html";
+import { entriesTable, groupByLetter, groupHeading, letterOf, mdInline, SortMode } from "./webviewHtml";
+import { createPanel } from "./webviewPlacement";
 
 /** Actions the profile view's toolbar buttons can trigger. */
 export type ProfileAction = "submit" | "edit" | "export" | "openDir" | "reload" | "validate";
@@ -39,13 +40,7 @@ export class ProfileView {
 			this.panel.webview.html = this.render();
 			return;
 		}
-		this.panel = vscode.window.createWebviewPanel(
-			"gcodeProfile",
-			`Profile: ${this.service.profileLabel(ref)}`,
-			vscode.ViewColumn.Beside,
-			{ enableScripts: true },
-		);
-		void mergePanelIntoWebviewGroup(this.panel);
+		this.panel = createPanel("gcodeProfile", `Profile: ${this.service.profileLabel(ref)}`);
 		this.panel.webview.onDidReceiveMessage((msg) => {
 			if (msg?.type === "openProfile" && msg.ref && typeof msg.ref === "object") {
 				const r = msg.ref as ProfileRef;
