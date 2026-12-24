@@ -1,6 +1,6 @@
 {
     "G28": {
-        "description": "Home axes (RepRapFirmware)",
+        "description": "Home axes",
         "group": 0,
         "parameters": {
             "X": "Home X axis only",
@@ -15,7 +15,7 @@
         }
     },
     "G32": {
-        "description": "Run bed leveling / calibration macro (RepRapFirmware executes bed.g)",
+        "description": "Run bed leveling / calibration macro (executes bed.g)",
         "parameters": {}
     }
 }

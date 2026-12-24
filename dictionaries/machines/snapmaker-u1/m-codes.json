@@ -1,68 +1,39 @@
 {
-    "M82": "Set E axis to absolute mode",
-    "M83": "Set E axis to relative mode",
-    "M84": "Disable steppers (idle)",
     "M104": {
-        "description": "Set extruder temperature, no wait (U1)",
+        "description": "Set extruder temperature, no wait",
         "parameters": {
             "S": "Target temperature (C)",
             "T": "Extruder index (physical toolhead 0-3)",
             "A": "Heater on/off flag (0 = off)"
         }
     },
-    "M106": {
-        "description": "Set part cooling fan speed (U1)",
-        "parameters": {
-            "S": "Fan speed 0-255",
-            "P": "Fan index (P2 = auxiliary fan)"
-        }
-    },
-    "M107": "Turn off fan (U1)",
     "M109": {
-        "description": "Set extruder temperature and wait (U1)",
+        "description": "Set extruder temperature and wait",
         "parameters": {
             "S": "Target temperature (C)",
             "T": "Extruder index (physical toolhead 0-3)",
             "A": "Heater on/off flag (0 = off)"
-        }
-    },
-    "M140": {
-        "description": "Set heatbed temperature, no wait (U1)",
-        "parameters": {
-            "S": "Target temperature (C)"
-        }
-    },
-    "M190": {
-        "description": "Set heatbed temperature and wait (U1)",
-        "parameters": {
-            "S": "Target temperature (C)"
         }
     },
     "M204": {
-        "description": "Set acceleration (U1)",
+        "description": "Set acceleration",
         "parameters": {
             "S": "Acceleration value"
         }
     },
     "M220": {
-        "description": "Set feedrate percentage (U1)",
+        "description": "Set feedrate percentage",
         "parameters": {
             "S": "Feedrate percentage",
-            "B": "U1-specific variant (firmware v2.1.1+)",
-            "R": "U1-specific variant (firmware v2.1.1+)"
+            "B": "Firmware-variant parameter (v2.1.1+)",
+            "R": "Firmware-variant parameter (v2.1.1+)"
         }
     },
     "M221": {
-        "description": "Set flow percentage (U1)",
+        "description": "Set flow percentage",
         "parameters": {
             "S": "Flow percentage"
         }
     },
-    "M400": "Wait for all queued moves to complete",
-    "M420": "Enable/disable bed mesh leveling",
-    "M501": "Load settings",
-    "M502": "Reset settings to defaults",
-    "M503": "Report current settings",
-    "M600": "Filament change (U1 macro)",
-    "M112": "Emergency stop"
+    "M600": "Filament change"
 }

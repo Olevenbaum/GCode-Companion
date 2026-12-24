@@ -90,9 +90,9 @@
         "group": 0,
         "parameters": {
             "P": "Dwell time (unit varies by control: milliseconds or seconds)",
-            "X": "Dwell time in seconds (LinuxCNC alternative to P)",
-            "U": "Dwell time in seconds (LinuxCNC alternative to P)",
-            "L": "Number of repetitions (LinuxCNC)"
+            "X": "Dwell time in seconds (alternative to P)",
+            "U": "Dwell time in seconds (alternative to P)",
+            "L": "Number of repetitions"
         }
     },
     "G5": {
@@ -100,7 +100,7 @@
         "group": 1
     },
     "G5.1": {
-        "description": "Quadratic spline interpolation (LinuxCNC)",
+        "description": "Quadratic spline interpolation",
         "group": 1
     },
     "G5.2": {
@@ -201,7 +201,7 @@
         }
     },
     "G28.1": {
-        "description": "Set current position as the G28 reference position (LinuxCNC, GRBL)",
+        "description": "Set current position as the G28 reference position",
         "group": 0
     },
     "G30": {
@@ -218,7 +218,7 @@
         }
     },
     "G30.1": {
-        "description": "Set current position as the G30 reference position (LinuxCNC, GRBL)",
+        "description": "Set current position as the G30 reference position",
         "group": 0
     },
     "G33": {
@@ -230,7 +230,7 @@
             "Z": "End position Z",
             "K": "Distance per spindle revolution (thread pitch / lead)",
             "F": "Feed rate",
-            "E": "Spindle number (optional, default 0; LinuxCNC)",
+            "E": "Spindle number (optional, default 0)",
             "S": "Spindle speed (RPM)"
         }
     },
@@ -348,7 +348,7 @@
         }
     },
     "G43.1": {
-        "description": "Dynamic tool length offset (LinuxCNC, GRBL)",
+        "description": "Dynamic tool length offset",
         "group": 8,
         "parameters": {
             "I": "X axis offset (lathe)",
@@ -476,7 +476,7 @@
         "group": 13,
         "parameters": {
             "P": "Maximum deviation from programmed path (tolerance)",
-            "Q": "Collinearity threshold for combining short segments (LinuxCNC)"
+            "Q": "Collinearity threshold for combining short segments"
         }
     },
     "G65": {
@@ -536,7 +536,7 @@
         }
     },
     "G68.1": {
-        "description": "Coordinate rotation, program variant (Mitsubishi)",
+        "description": "Coordinate rotation, program variant",
         "group": 16
     },
     "G68.2": {
@@ -552,7 +552,7 @@
         "group": 16
     },
     "G69.1": {
-        "description": "Cancel all coordinate rotations (Mitsubishi)",
+        "description": "Cancel all coordinate rotations",
         "group": 16
     },
     "G70": {
@@ -571,9 +571,9 @@
             "F": "Roughing feed rate",
             "S": "Spindle speed",
             "T": "Tool number",
-            "D": "Depth of cut (Haas variant)",
-            "I": "X allowance for last pass (Haas)",
-            "K": "Z allowance for last pass (Haas)"
+            "D": "Depth of cut (some controls)",
+            "I": "X allowance for last pass (some controls)",
+            "K": "Z allowance for last pass (some controls)"
         }
     },
     "G72": {
@@ -825,7 +825,7 @@
         "group": 3
     },
     "G90.1": {
-        "description": "Absolute arc center mode (IJK are absolute coordinates; LinuxCNC)",
+        "description": "Absolute arc center mode (IJK are absolute coordinates)",
         "group": 3
     },
     "G91": {
@@ -833,7 +833,7 @@
         "group": 3
     },
     "G91.1": {
-        "description": "Incremental arc center mode (IJK are offsets from arc start; LinuxCNC)",
+        "description": "Incremental arc center mode (IJK are offsets from arc start)",
         "group": 3
     },
     "G92": {
@@ -853,11 +853,11 @@
         "group": 12
     },
     "G92.2": {
-        "description": "Suspend G92 offset without clearing (LinuxCNC)",
+        "description": "Suspend G92 offset without clearing",
         "group": 12
     },
     "G92.3": {
-        "description": "Restore suspended G92 offset (LinuxCNC)",
+        "description": "Restore suspended G92 offset",
         "group": 12
     },
     "G93": {

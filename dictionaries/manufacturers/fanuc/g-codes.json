@@ -1,22 +1,12 @@
 {
-    "G65": {
-        "description": "Macro call (Fanuc)",
-        "group": 0
-    },
-    "G66": {
-        "description": "Modal macro call (Fanuc)",
-        "group": 0
-    },
-    "G67": {
-        "description": "Modal macro call cancel (Fanuc)",
-        "group": 0
-    },
-    "G68": {
-        "description": "Coordinate rotation / mixed coordinate systems",
-        "group": 16
-    },
+    "G31": "Skip function (probe)",
+    "G32": "Threading with skip function",
+    "G35": "Skip function variant",
+    "G36": "Automatic probe direction setting",
+    "G37": "Automatic tool measurement",
+    "G39": "Skip function variant",
     "G68.2": {
-        "description": "Coordinate system rotation (Fanuc)",
+        "description": "Coordinate system rotation",
         "group": 16,
         "parameters": {
             "P": "Rotation mode selector (control-specific)",
@@ -50,18 +40,6 @@
             }
         ]
     },
-    "G69": {
-        "description": "Cancel coordinate rotation",
-        "group": 16
-    },
-    "G90.1": {
-        "description": "Absolute arc center mode",
-        "group": 3
-    },
-    "G91.1": {
-        "description": "Incremental arc center mode",
-        "group": 3
-    },
     "G92.1": {
         "description": "Set tool length offset value",
         "group": 12
@@ -73,27 +51,5 @@
     "G92.3": {
         "description": "Set work coordinate offset",
         "group": 12
-    },
-    "G31": "Skip function (probe)",
-    "G32": "Threading with skip function",
-    "G35": "Skip function variant",
-    "G36": "Automatic probe direction setting",
-    "G37": "Automatic tool measurement",
-    "G38.2": {
-        "description": "Probe toward workpiece",
-        "group": 0
-    },
-    "G38.3": {
-        "description": "Probe toward workpiece, override alarm",
-        "group": 0
-    },
-    "G38.4": {
-        "description": "Probe away from workpiece",
-        "group": 0
-    },
-    "G38.5": {
-        "description": "Probe away from workpiece, override alarm",
-        "group": 0
-    },
-    "G39": "Skip function variant"
+    }
 }

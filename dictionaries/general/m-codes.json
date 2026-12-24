@@ -66,13 +66,13 @@
     "M48": "Enable feed and/or spindle speed override",
     "M49": "Disable feed and/or spindle speed override",
     "M50": {
-        "description": "Feed override control (LinuxCNC)",
+        "description": "Feed override control",
         "parameters": {
             "P": "Feed rate percentage"
         }
     },
     "M51": {
-        "description": "Feed override control (LinuxCNC)",
+        "description": "Feed override control",
         "parameters": {
             "P": "Feed rate percentage"
         }
@@ -82,11 +82,10 @@
     "M54": "Auxiliary output 3 on (machine-specific)",
     "M55": "Auxiliary output 4 on (machine-specific)",
     "M60": {
-        "description": "Pallet change pause (LinuxCNC) / chuck select (Hurco)",
-        "parameters": {}
+        "description": "Pallet change pause / chuck select (control-specific)"
     },
     "M61": {
-        "description": "Set tool number (Tormach) / chuck select (Hurco)",
+        "description": "Set tool number / chuck select (control-specific)",
         "parameters": {
             "T": "Tool number"
         }
@@ -96,7 +95,7 @@
     "M64": "Auxiliary output 3 off (machine-specific)",
     "M65": "Auxiliary output 4 off (machine-specific)",
     "M66": {
-        "description": "Wait on input signal (LinuxCNC)",
+        "description": "Wait on input signal",
         "parameters": {
             "P": "Input number",
             "E": "Edge type",
@@ -104,21 +103,21 @@
         }
     },
     "M67": {
-        "description": "Analog output control (Tormach)",
+        "description": "Analog output control",
         "parameters": {
             "P": "Output number",
             "Q": "Output value"
         }
     },
     "M68": {
-        "description": "Analog output control (Tormach)",
+        "description": "Analog output control",
         "parameters": {
             "P": "Output number",
             "Q": "Output value"
         }
     },
     "M97": {
-        "description": "Local subprogram call (lathe, Haas)",
+        "description": "Local subprogram call (lathe)",
         "parameters": {
             "P": "Subprogram number",
             "L": "Repeat count"

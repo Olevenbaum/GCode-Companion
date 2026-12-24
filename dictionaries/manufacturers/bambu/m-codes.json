@@ -1,6 +1,6 @@
 {
     "M104": {
-        "description": "Set extruder temperature, no wait (Bambu)",
+        "description": "Set extruder temperature, no wait",
         "parameters": {
             "S": "Target temperature (C)",
             "T": "Extruder index",
@@ -8,7 +8,7 @@
         }
     },
     "M109": {
-        "description": "Set extruder temperature and wait (Bambu)",
+        "description": "Set extruder temperature and wait",
         "parameters": {
             "S": "Target temperature (C)",
             "T": "Extruder index",
@@ -16,33 +16,33 @@
         }
     },
     "M106": {
-        "description": "Set fan speed (Bambu)",
+        "description": "Set fan speed",
         "parameters": {
             "S": "Fan speed 0-255",
             "P": "Fan index: P1 = part cooling, P2 = aux, P3 = chamber"
         }
     },
-    "M107": "Turn off fan (Bambu)",
+    "M107": "Turn off fan",
     "M140": {
-        "description": "Set bed temperature, no wait (Bambu)",
+        "description": "Set bed temperature, no wait",
         "parameters": {
             "S": "Target temperature (C)"
         }
     },
     "M141": {
-        "description": "Set chamber temperature, no wait (Bambu)",
+        "description": "Set chamber temperature, no wait",
         "parameters": {
             "S": "Target temperature (C)"
         }
     },
     "M190": {
-        "description": "Set bed temperature and wait (Bambu)",
+        "description": "Set bed temperature and wait",
         "parameters": {
             "S": "Target temperature (C)"
         }
     },
     "M191": {
-        "description": "Set chamber temperature and wait (Bambu)",
+        "description": "Set chamber temperature and wait",
         "parameters": {
             "S": "Target temperature (C)"
         }
@@ -63,12 +63,12 @@
         }
     },
     "M73": {
-        "description": "Print progress report (Bambu)",
+        "description": "Print progress report",
         "parameters": {
             "P": "Progress percentage",
             "R": "Remaining time (minutes)"
         }
     },
     "M400": "Wait for all queued moves to complete",
-    "M600": "Filament change (Bambu)"
+    "M600": "Filament change"
 }

@@ -1,6 +1,6 @@
 {
     "G28": {
-        "description": "Home all axes (GRBL)",
+        "description": "Home all axes",
         "group": 0,
         "parameters": {
             "X": "Home X axis only",
@@ -8,12 +8,8 @@
             "Z": "Home Z axis only"
         }
     },
-    "G28.1": {
-        "description": "Set current position as G28 reference position",
-        "group": 0
-    },
     "G30": {
-        "description": "Go to predefined position (GRBL)",
+        "description": "Go to predefined position",
         "group": 0,
         "parameters": {
             "X": "Intermediate X point",
@@ -22,38 +18,13 @@
             "P": "Position number (P1-P4)"
         }
     },
-    "G30.1": {
-        "description": "Set current position as G30 reference position",
-        "group": 0
-    },
-    "G53": {
-        "description": "Move in machine coordinates (GRBL)",
-        "group": 0,
-        "parameters": {
-            "X": "Machine-coordinate X",
-            "Y": "Machine-coordinate Y",
-            "Z": "Machine-coordinate Z"
-        }
-    },
     "G43.1": {
-        "description": "Dynamic tool length offset (GRBL)",
+        "description": "Dynamic tool length offset",
         "group": 8,
         "parameters": {
             "Z": "Tool length offset value",
             "X": "Additional X offset (some versions)",
             "Y": "Additional Y offset (some versions)"
         }
-    },
-    "G49": {
-        "description": "Cancel tool length compensation",
-        "group": 8
-    },
-    "G61": {
-        "description": "Exact stop mode",
-        "group": 13
-    },
-    "G91.1": {
-        "description": "Incremental arc center mode",
-        "group": 3
     }
 }

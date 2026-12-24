@@ -26,7 +26,7 @@
     "M114": "Report current position",
     "M115": "Report firmware info and capabilities",
     "M104": {
-        "description": "Set extruder temperature, no wait (Klipper)",
+        "description": "Set extruder temperature, no wait",
         "parameters": {
             "S": "Target temperature (C)",
             "R": "Restore temperature after print (some setups)",
@@ -34,7 +34,7 @@
         }
     },
     "M109": {
-        "description": "Set extruder temperature and wait (Klipper)",
+        "description": "Set extruder temperature and wait",
         "parameters": {
             "S": "Target temperature (C)",
             "R": "Restore temperature after print (some setups)",
@@ -42,25 +42,25 @@
         }
     },
     "M140": {
-        "description": "Set bed temperature, no wait (Klipper)",
+        "description": "Set bed temperature, no wait",
         "parameters": {
             "S": "Target temperature (C)",
             "R": "Minimum temperature to report as reached"
         }
     },
     "M190": {
-        "description": "Set bed temperature and wait (Klipper)",
+        "description": "Set bed temperature and wait",
         "parameters": {
             "S": "Target temperature (C)",
             "R": "Minimum temperature to report as reached"
         }
     },
     "M106": {
-        "description": "Set fan speed (Klipper)",
+        "description": "Set fan speed",
         "parameters": {
             "S": "Fan speed 0-255 (or PWM value)",
             "P": "Fan index (P2 = second fan, etc.)"
         }
     },
-    "M107": "Turn off fan (Klipper)"
+    "M107": "Turn off fan"
 }

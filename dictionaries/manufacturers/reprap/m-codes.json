@@ -1,6 +1,6 @@
 {
     "M118": {
-        "description": "Message to console / target (RepRapFirmware)",
+        "description": "Message to console / target",
         "parameters": {
             "P": "Target: 0 = all, 1 = USB/serial, 2 = PanelDue, 3 = HTTP, 4 = Telnet, 5 = MQTT, 6 = CANbus",
             "S": "Message text (quoted)",
@@ -11,7 +11,7 @@
         }
     },
     "M555": {
-        "description": "Compatibility mode (RepRapFirmware)",
+        "description": "Compatibility mode",
         "parameters": {
             "S": "1 = RepRapFirmware, 2 = Marlin, 3 = RepRap (legacy), 4 = Sprinter"
         }
@@ -31,9 +31,9 @@
             "E": "Drive number for E axis"
         }
     },
-    "M590": "Filament error handling config (RepRapFirmware)",
+    "M590": "Filament error handling config",
     "M591": {
-        "description": "Filament sensing config (RepRapFirmware)",
+        "description": "Filament sensing config",
         "parameters": {
             "S": "Sensor type 0-7",
             "P": "Enable/disable sensor",
@@ -45,30 +45,30 @@
             "W": "What to do on runout (0 = display, 1 = pause, etc.)"
         }
     },
-    "M122": "Diagnostics report (RepRapFirmware)",
+    "M122": "Diagnostics report",
     "M400": "Wait for all queued moves to complete",
     "M106": {
-        "description": "Set fan speed (RepRapFirmware)",
+        "description": "Set fan speed",
         "parameters": {
             "S": "Fan speed 0-255",
             "P": "Fan index (P2, P3 = additional fans)"
         }
     },
-    "M107": "Turn off fan (RepRapFirmware)",
+    "M107": "Turn off fan",
     "M140": {
-        "description": "Set bed temperature, no wait (RepRapFirmware)",
+        "description": "Set bed temperature, no wait",
         "parameters": {
             "S": "Target temperature (C)"
         }
     },
     "M190": {
-        "description": "Set bed temperature and wait (RepRapFirmware)",
+        "description": "Set bed temperature and wait",
         "parameters": {
             "S": "Target temperature (C)"
         }
     },
     "M104": {
-        "description": "Set extruder temperature, no wait (RepRapFirmware)",
+        "description": "Set extruder temperature, no wait",
         "parameters": {
             "S": "Target temperature (C)",
             "R": "Wait-until temperature",
@@ -76,7 +76,7 @@
         }
     },
     "M109": {
-        "description": "Set extruder temperature and wait (RepRapFirmware)",
+        "description": "Set extruder temperature and wait",
         "parameters": {
             "S": "Target temperature (C)",
             "R": "Wait-until temperature",
