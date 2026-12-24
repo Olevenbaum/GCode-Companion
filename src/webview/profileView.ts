@@ -3,7 +3,16 @@ import { randomUUID } from "crypto";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { CodeEntry, ProfileRef } from "../dictionary/types";
 import { escapeHtml } from "../html";
-import { entriesTable, groupByLetter, groupHeading, letterOf, mdInline, SortMode } from "./webviewHtml";
+import {
+	WEBVIEW_THEME_VARS,
+	entriesTable,
+	groupByLetter,
+	groupHeading,
+	letterOf,
+	mdInline,
+	paramsHtml,
+	SortMode,
+} from "./webviewHtml";
 import { createPanel } from "./webviewPlacement";
 
 /** Actions the profile view's toolbar buttons can trigger. */
@@ -216,7 +225,8 @@ export class ProfileView {
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; img-src https: data:">
 <style>
-    :root { --gcode-accent: #e8a33d; }
+    :root {${WEBVIEW_THEME_VARS}
+    }
     body { font-family: var(--vscode-font-family); color: var(--vscode-foreground);
            background: var(--vscode-editor-background); padding: 16px 24px; font-size: 13px; }
     h1 { font-size: 18px; border-bottom: 2px solid color-mix(in srgb, var(--gcode-accent) 55%, transparent); padding-bottom: 6px; }
@@ -225,14 +235,26 @@ export class ProfileView {
     details { margin: 4px 0; }
     details > summary { cursor: pointer; list-style: none; }
     details > summary::-webkit-details-marker { display: none; }
-    details > summary::before { content: "\\25B8"; display: inline-block; width: 14px; color: var(--vscode-descriptionForeground); transition: transform .1s; }
+    details > summary::before { content: "\\25B8"; display: inline-block; width: 14px; color: var(--gcode-symbol); transition: transform .1s; }
     details[open] > summary::before { transform: rotate(90deg); }
     details > summary h3, details > summary h4 { display: inline; margin: 0; }
-    .count { font-weight: 400; opacity: .7; }
+    .count { font-weight: 400; color: var(--gcode-symbol); }
     table { border-collapse: collapse; width: 100%; }
     td { padding: 2px 12px 2px 0; vertical-align: top; }
-    td.code { font-family: var(--vscode-editor-font-family); font-weight: 600; white-space: nowrap; color: var(--vscode-symbolIcon-keywordForeground, var(--vscode-foreground)); }
-    .params { color: var(--vscode-descriptionForeground); font-size: 12px; margin-top: 2px; }
+    td.code { font-family: var(--vscode-editor-font-family); font-weight: 600; white-space: nowrap; color: var(--gcode-code); }
+    .params { margin-top: 4px; font-size: 12px; }
+    .params > summary { color: var(--gcode-symbol); }
+    .plabel { font-weight: 600; margin-right: 6px; }
+    .pletter { font-family: var(--vscode-editor-font-family); font-size: 11px; color: var(--gcode-param);
+               border: 1px solid color-mix(in srgb, var(--gcode-param) 45%, transparent); border-radius: 3px;
+               padding: 0 4px; margin-right: 3px; }
+    .params-body { margin: 2px 0 4px 18px; }
+    .params-table { width: auto; }
+    .params-table td { padding: 1px 10px 1px 0; vertical-align: top; }
+    .pn { font-family: var(--vscode-editor-font-family); font-weight: 600; color: var(--gcode-param); white-space: nowrap; }
+    .pm { color: var(--gcode-symbol); font-size: 11px; }
+    .pvariant { margin-top: 6px; }
+    .pv-label { color: var(--gcode-symbol); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
     .meta { color: var(--vscode-descriptionForeground); font-size: 12px; margin-bottom: 8px; }
     code { font-family: var(--vscode-editor-font-family); }
     a { color: var(--vscode-textLink-foreground); }
@@ -246,11 +268,11 @@ export class ProfileView {
     .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
     .actions button { padding: 3px 10px;
                       background: var(--vscode-button-secondaryBackground);
-                      background: color-mix(in srgb, var(--gcode-accent) 14%, var(--vscode-button-secondaryBackground));
-                      color: var(--vscode-button-secondaryForeground); border: 1px solid color-mix(in srgb, var(--gcode-accent) 60%, transparent);
+                      color: var(--vscode-button-secondaryForeground);
+                      border: 1px solid color-mix(in srgb, var(--gcode-accent) 55%, var(--vscode-panel-border));
                       border-radius: 3px; cursor: pointer; }
     .actions button:hover { background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground));
-                      background: color-mix(in srgb, var(--gcode-accent) 26%, var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground))); }
+                      border-color: var(--gcode-accent); }
     #status { min-height: 1.2em; font-size: 12px; color: var(--vscode-descriptionForeground); margin: 2px 0 6px; }
     #status.error { color: var(--vscode-errorForeground); }
     .profilebar { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; }
@@ -260,10 +282,11 @@ export class ProfileView {
                       border: 1px solid var(--vscode-dropdown-border, transparent); border-radius: 3px; }
     button#mfr { margin-top: 6px; padding: 3px 10px;
                  background: var(--vscode-button-secondaryBackground);
-                 background: color-mix(in srgb, var(--gcode-accent) 14%, var(--vscode-button-secondaryBackground));
                  color: var(--vscode-button-secondaryForeground);
-                 border: 1px solid color-mix(in srgb, var(--gcode-accent) 60%, transparent);
+                 border: 1px solid color-mix(in srgb, var(--gcode-accent) 55%, var(--vscode-panel-border));
                  border-radius: 3px; cursor: pointer; }
+    button#mfr:hover { background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground));
+                 border-color: var(--gcode-accent); }
 </style>
 </head>
 <body>
@@ -319,7 +342,8 @@ ${body}
         }
         for (var j = 0; j < details.length; j++) {
             var det = details[j];
-            det.style.display = det.querySelector('tr.entry-row:not(.hidden)') ? '' : 'none';
+            var hasRows = !!det.querySelector('tr.entry-row');
+            det.style.display = !hasRows || det.querySelector('tr.entry-row:not(.hidden)') ? '' : 'none';
         }
         count.textContent = visible + ' of ' + rows.length + ' shown';
     }
@@ -394,11 +418,7 @@ ${body}
 					.map((p) => p.description)
 					.join(" ")
 			: "";
-		const params = e.parameters
-			? `<div class="params">${Object.entries(e.parameters)
-					.map(([l, d]) => `<b>${escapeHtml(l)}</b>&nbsp;${mdInline(d.description)}`)
-					.join(" &nbsp;&middot;&nbsp; ")}</div>`
-			: "";
+		const params = paramsHtml(e);
 		const searchBlob = `${e.code} ${e.description} ${paramDocs} ${e.origin}`.toLowerCase();
 		return `<tr class="entry-row" data-letter="${letterOf(e.code)}" data-group="${e.group ?? "none"}" data-search="${escapeHtml(searchBlob)}"><td class="code">${escapeHtml(e.code)}</td><td>${mdInline(e.description)}${params}</td></tr>`;
 	}

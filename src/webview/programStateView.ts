@@ -8,6 +8,7 @@ import { randomUUID } from "crypto";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { ModalTrackerCache } from "../semantic/modalTrackers";
 import { programStateFilters, visibleStateStats } from "../semantic/modalStatusBar";
+import { WEBVIEW_THEME_VARS } from "./webviewHtml";
 
 /** Payload pushed to the webview whenever the cursor/document state changes. */
 interface StateMessage {
@@ -141,27 +142,28 @@ export class ProgramStateViewProvider implements vscode.WebviewViewProvider, vsc
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
 <style>
-    :root { --gcode-accent: #e8a33d; }
+    :root {${WEBVIEW_THEME_VARS}
+    }
     body { font-family: var(--vscode-font-family); color: var(--vscode-foreground);
            padding: 10px 14px; font-size: 12px; background: transparent; }
-    #empty { color: var(--vscode-descriptionForeground); padding: 12px 4px; }
-    .line-info { color: var(--vscode-descriptionForeground); font-size: 11px; margin-bottom: 2px; }
+    #empty { color: var(--gcode-symbol); padding: 12px 4px; }
+    .line-info { color: var(--gcode-symbol); font-size: 11px; margin-bottom: 2px; }
     h3 { font-size: 10px; font-weight: 600; text-transform: uppercase;
          letter-spacing: .06em; color: var(--gcode-accent);
          margin: 12px 0 6px; }
     #codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 4px; }
     .chip { font-family: var(--vscode-editor-font-family); font-size: 12px; font-weight: 600;
             padding: 3px 4px;
-            border: 1px solid color-mix(in srgb, var(--gcode-accent) 55%, var(--vscode-panel-border));
+            border: 1px solid color-mix(in srgb, var(--gcode-code) 50%, var(--vscode-panel-border));
             border-radius: 4px;
             background: var(--vscode-button-secondaryBackground, var(--vscode-input-background));
-            color: var(--vscode-foreground); cursor: pointer; }
-    .chip:hover { background: color-mix(in srgb, var(--gcode-accent) 16%, var(--vscode-list-hoverBackground, var(--vscode-input-background))); border-color: var(--gcode-accent); }
+            color: var(--gcode-code); cursor: pointer; }
+    .chip:hover { background: color-mix(in srgb, var(--gcode-code) 14%, var(--vscode-list-hoverBackground, var(--vscode-input-background))); border-color: var(--gcode-code); }
     .chip:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
     #stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: baseline; }
-    .stat-k { color: var(--vscode-descriptionForeground); }
+    .stat-k { color: var(--gcode-symbol); }
     .stat-v { font-family: var(--vscode-editor-font-family); }
-    .none { color: var(--vscode-descriptionForeground); }
+    .none { color: var(--gcode-symbol); }
 </style>
 </head>
 <body>

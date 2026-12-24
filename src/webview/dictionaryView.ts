@@ -9,7 +9,17 @@ import { randomUUID } from "crypto";
 import { DictionaryService } from "../dictionary/dictionaryService";
 import { CodeEntry } from "../dictionary/types";
 import { escapeHtml } from "../html";
-import { LETTER_ORDER, SortMode, entriesTable, groupByLetter, groupHeading, letterOf, mdInline } from "./webviewHtml";
+import {
+	LETTER_ORDER,
+	SortMode,
+	WEBVIEW_THEME_VARS,
+	entriesTable,
+	groupByLetter,
+	groupHeading,
+	letterOf,
+	mdInline,
+	paramsHtml,
+} from "./webviewHtml";
 import { createPanel } from "./webviewPlacement";
 
 /** Long labels for each {@linkcode CodeEntry.source} shown in filter dropdowns. */
@@ -185,7 +195,8 @@ export class DictionaryView {
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
 <style>
-    :root { --gcode-accent: #e8a33d; }
+    :root {${WEBVIEW_THEME_VARS}
+    }
     body { font-family: var(--vscode-font-family); color: var(--vscode-foreground);
            background: var(--vscode-editor-background); padding: 16px 24px; font-size: 13px; }
     h1 { font-size: 18px; border-bottom: 2px solid color-mix(in srgb, var(--gcode-accent) 55%, transparent); padding-bottom: 6px; }
@@ -196,18 +207,29 @@ export class DictionaryView {
     details { margin: 4px 0; }
     details > summary { cursor: pointer; list-style: none; }
     details > summary::-webkit-details-marker { display: none; }
-    details > summary::before { content: "\\25B8"; display: inline-block; width: 14px; color: var(--vscode-descriptionForeground); transition: transform .1s; }
+    details > summary::before { content: "\\25B8"; display: inline-block; width: 14px; color: var(--gcode-symbol); transition: transform .1s; }
     details[open] > summary::before { transform: rotate(90deg); }
     details > summary h2, details > summary h3, details > summary h4, details > summary h5 { display: inline; margin: 0; }
     details.mg { margin: 2px 0; }
     details.mg > summary { padding: 2px 0; }
-    details > summary .count { font-weight: 400; opacity: .7; }
-    .count { font-weight: 400; opacity: .7; }
-    .src { font-size: 10px; opacity: .55; border: 1px solid var(--vscode-panel-border); border-radius: 3px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
+    .count { font-weight: 400; color: var(--gcode-symbol); }
+    .src { font-size: 10px; color: var(--gcode-symbol); border: 1px solid var(--vscode-panel-border); border-radius: 3px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
     table { border-collapse: collapse; width: 100%; }
     td { padding: 2px 12px 2px 0; vertical-align: top; }
-    td.code { font-family: var(--vscode-editor-font-family); font-weight: 600; white-space: nowrap; color: var(--vscode-symbolIcon-keywordForeground, var(--vscode-foreground)); }
-    .params { color: var(--vscode-descriptionForeground); font-size: 12px; margin-top: 2px; }
+    td.code { font-family: var(--vscode-editor-font-family); font-weight: 600; white-space: nowrap; color: var(--gcode-code); }
+    .params { margin-top: 4px; font-size: 12px; }
+    .params > summary { color: var(--gcode-symbol); }
+    .plabel { font-weight: 600; margin-right: 6px; }
+    .pletter { font-family: var(--vscode-editor-font-family); font-size: 11px; color: var(--gcode-param);
+               border: 1px solid color-mix(in srgb, var(--gcode-param) 45%, transparent); border-radius: 3px;
+               padding: 0 4px; margin-right: 3px; }
+    .params-body { margin: 2px 0 4px 18px; }
+    .params-table { width: auto; }
+    .params-table td { padding: 1px 10px 1px 0; vertical-align: top; }
+    .pn { font-family: var(--vscode-editor-font-family); font-weight: 600; color: var(--gcode-param); white-space: nowrap; }
+    .pm { color: var(--gcode-symbol); font-size: 11px; }
+    .pvariant { margin-top: 6px; }
+    .pv-label { color: var(--gcode-symbol); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
     .meta { color: var(--vscode-descriptionForeground); font-size: 12px; margin-bottom: 8px; }
     .badge { font-size: 11px; font-weight: 600; color: var(--vscode-charts-green, #3fb950);
              border: 1px solid currentColor; border-radius: 8px; padding: 0 6px; vertical-align: middle; }
@@ -219,12 +241,11 @@ export class DictionaryView {
     .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
     .actions button { padding: 3px 10px;
                       background: var(--vscode-button-secondaryBackground);
-                      background: color-mix(in srgb, var(--gcode-accent) 14%, var(--vscode-button-secondaryBackground));
                       color: var(--vscode-button-secondaryForeground);
-                      border: 1px solid color-mix(in srgb, var(--gcode-accent) 60%, transparent);
+                      border: 1px solid color-mix(in srgb, var(--gcode-accent) 55%, var(--vscode-panel-border));
                       border-radius: 3px; cursor: pointer; }
     .actions button:hover { background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground));
-                      background: color-mix(in srgb, var(--gcode-accent) 26%, var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground))); }
+                      border-color: var(--gcode-accent); }
     tr.entry-row.hidden { display: none; }
     tr.entry-row.reveal td { animation: gcode-reveal 2.5s ease-out; }
     @keyframes gcode-reveal {
@@ -300,7 +321,8 @@ ${body}
         }
         for (var j = 0; j < details.length; j++) {
             var det = details[j];
-            det.style.display = det.querySelector('tr.entry-row:not(.hidden)') ? '' : 'none';
+            var hasRows = !!det.querySelector('tr.entry-row');
+            det.style.display = !hasRows || det.querySelector('tr.entry-row:not(.hidden)') ? '' : 'none';
         }
         count.textContent = visible + ' of ' + rows.length + ' shown';
     }
@@ -416,13 +438,12 @@ ${body}
 	 * @returns `<tr>` HTML
 	 */
 	private row(e: CodeEntry, showSource = false): string {
-		const paramList = e.parameters ? Object.values(e.parameters).map((p) => p.description) : [];
-		const paramDocs = paramList.join(" ");
-		const params = e.parameters
-			? `<div class="params">${Object.entries(e.parameters)
-					.map(([l, d]) => `<b>${escapeHtml(l)}</b>&nbsp;${mdInline(d.description)}`)
-					.join(" &nbsp;&middot;&nbsp; ")}</div>`
+		const paramDocs = e.parameters
+			? Object.values(e.parameters)
+					.map((p) => p.description)
+					.join(" ")
 			: "";
+		const params = paramsHtml(e);
 		const src = showSource
 			? ` <span class="src" title="${escapeHtml(SOURCE_LABELS[e.source])} — ${escapeHtml(e.origin)}">${SOURCE_SHORT[e.source]}</span>`
 			: "";

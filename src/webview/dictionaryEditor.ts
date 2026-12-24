@@ -11,6 +11,7 @@ import {
 	upsertDictionaryEntry,
 	writeDictionaryFile,
 } from "../dictionary/store";
+import { WEBVIEW_THEME_VARS } from "./webviewHtml";
 import { createPanel } from "./webviewPlacement";
 
 /**
@@ -335,7 +336,8 @@ export class DictionaryEditorView {
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
 <style>
-    :root { --gcode-accent: #e8a33d; }
+    :root {${WEBVIEW_THEME_VARS}
+    }
     body { font-family: var(--vscode-font-family); color: var(--vscode-foreground);
            background: var(--vscode-editor-background); padding: 16px 20px; font-size: 13px; }
     h1 { font-size: 16px; border-bottom: 2px solid color-mix(in srgb, var(--gcode-accent) 55%, transparent); padding-bottom: 6px; }
@@ -353,7 +355,7 @@ export class DictionaryEditorView {
     button.secondary:hover { background: color-mix(in srgb, var(--gcode-accent) 16%, var(--vscode-button-secondaryBackground)); }
     table { border-collapse: collapse; width: 100%; }
     td { padding: 2px 10px 2px 0; vertical-align: top; }
-    td.code { font-family: var(--vscode-editor-font-family); font-weight: 600; white-space: nowrap; }
+    td.code { font-family: var(--vscode-editor-font-family); font-weight: 600; white-space: nowrap; color: var(--gcode-code); }
     tr.sel { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
     .muted { color: var(--vscode-descriptionForeground); font-size: 12px; }
     #form { border-top: 1px solid var(--vscode-panel-border); margin-top: 12px; padding-top: 12px; display: none; }
