@@ -8,6 +8,7 @@ import * as vscode from "vscode";
 import { DictionaryService, normalizeCode } from "../dictionary/dictionaryService";
 import { CodeEntry, CodeVariant } from "../dictionary/types";
 import { maskCommentsAndStrings } from "../diagnostics/gcodeDiagnostics";
+import { collectSequenceNumbers, nextSequenceNumber } from "../language/sequenceNumbers";
 import {
 	effectiveParams,
 	parseParamValues,
@@ -18,7 +19,29 @@ import {
 import { escapeMarkdown } from "../markdown";
 
 /** Characters that can start or continue a completable G-code token. */
-export const TRIGGER_CHARACTERS = ["G", "M", "T", "g", "m", "t", "#", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+export const TRIGGER_CHARACTERS = [
+	"G",
+	"M",
+	"T",
+	"g",
+	"m",
+	"t",
+	"#",
+	"N",
+	"n",
+	"O",
+	"o",
+	"0",
+	"1",
+	"2",
+	"3",
+	"4",
+	"5",
+	"6",
+	"7",
+	"8",
+	"9",
+];
 
 /** A macro-language keyword offered in completion. */
 interface KeywordSpec {
@@ -110,6 +133,10 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 
 		const inComment = linePrefix.includes(";") || linePrefix.split("(").length > linePrefix.split(")").length;
 		if (!inComment) {
+			const seqItems = this.sequenceCompletions(document, position, linePrefix);
+			if (seqItems) {
+				return seqItems;
+			}
 			const varMatch = VARIABLE_TAIL.exec(linePrefix);
 			if (varMatch) {
 				return this.variableCompletions(document, position, varMatch[1]);
@@ -154,6 +181,49 @@ export class GcodeCompletionProvider implements vscode.CompletionItemProvider {
 			}
 		}
 		return items;
+	}
+
+	/**
+	 * Suggests the next sequence (N) or program (O) number when the cursor is
+	 * on a line-leading `N`/`O` token — the whole line prefix must be just
+	 * whitespace, the letter and optional digits. The suggestion continues
+	 * the detected increment between the file's existing numbers and is
+	 * zero-padded to the widest literal used.
+	 *
+	 * @param document active document
+	 * @param position cursor position
+	 * @param linePrefix text before the cursor on the current line
+	 * @returns a single completion item, or undefined outside this context
+	 */
+	private sequenceCompletions(
+		document: vscode.TextDocument,
+		position: vscode.Position,
+		linePrefix: string,
+	): vscode.CompletionItem[] | undefined {
+		const m = /^[ \t]*([NnOo])(\d*)$/.exec(linePrefix);
+		if (!m) {
+			return undefined;
+		}
+		const letter = m[1].toUpperCase() as "N" | "O";
+		const masked = maskCommentsAndStrings(document.getText());
+		const series = collectSequenceNumbers(masked, letter);
+		const { value, step } = nextSequenceNumber(series.values);
+		const width = Math.max(series.width, m[2].length);
+		const word = `${letter}${String(value).padStart(width, "0")}`;
+		const item = new vscode.CompletionItem(word, vscode.CompletionItemKind.Value);
+		item.detail = `Next ${letter} number (step ${step})`;
+		item.documentation = new vscode.MarkdownString(
+			`**${word}** — next ${letter === "N" ? "sequence" : "program"} number\n\n` +
+				`Detected increment ${step} across ${series.values.length} existing ${letter} number(s)` +
+				(series.values.length ? ` (highest: ${series.values[series.values.length - 1]}).` : "."),
+		);
+		item.filterText = word;
+		item.sortText = "0-sequence";
+		const range = document.getWordRangeAtPosition(position);
+		if (range) {
+			item.range = range;
+		}
+		return [item];
 	}
 
 	/**
