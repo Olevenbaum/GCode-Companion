@@ -14,10 +14,15 @@
 
 ## Working agreement
 
-- Commit and push **feature-sized changes automatically** (new providers,
-  commands, schema changes, diagnostics rules).
-- Leave **small changes and visual tweaks uncommitted** for the user to
-  review first (wording, icons, spacing, tooltip/table styling).
+- Commit and push **user-facing changes automatically**: anything that
+  changes behavior for the user or fixes a bug — including documentation
+  users can access (README, CONTRIBUTING, issue/PR templates, in-app docs).
+- **Internal changes may wait**: project structure, code documentation
+  (JSDoc), restructuring and cleanup can be bundled into the next commit
+  or held for a dedicated commit. Exception: huge changes (e.g. the big
+  helper-extraction refactor) may be committed directly.
+- **Visual changes need user sign-off**: the user tests them and gives a
+  thumbs up before committing — they often bundle up several tweaks.
 - Never commit without `npm run compile` + `npm test` green.
 
 ## Conventions
